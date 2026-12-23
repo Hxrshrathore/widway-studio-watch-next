@@ -387,7 +387,7 @@ async function dispatchAlertEmail(to: string, subject: string, bodyText: string)
   if (!apiKey || !to || !to.includes('@')) {
     return 'queued-local';
   }
-  const from = process.env.ALERT_FROM_EMAIL?.trim() || 'Wid-way Alerts <onboarding@resend.dev>';
+  const from = process.env.ALERT_FROM_EMAIL?.trim() || 'next-watch Alerts <onboarding@resend.dev>';
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -482,15 +482,15 @@ export async function recordIngestedSnapshot(ownerId: string, ownerEmail: string
           ? 2
           : 0;
 
-  const subject = `[Wid-way ${highest}] ${title}`;
+  const subject = `[next-watch ${highest}] ${title}`;
   const body =
-    `Wid-way Dependency Alert\n` +
+    `next-watch Dependency Alert\n` +
     `Project: ${snapshot.projectName} (${snapshot.framework || 'node'})\n` +
     `Risk Score: ${snapshot.summary.projectRiskScore}/100\n` +
     `Vulnerabilities: ${snapshot.summary.totalVulnerabilities} (Critical: ${snapshot.summary.bySeverity.CRITICAL}, High: ${snapshot.summary.bySeverity.HIGH})\n` +
     `Hidden Dependencies Detected: ${hiddenCount}\n` +
     `Scanned At: ${now}\n\n` +
-    `Open your Wid-way dashboard to inspect the 3D dependency graph and AI-assisted upgrade path.`;
+    `Open your next-watch dashboard to inspect the 3D dependency graph and AI-assisted upgrade path.`;
 
   let emailStatus: HubNotification['emailStatus'] = 'disabled';
   if (settings.emailAlertsEnabled && severityRank(highest) >= thresholdRank) {

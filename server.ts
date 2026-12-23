@@ -179,7 +179,7 @@ async function requireCaller(req: express.Request, res: express.Response) {
     };
   }
 
-  res.status(401).json({ error: 'Authentication required. Sign in or supply a valid Wid-way API key.' });
+  res.status(401).json({ error: 'Authentication required. Sign in or supply a valid next-watch API key.' });
   return null;
 }
 
@@ -300,7 +300,7 @@ app.post('/api/auth/github/logout', (req, res) => {
 app.get(['/registry', '/registry/'], (req, res) => {
   const pkgs = getAllPackages();
   res.json({
-    service: 'Wid-way npm Registry',
+    service: 'next-watch npm Registry',
     protocol: 'npm-v1',
     defaultPlan: DEFAULT_PLAN_TIER,
     defaultReportingMode: DEFAULT_REPORTING_MODE,
@@ -487,7 +487,7 @@ app.all(/^\/registry\/(.+)$/, async (req, res) => {
 
     const pkg = getPackageRecord(pkgName);
     if (!pkg) {
-      res.status(404).json({ error: `Package "${pkgName}" not found in Wid-way registry.` });
+      res.status(404).json({ error: `Package "${pkgName}" not found in next-watch registry.` });
       return;
     }
 
@@ -613,7 +613,7 @@ app.post('/api/hub/plan', async (req, res) => {
 app.get('/mcp', (req, res) => {
   const origin = getRequestOrigin(req);
   res.json({
-    service: 'Wid-way MCP Server',
+    service: 'next-watch MCP Server',
     transport: 'streamable-http',
     protocolVersion: MCP_PROTOCOL_VERSION,
     serverInfo: MCP_SERVER_INFO,
@@ -650,7 +650,7 @@ app.post('/mcp', async (req, res) => {
       error: {
         code: -32001,
         message:
-          'Wid-way MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to connect Claude Code, Cursor, VS Code, or Windsurf.',
+          'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to connect Claude Code, Cursor, VS Code, or Windsurf.',
         data: {
           currentTier: userPlan.tier,
           upgradeTo: 'pro',
@@ -897,8 +897,8 @@ app.post('/api/hub/notifications/test-email', async (req, res) => {
     caller.uid,
     caller.email,
     target,
-    '[Wid-way Test] Dependency alert channel connected',
-    `Hello,\n\nYour Wid-way notification channel is active for ${target}.\nWhenever @wideway-studio/next-watch detects new vulnerabilities or hidden dependencies in a connected repo, alerts will be dispatched here.\n`
+    '[next-watch Test] Dependency alert channel connected',
+    `Hello,\n\nYour next-watch notification channel is active for ${target}.\nWhenever @wideway-studio/next-watch detects new vulnerabilities or hidden dependencies in a connected repo, alerts will be dispatched here.\n`
   );
   res.json({ notification });
 });
@@ -1267,7 +1267,7 @@ app.post('/api/ai/ask', async (req, res) => {
     if (caller) incrementDailyAiCount(caller.uid);
     res.json({ result });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Wid-way AI query failed.';
+    const message = err instanceof Error ? err.message : 'next-watch AI query failed.';
     const status = message.includes('GEMINI_API_KEY') ? 503 : 502;
     res.status(status).json({ error: message });
   }
@@ -1507,11 +1507,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Wid-way server listening on http://localhost:${PORT}`);
+    console.log(`next-watch server (Wideway Studio) listening on http://localhost:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start Wid-way server:', err);
+  console.error('Failed to start next-watch server:', err);
   process.exit(1);
 });

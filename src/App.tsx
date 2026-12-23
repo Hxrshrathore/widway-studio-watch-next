@@ -627,7 +627,7 @@ export default function App() {
           onClick={() => setView('overview')}
           className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] whitespace-nowrap shrink-0"
         >
-          Wid-way
+          next-watch
         </button>
 
         {/* Zone 2: Concise single-line nav links */}
@@ -666,7 +666,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setAskOpen(true)}
-            aria-label="Ask Wid-way AI"
+            aria-label="Ask next-watch AI"
             className="ai-pill-outline hidden items-center gap-1.5 rounded-full border border-[#0071E3]/25 bg-white px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] hover:border-[#0071E3]/55 sm:inline-flex whitespace-nowrap"
           >
             <Sparkles className="ai-sparkle-twinkle h-3.5 w-3.5 text-[#0071E3]" />

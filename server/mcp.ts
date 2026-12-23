@@ -21,7 +21,7 @@ export const MCP_PROTOCOL_VERSION = '2025-03-26';
 export const MCP_SERVER_INFO = {
   name: 'widway-mcp',
   version: '1.0.0',
-  description: 'Wid-way dependency security, hidden-dependency radar, and remediation MCP server for AI coding agents.',
+  description: 'next-watch (by Wideway Studio, Ranchi) dependency security, hidden-dependency radar, and remediation MCP server for AI coding agents.',
 };
 
 export interface JsonRpcRequest {
@@ -56,7 +56,7 @@ export const MCP_TOOLS: readonly McpToolDef[] = [
     name: 'widway_list_projects',
     title: 'List Connected Projects',
     description:
-      'List repositories connected to your Wid-way workspace along with risk scores, vulnerability counts, hidden dependency counts, framework, and snapshot IDs.',
+      'List repositories connected to your next-watch workspace along with risk scores, vulnerability counts, hidden dependency counts, framework, and snapshot IDs.',
     tierRequired: 'pro',
     inputSchema: {
       type: 'object',
@@ -186,7 +186,7 @@ export const MCP_TOOLS: readonly McpToolDef[] = [
   },
   {
     name: 'widway_ask_advisor',
-    title: 'Ask Wid-way AI Advisor',
+    title: 'Ask next-watch AI Advisor',
     description:
       'Ask a natural-language question across all connected repositories (highest risk bugs, phantom imports, license flags, safe upgrades).',
     tierRequired: 'pro',
@@ -221,7 +221,7 @@ export const MCP_RESOURCES = [
   {
     uri: 'widway://plan',
     name: 'Plan & Quotas',
-    description: 'Active Wid-way subscription tier, AI quota usage, and unlocked MCP tools.',
+    description: 'Active next-watch subscription tier, AI quota usage, and unlocked MCP tools.',
     mimeType: 'application/json',
   },
 ] as const;
@@ -406,7 +406,7 @@ export async function handleMcpRpcRequest(
       return errResult(
         id,
         -32001,
-        'Wid-way MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to read MCP resources.',
+        'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to read MCP resources.',
         { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/?page=pricing', mcpPath: '/?page=mcp' }
       );
     }
@@ -469,7 +469,7 @@ export async function handleMcpRpcRequest(
       return errResult(
         id,
         -32001,
-        'Wid-way MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to use MCP prompts.',
+        'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to use MCP prompts.',
         { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/?page=pricing', mcpPath: '/?page=mcp' }
       );
     }
@@ -532,7 +532,7 @@ export async function handleMcpRpcRequest(
         id,
         toolText(
           {
-            error: `Wid-way MCP Server is only available on the Pro plan ($14.97/month, or $11.98/month billed annually with 20% off) and Self-Host mode. Upgrade in your Developer Hub to unlock all 8 MCP tools.`,
+            error: `next-watch MCP Server is only available on the Pro plan ($14.97/month, or $11.98/month billed annually with 20% off) and Self-Host mode. Upgrade in your Developer Hub to unlock all 8 MCP tools.`,
             currentTier: ctx.tier,
             upgradeTo: 'pro',
             pricingPath: '/?page=pricing',

@@ -126,7 +126,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               isDark ? 'text-[#8CB0FF]' : 'text-[#0071E3]'
             }`}
           >
-            Introducing @wideway-studio/next-watch
+            next-watch by Wideway Studio · Ranchi, Jharkhand
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 18 }}
@@ -148,9 +148,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               isDark ? 'text-slate-300' : 'text-[#55555C]'
             }`}
           >
-            Install the Wid-way watcher in any Next.js repo, link via CLI login or API key, and see
-            every direct, transitive, and phantom package in one calm studio with live alerts and
-            AI-guided fixes.
+            Install <span className="font-mono">next-watch</span> in any Next.js repo, link via CLI
+            login or API key, and see every direct, transitive, and phantom package in one calm
+            studio with live alerts and AI-guided fixes.
           </motion.p>
 
           <motion.div
@@ -315,7 +315,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
               Standard lockfile audits miss phantom imports hoisted from sub-dependencies, Next.js
               build plugins in next.config.*, duplicate shadowed versions, and risky lifecycle
-              scripts. Wid-way catches all five statically—without running a single line of
+              scripts. next-watch catches all five statically—without running a single line of
               untrusted code.
             </p>
           </div>
@@ -382,7 +382,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Let Claude Code, Cursor &amp; VS Code fix bugs for you.
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              Connect your AI coding agent directly to Wid-way&apos;s{' '}
+              Connect your AI coding agent directly to next-watch&apos;s{' '}
               <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
               inspect advisories, trace phantom imports, and apply exact package fixes. Available on
               Pro ($14.97/mo · 20% off annual) and Self-Host.

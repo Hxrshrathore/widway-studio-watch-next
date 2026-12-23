@@ -24,7 +24,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
           Terms of Use
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Effective 2026. These terms govern use of the Wid-way studio interface, self-hosted
+          Effective 2026. These terms govern use of next-watch (built by Wideway Studio, Ranchi, Jharkhand), its self-hosted
           package registry endpoint, and <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span>{' '}
           CLI distribution.
         </p>
@@ -68,7 +68,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
             3. Advisory &amp; Vulnerability Data Accuracy
           </h2>
           <p className="mt-2">
-            Wid-way surfaces dependency metadata and vulnerability advisories retrieved from public
+            next-watch surfaces dependency metadata and vulnerability advisories retrieved from public
             upstream sources (including the npm registry and OSV) alongside static heuristics and
             optional AI-generated explanations. Advisory results are provided for informational
             engineering review only and do not guarantee that a dependency tree is free of
@@ -95,7 +95,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
           <p className="mt-2">
             The software and service are provided &ldquo;as is&rdquo;, without warranty of any kind,
             express or implied, including warranties of merchantability, fitness for a particular
-            purpose, and non-infringement. To the maximum extent permitted by law, Wid-way and its
+            purpose, and non-infringement. To the maximum extent permitted by law, Wideway Studio and its
             contributors shall not be liable for any indirect, incidental, special, or consequential
             damages arising from use of the package, registry, or dashboard.
           </p>

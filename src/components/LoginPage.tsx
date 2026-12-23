@@ -54,10 +54,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6E6E73] transition-colors hover:text-[#1D1D1F]"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Wid-way
+          Back to next-watch
         </button>
         <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
-          Wid-way
+          next-watch
         </span>
         <div className="flex w-24 justify-end">
           <AnimatedThemeToggler
@@ -92,10 +92,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <ShieldCheck className="h-6 w-6 text-[#0071E3]" />
               </div>
               <h1 className="mt-5 font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F]">
-                Sign in to Wid-way
+                Sign in to next-watch
               </h1>
               <p className="mt-1.5 text-sm leading-relaxed text-[#6E6E73]">
-                One unified dashboard for all your Next.js repos, API keys, hidden dependency scans, and live alerts.
+                One unified dashboard for all your Next.js repos, API keys, hidden dependency scans, and live alerts. Built by{' '}
+                <a
+                  href="https://wideway-studio.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-[#1D1D1F] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#0071E3] dark:decoration-white/25"
+                >
+                  Wideway Studio
+                </a>
+                , Ranchi.
               </p>
             </div>
 

@@ -192,7 +192,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                 Top Priority Remediation Queue
               </h2>
               <p className="mt-0.5 text-xs text-[#6E6E73]">
-                Ranked by Wid-way risk score combining severity, depth, scope, fixability, and license.
+                Ranked by next-watch risk score combining severity, depth, scope, fixability, and license.
               </p>
             </div>
             <button

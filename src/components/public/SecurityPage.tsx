@@ -13,7 +13,7 @@ export const SecurityPage: React.FC = () => {
           Zero-Trust &amp; Zero-Script Security
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Wid-way inspects untrusted dependency trees without executing install scripts, storing
+          next-watch (by Wideway Studio, Ranchi) inspects untrusted dependency trees without executing install scripts, storing
           plaintext API secrets, or mixing user data across accounts.
         </p>
       </header>

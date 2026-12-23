@@ -134,7 +134,7 @@ export function getVoiceErrorMessage(code: VoiceErrorCode, detail?: string): str
     case 'transcription-failed':
       return custom || 'Unable to capture live speech right now.';
     case 'ai-failed':
-      return custom || 'Unable to reach Wid-way AI right now.';
+      return custom || 'Unable to reach next-watch AI right now.';
     case 'aborted':
       return 'Dictation was cancelled.';
     default:

@@ -113,7 +113,7 @@ export const MetricsView: React.FC = () => {
           Risk Scoring Rules & Audit Benchmarks
         </h1>
         <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#6E6E73]">
-          Wid-way computes risk deterministically from npm registry and OSV facts. AI explanations never override severity, affected ranges, or version numbers.
+          next-watch computes risk deterministically from npm registry and OSV facts. AI explanations never override severity, affected ranges, or version numbers.
         </p>
       </section>
 

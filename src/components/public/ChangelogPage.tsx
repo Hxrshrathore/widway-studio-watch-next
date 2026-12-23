@@ -12,7 +12,7 @@ const RELEASES = [
     tag: 'Latest · Initial Public Release',
     date: 'December 2026',
     summary:
-      'First production-ready release of @wideway-studio/next-watch and the companion Wid-way dependency studio.',
+      'First production-ready release of @wideway-studio/next-watch by Wideway Studio (Ranchi, Jharkhand).',
     sections: [
       {
         title: 'Package & CLI',
@@ -39,7 +39,7 @@ const RELEASES = [
           'Interactive 3D dependency graph, risk scoring, rescan comparison diffs, and benchmark metrics.',
           'Built-in self-hosted npm registry serving packument JSON and gzipped .tgz tarball downloads.',
           'Real-time SSE pop-up alerts and optional Resend email delivery when thresholds are crossed.',
-          'Zero-AI live browser speech-to-text dictation (Wispr Flow style) inside the Ctrl+K Ask Wid-way modal.',
+          'Zero-AI live browser speech-to-text dictation (Wispr Flow style) inside the Ctrl+K Ask next-watch modal.',
         ],
       },
     ],
@@ -59,7 +59,7 @@ export const ChangelogPage: React.FC<ChangelogPageProps> = ({ onNavigate }) => {
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
           Every version shipped for <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span>{' '}
-          and the Wid-way observatory follows Semantic Versioning.
+          and the next-watch observatory follows Semantic Versioning.
         </p>
       </header>
 

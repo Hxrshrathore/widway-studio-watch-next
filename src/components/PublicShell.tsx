@@ -140,7 +140,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
             onClick={(e) => linkClick(e, 'landing')}
             className="shrink-0 whitespace-nowrap font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
           >
-            Wid-way
+            next-watch
           </a>
 
           <nav
@@ -263,14 +263,23 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                 onClick={(e) => linkClick(e, 'landing')}
                 className="font-display text-[18px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
               >
-                Wid-way
+                next-watch
               </a>
               <p className="max-w-xs text-xs leading-relaxed text-[#6E6E73] dark:text-[#9CA3AF]">
-                Zero-script npm &amp; Next.js dependency observatory for{' '}
+                Zero-script npm &amp; Next.js dependency observatory (
                 <span className="font-mono text-[#1D1D1F] dark:text-[#E5E7EB]">
                   @wideway-studio/next-watch
                 </span>
-                . Static analysis backed by real npm registry and OSV advisory data.
+                ) built by{' '}
+                <a
+                  href="https://wideway-studio.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-[#1D1D1F] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#0071E3] dark:text-[#E5E7EB] dark:decoration-white/25 dark:hover:text-[#7AA2FF]"
+                >
+                  Wideway Studio
+                </a>
+                , a digital &amp; AI agency based in Ranchi, Jharkhand.
               </p>
               <a
                 href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
@@ -433,8 +442,19 @@ export const PublicShell: React.FC<PublicShellProps> = ({
           </div>
 
           <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t border-black/[0.06] pt-6 text-[11px] text-[#86868B] dark:border-white/[0.08] dark:text-[#767C87] sm:flex-row">
-            <span>© 2026 Wid-way · MIT Licensed package</span>
-            <span className="font-mono">@wideway-studio/next-watch@1.0.0</span>
+            <span>
+              © 2026{' '}
+              <a
+                href="https://wideway-studio.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#6E6E73] transition-colors hover:text-[#1D1D1F] dark:text-[#A1A6B0] dark:hover:text-white"
+              >
+                Wideway Studio
+              </a>{' '}
+              · Ranchi, Jharkhand &amp; Worldwide · Think Wider. Go Further.
+            </span>
+            <span className="font-mono">@wideway-studio/next-watch@1.0.0 · MIT</span>
           </div>
         </div>
       </footer>

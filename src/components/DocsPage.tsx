@@ -117,7 +117,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
             Developer Documentation
           </h1>
           <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-            Install the Wid-way watcher in any Next.js repository, inspect hidden dependencies safely without running install scripts, host the package on npmjs.com, and receive live pop-up and email alerts in one unified dashboard.
+            Install the next-watch watcher (by Wideway Studio, Ranchi) in any Next.js repository, inspect hidden dependencies safely without running install scripts, host the package on npmjs.com, and receive live pop-up and email alerts in one unified dashboard.
           </p>
         </header>
 
@@ -127,7 +127,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
             Quick Start
           </h2>
           <p className="text-sm leading-relaxed text-[#6E6E73]">
-            Point the <span className="font-mono text-[#1D1D1F]">@wideway-studio</span> scope to your running Wid-way registry (or publish to npmjs.com below), install the watcher as a dev dependency, and authorize your terminal once.
+            Point the <span className="font-mono text-[#1D1D1F]">@wideway-studio</span> scope to your running next-watch registry (or publish to npmjs.com below), install the watcher as a dev dependency, and authorize your terminal once.
           </p>
           <CodeBlock
             id="qs-npmrc"
@@ -198,7 +198,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
             Hidden Dependency Detection
           </h2>
           <p className="text-sm leading-relaxed text-[#6E6E73]">
-            Traditional lockfile audits miss runtime and build-time risk hidden outside direct <span className="font-mono text-[#1D1D1F]">dependencies</span>. Wid-way runs five static checks on every scan without ever executing code from the target repo:
+            Traditional lockfile audits miss runtime and build-time risk hidden outside direct <span className="font-mono text-[#1D1D1F]">dependencies</span>. next-watch runs five static checks on every scan without ever executing code from the target repo:
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {[
@@ -227,7 +227,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           <CodeBlock
             id="env-email"
             title="Server secrets for live inbox email delivery"
-            code={`RESEND_API_KEY=re_your_api_key_here\nALERT_FROM_EMAIL="Wid-way Alerts <alerts@yourdomain.com>"`}
+            code={`RESEND_API_KEY=re_your_api_key_here\nALERT_FROM_EMAIL="next-watch Alerts <alerts@yourdomain.com>"`}
           />
           <p className="text-xs text-[#6E6E73]">
             Without <span className="font-mono text-[#1D1D1F]">RESEND_API_KEY</span> set, alerts are still generated and queued with full email previews inside your Notification Center and Developer Hub.
@@ -269,7 +269,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           <p className="flex items-center gap-1.5 text-xs text-[#6E6E73]">
             <ExternalLink className="h-3.5 w-3.5 text-[#0071E3]" />
             <span>
-              Prefer zero external accounts? Wid-way already self-hosts a working npm registry endpoint at{' '}
+              Prefer zero external accounts? next-watch already self-hosts a working npm registry endpoint at{' '}
               <span className="font-mono text-[#1D1D1F]">{registryUrl}</span>.
             </span>
           </p>
@@ -379,7 +379,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           Back
         </button>
         <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
-          Wid-way Docs
+          next-watch Docs
         </span>
         <div className="w-16" aria-hidden="true" />
       </header>

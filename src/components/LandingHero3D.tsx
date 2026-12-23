@@ -409,12 +409,12 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'Could not reach Wid-way AI.');
+        throw new Error(data.error || 'Could not reach next-watch AI.');
       }
       setResult(data.result as AIAskResult);
     } catch (err) {
       setResult(null);
-      setError(err instanceof Error ? err.message : 'Unable to query Wid-way AI right now.');
+      setError(err instanceof Error ? err.message : 'Unable to query next-watch AI right now.');
     } finally {
       setLoading(false);
     }
@@ -770,7 +770,7 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
       {/* 3D optical glass orb with 6 orbiting explanatory icon medallions */}
       <div
         ref={mountRef}
-        aria-label="Interactive 3D glass orb surrounded by six icons explaining Wid-way"
+        aria-label="Interactive 3D glass orb surrounded by six icons explaining next-watch"
         className="h-[370px] w-full cursor-grab active:cursor-grabbing sm:h-[430px]"
       />
 
@@ -820,8 +820,8 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask Wid-way AI about risks, hidden deps, or upgrade paths…"
-            aria-label="Ask Wid-way AI"
+            placeholder="Ask next-watch AI about risks, hidden deps, or upgrade paths…"
+            aria-label="Ask next-watch AI"
             className="min-w-0 flex-1 bg-transparent text-[14px] text-[#1D1D1F] placeholder-[#86868B] outline-none"
           />
           <button

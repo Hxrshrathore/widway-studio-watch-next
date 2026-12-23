@@ -104,20 +104,20 @@ export function getBuiltinPackageRecord(): StoredRegistryPackage {
   return {
     name: BUILTIN_PKG_NAME,
     ownerId: 'system-widway',
-    ownerLabel: 'Wid-way Official',
+    ownerLabel: 'Wideway Studio',
     source: 'builtin',
-    description: 'Zero-script Next.js & npm hidden dependency watcher synced with Wid-way.',
+    description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
     license: 'MIT',
     keywords: ['nextjs', 'npm', 'security', 'dependencies', 'osv', 'hidden-deps', 'wid-way'],
     readme:
-      '# @wideway-studio/next-watch\n\nZero-script Next.js & npm hidden dependency watcher synced with Wid-way.\n\nInstall via `npm install -D @wideway-studio/next-watch` after configuring `.npmrc` to point `@wideway-studio` at this registry.\n',
+      '# @wideway-studio/next-watch\n\nZero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi, Jharkhand · https://wideway-studio.vercel.app/).\n\nInstall via `npm install -D @wideway-studio/next-watch` after configuring `.npmrc` to point `@wideway-studio` at this registry.\n',
     distTags: { latest: tb.version },
     time: { created: nowIso, modified: nowIso, [tb.version]: nowIso },
     versions: {
       [tb.version]: {
         name: BUILTIN_PKG_NAME,
         version: tb.version,
-        description: 'Zero-script Next.js & npm hidden dependency watcher synced with Wid-way.',
+        description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
         license: 'MIT',
         type: 'module',
         main: './index.mjs',
@@ -356,7 +356,7 @@ export function publishRegistryPackage({ pkgName, ownerId, ownerLabel, payload }
     return {
       ok: false,
       status: 403,
-      error: `${BUILTIN_PKG_NAME} is managed directly by the Wid-way server and cannot be overwritten.`,
+      error: `${BUILTIN_PKG_NAME} is managed directly by the next-watch server and cannot be overwritten.`,
     };
   }
 

@@ -253,13 +253,13 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
         const data = await res.json();
         if (sessionIdRef.current !== mySession) return;
         if (!res.ok) {
-          throw new Error(data.error || 'Wid-way AI query failed.');
+          throw new Error(data.error || 'next-watch AI query failed.');
         }
         setResult(data.result as AIAskResult);
         setVoicePhase('result');
       } catch (err) {
         if (sessionIdRef.current !== mySession) return;
-        const msg = err instanceof Error ? err.message : 'Unable to reach Wid-way AI right now.';
+        const msg = err instanceof Error ? err.message : 'Unable to reach next-watch AI right now.';
         setResult(null);
         setError(msg);
         if (fromVoice) {
@@ -508,7 +508,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
           key="ask-widway-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Ask Wid-way AI"
+          aria-label="Ask next-watch AI"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -615,7 +615,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Ask Wid-way"
+            aria-label="Close Ask next-watch"
             className="shrink-0 rounded-full p-1 text-[#86868B] hover:bg-black/[0.05] hover:text-[#1D1D1F]"
           >
             <X className="h-4 w-4" />
@@ -946,7 +946,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
 
               <div className="voice-reveal-up" style={{ animationDelay: '70ms' }}>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#0071E3]">
-                  Wid-way AI · Verified Facts
+                  next-watch AI · Verified Facts
                 </p>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-[#1D1D1F]">{result.answer}</p>
               </div>

@@ -101,13 +101,13 @@ export function buildPackument(origin: string) {
   return {
     name: PKG_NAME,
     'dist-tags': { latest: PKG_VERSION },
-    description: 'Zero-script Next.js & npm hidden dependency watcher synced with Wid-way.',
-    readme: 'Install via `npm i @wideway-studio/next-watch` using your Wid-way registry URL.',
+    description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+    readme: 'Install via `npm i @wideway-studio/next-watch` using your next-watch registry URL (Wideway Studio · https://wideway-studio.vercel.app/).',
     versions: {
       [PKG_VERSION]: {
         name: PKG_NAME,
         version: PKG_VERSION,
-        description: 'Zero-script Next.js & npm hidden dependency watcher synced with Wid-way.',
+        description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
         type: 'module',
         main: './index.mjs',
         bin: {

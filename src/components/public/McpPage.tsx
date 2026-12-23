@@ -53,7 +53,7 @@ const FALLBACK_TOOLS: readonly McpToolItem[] = [
     name: 'widway_list_projects',
     title: 'List Connected Projects',
     description:
-      'List repositories connected to your Wid-way workspace along with risk scores, vulnerability counts, hidden dependency counts, and snapshot IDs.',
+      'List repositories connected to your next-watch workspace along with risk scores, vulnerability counts, hidden dependency counts, and snapshot IDs.',
   },
   {
     name: 'widway_get_project_findings',
@@ -95,7 +95,7 @@ const FALLBACK_TOOLS: readonly McpToolItem[] = [
   },
   {
     name: 'widway_ask_advisor',
-    title: 'Ask Wid-way AI Advisor',
+    title: 'Ask next-watch AI Advisor',
     usesAi: true,
     description:
       'Ask a natural-language question across all connected repositories (highest risk bugs, phantom imports, license flags, safe upgrades).',
@@ -118,7 +118,7 @@ const FALLBACK_RESOURCES: readonly McpResourceItem[] = [
   {
     uri: 'widway://plan',
     name: 'Plan & Quotas',
-    description: 'Active Wid-way subscription tier, AI quota usage, and unlocked MCP tools.',
+    description: 'Active next-watch subscription tier, AI quota usage, and unlocked MCP tools.',
     mimeType: 'application/json',
   },
 ];
@@ -237,7 +237,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
           Connect your AI coding agent to every connected repo.
         </h1>
         <p className="mx-auto max-w-2xl text-[15px] leading-relaxed text-[#6E6E73] sm:text-[16px]">
-          Wid-way exposes a Streamable HTTP MCP server so Claude Code, Cursor, VS Code, and Windsurf
+          next-watch (by Wideway Studio, Ranchi) exposes a Streamable HTTP MCP server so Claude Code, Cursor, VS Code, and Windsurf
           can inspect vulnerabilities, trace phantom imports, and apply exact package fixes straight
           from your workspace. Available exclusively on{' '}
           <strong className="font-semibold text-[#1D1D1F]">
@@ -526,7 +526,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
           <div className="space-y-3">
             <p className="text-xs font-medium text-[#0071E3]">Paid Plan Exclusive</p>
             <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] sm:text-3xl">
-              Free is for trying Wid-way. Pro connects your agents.
+              Free is for trying next-watch. Pro connects your agents.
             </h2>
             <p className="text-sm leading-relaxed text-[#6E6E73]">
               Upgrade to Pro for{' '}

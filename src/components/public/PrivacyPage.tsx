@@ -13,7 +13,7 @@ export const PrivacyPage: React.FC = () => {
           Minimal Data. Clear Boundaries.
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Effective 2026. Wid-way and <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span>{' '}
+          Effective 2026. next-watch (built by Wideway Studio, Ranchi) and <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span>{' '}
           are designed to inspect dependency metadata without collecting source files, telemetry
           beacons, or unnecessary personal data.
         </p>
@@ -31,7 +31,7 @@ export const PrivacyPage: React.FC = () => {
             Icon: Mic,
             color: '#248A3D',
             title: 'Live Voice Dictation',
-            desc: 'Ctrl+K voice dictation runs directly through your browser speech recognition engine (zero-AI path). Wid-way does not upload raw audio recordings to its server.',
+            desc: 'Ctrl+K voice dictation runs directly through your browser speech recognition engine (zero-AI path). next-watch does not upload raw audio recordings to its server.',
           },
           {
             Icon: Globe,
@@ -62,7 +62,7 @@ export const PrivacyPage: React.FC = () => {
           <ul className="mt-2.5 list-disc space-y-2 pl-5">
             <li>
               <strong className="font-medium text-[#1D1D1F]">Account identity (optional):</strong>{' '}
-              If you sign in with Google via Firebase Auth, Wid-way stores your user ID, email
+              If you sign in with Google via Firebase Auth, next-watch stores your user ID, email
               address, display name, and notification preferences.
             </li>
             <li>

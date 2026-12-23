@@ -22,7 +22,7 @@ interface FaqItem {
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'scripts',
-    question: 'Does Wid-way execute install or postinstall scripts from my project?',
+    question: 'Does next-watch execute install or postinstall scripts from my project?',
     answer:
       'No. Both the @wideway-studio/next-watch CLI and the server-side scanner analyze manifests, lockfiles, next.config.*, and static import statements without running preinstall, install, postinstall, build, or arbitrary repository scripts.',
   },
@@ -30,13 +30,13 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'package-managers',
     question: 'Which package managers and lockfiles are supported?',
     answer:
-      'Wid-way supports npm (package-lock.json), pnpm (pnpm-lock.yaml), and yarn (yarn.lock) dependency manifests, plus direct package.json uploads and GitHub repository inspection.',
+      'next-watch supports npm (package-lock.json), pnpm (pnpm-lock.yaml), and yarn (yarn.lock) dependency manifests, plus direct package.json uploads and GitHub repository inspection.',
   },
   {
     id: 'registry-hosting',
     question: 'Do I have to publish to npmjs.com or can I self-host?',
     answer:
-      'Both work out of the box. Wid-way serves a live npm-compatible registry endpoint directly from this server (/registry/) and downloadable .tgz tarball. If you prefer public distribution, the publish-ready package lives in packages/wid-way-next-watch for npm publish --access public or GitHub Packages.',
+      'Both work out of the box. next-watch serves a live npm-compatible registry endpoint directly from this server (/registry/) and downloadable .tgz tarball. If you prefer public distribution, the publish-ready package lives in packages/wid-way-next-watch for npm publish --access public or GitHub Packages.',
   },
   {
     id: 'device-login',
