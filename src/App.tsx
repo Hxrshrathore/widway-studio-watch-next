@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import Lenis from 'lenis';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Bell, LogOut, Menu, Sparkles, X } from 'lucide-react';
+import { useTheme } from './lib/theme';
+import { AnimatedThemeToggler } from './components/ui/animated-theme-toggler';
 import { auth, db, handleFirestoreError, OperationType, testFirestoreConnection } from './firebase/config';
 import { SAMPLE_SNAPSHOTS, simulateFixedRescan } from './shared/demoProjects';
 import type {
@@ -17,6 +20,22 @@ import type {
 import { LandingPage } from './components/LandingPage';
 import { LoginPage } from './components/LoginPage';
 import { DocsPage } from './components/DocsPage';
+import { PublicShell } from './components/PublicShell';
+import { RegistryPage } from './components/public/RegistryPage';
+import { PricingPage } from './components/public/PricingPage';
+import { McpPage } from './components/public/McpPage';
+import { ChangelogPage } from './components/public/ChangelogPage';
+import { SecurityPage } from './components/public/SecurityPage';
+import { PrivacyPage } from './components/public/PrivacyPage';
+import { TermsPage } from './components/public/TermsPage';
+import { LicensePage } from './components/public/LicensePage';
+import { FaqPage } from './components/public/FaqPage';
+import {
+  getPublicRouteUrl,
+  parsePublicRouteFromSearch,
+  type PublicPageId,
+  type PublicRoute,
+} from './shared/publicPages';
 import { HubView } from './components/HubView';
 import { OverviewView } from './components/OverviewView';
 import { DependencyScene3D } from './components/DependencyScene3D';
@@ -26,9 +45,11 @@ import { MetricsView } from './components/MetricsView';
 import { ImportModal } from './components/ImportModal';
 import { NodeInspectorDrawer } from './components/NodeInspectorDrawer';
 import { AskWidwayModal } from './components/AskWidwayModal';
+import { Counter } from './components/Counter';
+import { EASE_APPLE, pageTransitionVariants, SPRING_SNAPPY, viewSwitchVariants } from './lib/motion';
 import { formatDateTime } from './utils/format';
 
-type RouteScreen = 'landing' | 'login' | 'docs' | 'app';
+type RouteScreen = 'landing' | 'login' | 'docs' | 'public' | 'app';
 type ViewId = 'hub' | 'overview' | 'graph' | 'findings' | 'compare' | 'metrics' | 'docs';
 
 const STORAGE_KEY = 'widway_snapshots_v1';
@@ -64,9 +85,11 @@ const NAV_ITEMS: Array<{ id: ViewId; label: string }> = [
 ];
 
 export default function App() {
+  const { theme, setTheme } = useTheme();
   const initialParams = new URLSearchParams(window.location.search);
   const initialViewParam = initialParams.get('view');
   const initialCliCode = initialParams.get('cli_code');
+  const initialPublicRoute = parsePublicRouteFromSearch(window.location.search);
 
   const [fbUser, setFbUser] = useState<User | null>(null);
   const [githubUser, setGithubUser] = useState<GitHubUserProfile | null>(null);
@@ -85,7 +108,8 @@ export default function App() {
 
   const [screen, setScreen] = useState<RouteScreen>(() => {
     if (initialCliCode || initialViewParam === 'login') return 'login';
-    if (initialViewParam === 'docs') return 'docs';
+    if (initialPublicRoute === 'docs') return 'docs';
+    if (initialPublicRoute && initialPublicRoute !== 'landing') return 'public';
     if (
       initialViewParam === 'hub' ||
       initialViewParam === 'overview' ||
@@ -97,6 +121,13 @@ export default function App() {
       return 'app';
     }
     return 'landing';
+  });
+
+  const [publicPage, setPublicPage] = useState<PublicPageId>(() => {
+    if (initialPublicRoute && initialPublicRoute !== 'landing' && initialPublicRoute !== 'docs') {
+      return initialPublicRoute;
+    }
+    return 'registry';
   });
 
   const [pendingCliCode, setPendingCliCode] = useState<string | null>(initialCliCode);
@@ -180,7 +211,53 @@ export default function App() {
     } else {
       window.scrollTo(0, 0);
     }
-  }, [screen, view]);
+  }, [screen, view, publicPage]);
+
+  const navigatePublic = useCallback((route: PublicRoute) => {
+    if (route === 'landing') {
+      setScreen('landing');
+    } else if (route === 'docs') {
+      setScreen('docs');
+    } else {
+      setPublicPage(route);
+      setScreen('public');
+    }
+    const nextUrl = getPublicRouteUrl(route);
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const nextView = params.get('view');
+      const nextPublic = parsePublicRouteFromSearch(window.location.search);
+      if (nextPublic === 'docs') {
+        setScreen('docs');
+      } else if (nextPublic && nextPublic !== 'landing') {
+        setPublicPage(nextPublic);
+        setScreen('public');
+      } else if (nextView === 'login') {
+        setScreen('login');
+      } else if (
+        nextView === 'hub' ||
+        nextView === 'overview' ||
+        nextView === 'graph' ||
+        nextView === 'findings' ||
+        nextView === 'compare' ||
+        nextView === 'metrics'
+      ) {
+        setIsPreview(true);
+        setView(nextView);
+        setScreen('app');
+      } else {
+        setScreen('landing');
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   // Global Cmd+K / Ctrl+K shortcut for Ask Wid-way AI inside Studio
   useEffect(() => {
@@ -441,32 +518,78 @@ export default function App() {
     );
   }
 
-  if (screen === 'landing') {
-    return (
-      <LandingPage
-        onGetStarted={() => setScreen('login')}
-        onSignIn={() => setScreen('login')}
-        onOpenDocs={() => setScreen('docs')}
-        onExploreDemo={() => {
-          setIsPreview(true);
-          setScreen('app');
-          setView('overview');
-        }}
-      />
-    );
-  }
+  const openDemo = () => {
+    setIsPreview(true);
+    setScreen('app');
+    setView('overview');
+  };
 
-  if (screen === 'docs') {
+  if (screen === 'landing' || screen === 'docs' || screen === 'public') {
+    const activePublicRoute: PublicRoute =
+      screen === 'landing' ? 'landing' : screen === 'docs' ? 'docs' : publicPage;
+
     return (
-      <DocsPage
-        standalone
-        onBack={() => setScreen('landing')}
-        onOpenHub={() => {
-          setIsPreview(true);
-          setScreen('app');
-          setView('hub');
-        }}
-      />
+      <PublicShell
+        activeRoute={activePublicRoute}
+        onNavigate={navigatePublic}
+        onSignIn={() => setScreen('login')}
+        onGetStarted={() => setScreen('login')}
+        onExploreDemo={openDemo}
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activePublicRoute}
+            variants={pageTransitionVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            {screen === 'landing' && (
+              <LandingPage
+                onGetStarted={() => setScreen('login')}
+                onExploreDemo={openDemo}
+                onNavigate={navigatePublic}
+              />
+            )}
+            {screen === 'docs' && (
+              <DocsPage
+                onOpenHub={() => {
+                  setIsPreview(true);
+                  setScreen('app');
+                  setView('hub');
+                }}
+              />
+            )}
+            {screen === 'public' && publicPage === 'registry' && (
+              <RegistryPage onNavigate={navigatePublic} />
+            )}
+            {screen === 'public' && publicPage === 'pricing' && (
+              <PricingPage
+                onNavigate={navigatePublic}
+                onGetStarted={() => setScreen('login')}
+              />
+            )}
+            {screen === 'public' && publicPage === 'mcp' && (
+              <McpPage
+                onNavigate={navigatePublic}
+                onGetStarted={() => setScreen('login')}
+              />
+            )}
+            {screen === 'public' && publicPage === 'changelog' && (
+              <ChangelogPage onNavigate={navigatePublic} />
+            )}
+            {screen === 'public' && publicPage === 'security' && <SecurityPage />}
+            {screen === 'public' && publicPage === 'privacy' && <PrivacyPage />}
+            {screen === 'public' && publicPage === 'terms' && (
+              <TermsPage onNavigate={navigatePublic} />
+            )}
+            {screen === 'public' && publicPage === 'license' && <LicensePage />}
+            {screen === 'public' && publicPage === 'faq' && (
+              <FaqPage onNavigate={navigatePublic} />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </PublicShell>
     );
   }
 
@@ -474,7 +597,7 @@ export default function App() {
     return (
       <LoginPage
         cliCode={pendingCliCode}
-        onBackToLanding={() => setScreen('landing')}
+        onBackToLanding={() => navigatePublic('landing')}
         onSignedIn={() => {
           setScreen('app');
           setView('hub');
@@ -526,7 +649,9 @@ export default function App() {
               >
                 {item.label}
                 {active && (
-                  <span
+                  <motion.span
+                    layoutId="studio-nav-indicator"
+                    transition={SPRING_SNAPPY}
                     aria-hidden="true"
                     className="absolute inset-x-0 -bottom-[15px] h-[2px] rounded-full bg-[#1D1D1F]"
                   />
@@ -559,11 +684,24 @@ export default function App() {
           >
             <Bell className="h-4 w-4" />
             {unreadCount > 0 && (
-              <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D70015] px-1 text-[10px] font-semibold text-white">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
+              <motion.span
+                initial={{ scale: 0.6, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={SPRING_SNAPPY}
+                className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D70015] px-1 text-[10px] font-semibold text-white"
+              >
+                {unreadCount > 9 ? '9+' : <Counter value={unreadCount} duration={0.45} intro={false} />}
+              </motion.span>
             )}
           </button>
+
+          <AnimatedThemeToggler
+            theme={theme}
+            onThemeChange={setTheme}
+            duration={450}
+            variant="circle"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-black/[0.08] bg-white text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.12] dark:bg-[#1C1F26] dark:text-[#F2F3F5] dark:hover:bg-[#252932]"
+          />
 
           <button
             type="button"
@@ -594,179 +732,220 @@ export default function App() {
           </button>
 
           {/* Notification Center Popover */}
-          {bellOpen && (
-            <div className="apple-card absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-[20px] p-0 shadow-[0_18px_50px_rgba(0,0,0,0.16)]">
-              <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3">
-                <span className="text-xs font-semibold text-[#1D1D1F]">Notifications</span>
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleMarkAllRead}
-                    className="text-[11px] font-medium text-[#0071E3] hover:underline"
-                  >
-                    Mark all read
-                  </button>
-                )}
-              </div>
-              <div data-lenis-prevent className="max-h-72 divide-y divide-black/[0.05] overflow-y-auto bg-white">
-                {notifications.length === 0 ? (
-                  <p className="px-4 py-8 text-center text-xs text-[#86868B]">
-                    All quiet. Sync a Next.js repo to receive live alerts here.
-                  </p>
-                ) : (
-                  notifications.slice(0, 10).map((n) => (
-                    <div key={n.id} className={`px-4 py-3 text-xs ${n.read ? '' : 'bg-[#F5F9FF]'}`}>
-                      <p className="font-semibold text-[#1D1D1F]">{n.title}</p>
-                      <p className="mt-0.5 text-[11px] text-[#6E6E73]">{n.message}</p>
-                      <p className="mt-1 font-mono text-[10px] text-[#86868B]">
-                        {formatDateTime(n.createdAt)} · Email: {n.emailStatus}
-                      </p>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
+          <AnimatePresence>
+            {bellOpen && (
+              <motion.div
+                key="notif-popover"
+                initial={{ opacity: 0, y: -8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                transition={{ duration: 0.18, ease: EASE_APPLE }}
+                className="apple-card absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-[20px] p-0 shadow-[0_18px_50px_rgba(0,0,0,0.16)]"
+              >
+                <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3">
+                  <span className="text-xs font-semibold text-[#1D1D1F]">Notifications</span>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleMarkAllRead}
+                      className="text-[11px] font-medium text-[#0071E3] hover:underline"
+                    >
+                      Mark all read
+                    </button>
+                  )}
+                </div>
+                <div data-lenis-prevent className="max-h-72 divide-y divide-black/[0.05] overflow-y-auto bg-white">
+                  {notifications.length === 0 ? (
+                    <p className="px-4 py-8 text-center text-xs text-[#86868B]">
+                      All quiet. Sync a Next.js repo to receive live alerts here.
+                    </p>
+                  ) : (
+                    notifications.slice(0, 10).map((n) => (
+                      <div key={n.id} className={`px-4 py-3 text-xs ${n.read ? '' : 'bg-[#F5F9FF]'}`}>
+                        <p className="font-semibold text-[#1D1D1F]">{n.title}</p>
+                        <p className="mt-0.5 text-[11px] text-[#6E6E73]">{n.message}</p>
+                        <p className="mt-1 font-mono text-[10px] text-[#86868B]">
+                          {formatDateTime(n.createdAt)} · Email: {n.emailStatus}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 
       {/* Mobile Nav Drawer */}
-      {mobileMenuOpen && (
-        <nav
-          aria-label="Mobile navigation"
-          className="flex flex-wrap items-center gap-1 border-b border-black/[0.06] bg-white px-4 py-2.5 md:hidden"
-        >
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setView(item.id);
-                setMobileMenuOpen(false);
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap ${
-                view === item.id ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:bg-black/[0.05]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={handleSignOut}
-            className="ml-auto rounded-full px-3 py-1.5 text-xs font-medium text-[#6E6E73]"
+      <AnimatePresence initial={false}>
+        {mobileMenuOpen && (
+          <motion.nav
+            key="studio-mobile-nav"
+            aria-label="Mobile navigation"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: EASE_APPLE }}
+            className="overflow-hidden border-b border-black/[0.06] bg-white md:hidden"
           >
-            Sign Out
-          </button>
-        </nav>
-      )}
+            <div className="flex flex-wrap items-center gap-1 px-4 py-2.5">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setView(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                    view === item.id ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:bg-black/[0.05]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleSignOut}
+                className="ml-auto rounded-full px-3 py-1.5 text-xs font-medium text-[#6E6E73]"
+              >
+                Sign Out
+              </button>
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <main className="flex-1">
-        {view === 'hub' && (
-          <HubView
-            userEmail={userEmail}
-            isPreview={isPreview}
-            projects={hubProjects}
-            apiKeys={apiKeys}
-            notifications={notifications}
-            settings={alertSettings}
-            emailProviderConfigured={emailProviderConfigured}
-            pendingCliCode={pendingCliCode}
-            githubUser={githubUser}
-            githubConfigured={githubConfigured}
-            onGitHubConnected={async () => {
-              await refreshGitHubStatus();
-              await refreshHub();
-            }}
-            onGitHubDisconnected={async () => {
-              setGithubUser(null);
-            }}
-            getAuthHeaders={getAuthHeaders}
-            onOpenProject={(snapId) => {
-              if (snapshots.some((s) => s.id === snapId)) {
-                setActiveId(snapId);
-                setView('overview');
-              }
-            }}
-            onRefreshHub={refreshHub}
-            onIngestSnapshot={handleIngestSnapshot}
-            onClearCliCode={() => setPendingCliCode(null)}
-          />
-        )}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={view}
+            variants={viewSwitchVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            {view === 'hub' && (
+              <HubView
+                userEmail={userEmail}
+                isPreview={isPreview}
+                projects={hubProjects}
+                apiKeys={apiKeys}
+                notifications={notifications}
+                settings={alertSettings}
+                emailProviderConfigured={emailProviderConfigured}
+                pendingCliCode={pendingCliCode}
+                githubUser={githubUser}
+                githubConfigured={githubConfigured}
+                onGitHubConnected={async () => {
+                  await refreshGitHubStatus();
+                  await refreshHub();
+                }}
+                onGitHubDisconnected={async () => {
+                  setGithubUser(null);
+                }}
+                getAuthHeaders={getAuthHeaders}
+                onOpenProject={(snapId) => {
+                  if (snapshots.some((s) => s.id === snapId)) {
+                    setActiveId(snapId);
+                    setView('overview');
+                  }
+                }}
+                onRefreshHub={refreshHub}
+                onIngestSnapshot={handleIngestSnapshot}
+                onClearCliCode={() => setPendingCliCode(null)}
+              />
+            )}
 
-        {view === 'overview' && (
-          <OverviewView
-            snapshot={activeSnapshot}
-            allSnapshots={snapshots}
-            onSelectSnapshot={(s) => {
-              setActiveId(s.id);
-              setSelectedNode(null);
-            }}
-            onSelectNode={setSelectedNode}
-            onNavigate={(next) => setView(next)}
-            onSimulateRescan={() => handleSimulateRescan(true)}
-            onOpenImport={() => setImportOpen(true)}
-          />
-        )}
+            {view === 'overview' && (
+              <OverviewView
+                snapshot={activeSnapshot}
+                allSnapshots={snapshots}
+                onSelectSnapshot={(s) => {
+                  setActiveId(s.id);
+                  setSelectedNode(null);
+                }}
+                onSelectNode={setSelectedNode}
+                onNavigate={(next) => setView(next)}
+                onSimulateRescan={() => handleSimulateRescan(true)}
+                onOpenImport={() => setImportOpen(true)}
+                getAuthHeaders={getAuthHeaders}
+              />
+            )}
 
-        {view === 'graph' && (
-          <DependencyScene3D
-            snapshot={activeSnapshot}
-            selectedNodeId={selectedNode?.id ?? null}
-            onSelectNode={setSelectedNode}
-          />
-        )}
+            {view === 'graph' && (
+              <DependencyScene3D
+                snapshot={activeSnapshot}
+                selectedNodeId={selectedNode?.id ?? null}
+                onSelectNode={setSelectedNode}
+              />
+            )}
 
-        {view === 'findings' && (
-          <FindingsView snapshot={activeSnapshot} onSelectNode={setSelectedNode} />
-        )}
+            {view === 'findings' && (
+              <FindingsView snapshot={activeSnapshot} onSelectNode={setSelectedNode} />
+            )}
 
-        {view === 'compare' && (
-          <CompareView
-            snapshots={snapshots}
-            activeSnapshot={activeSnapshot}
-            onSimulateRescan={handleSimulateRescan}
-          />
-        )}
+            {view === 'compare' && (
+              <CompareView
+                snapshots={snapshots}
+                activeSnapshot={activeSnapshot}
+                onSimulateRescan={handleSimulateRescan}
+              />
+            )}
 
-        {view === 'metrics' && <MetricsView />}
+            {view === 'metrics' && <MetricsView />}
 
-        {view === 'docs' && <DocsPage onOpenHub={() => setView('hub')} />}
+            {view === 'docs' && <DocsPage onOpenHub={() => setView('hub')} />}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Live macOS-style Floating Pop-up Alert Banner */}
-      {toastAlert && alertSettings.popupAlertsEnabled && (
-        <div
-          role="status"
-          className="apple-card fixed bottom-5 right-5 z-50 w-80 rounded-[18px] border border-black/[0.1] bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F]">
-              <Bell className="h-3.5 w-3.5 text-[#0071E3]" />
-              <span>{toastAlert.projectName}</span>
+      <AnimatePresence>
+        {toastAlert && alertSettings.popupAlertsEnabled && (
+          <motion.div
+            key={toastAlert.id}
+            role="status"
+            initial={{ opacity: 0, y: 20, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            transition={SPRING_SNAPPY}
+            className="apple-card fixed bottom-5 right-5 z-50 w-80 rounded-[18px] border border-black/[0.1] bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F]">
+                <Bell className="h-3.5 w-3.5 text-[#0071E3]" />
+                <span>{toastAlert.projectName}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setToastAlert(null)}
+                aria-label="Dismiss notification"
+                className="rounded-full p-0.5 text-[#86868B] hover:text-[#1D1D1F]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => setToastAlert(null)}
-              aria-label="Dismiss notification"
-              className="rounded-full p-0.5 text-[#86868B] hover:text-[#1D1D1F]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <p className="mt-1.5 text-xs font-medium text-[#1D1D1F]">{toastAlert.title}</p>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-[#6E6E73]">{toastAlert.message}</p>
-        </div>
-      )}
+            <p className="mt-1.5 text-xs font-medium text-[#1D1D1F]">{toastAlert.title}</p>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#6E6E73]">{toastAlert.message}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      <NodeInspectorDrawer node={selectedNode} onClose={() => setSelectedNode(null)} />
+      <NodeInspectorDrawer
+        node={selectedNode}
+        onClose={() => setSelectedNode(null)}
+        getAuthHeaders={getAuthHeaders}
+      />
 
       <AskWidwayModal
         open={askOpen}
         onClose={() => setAskOpen(false)}
         snapshots={snapshots}
         activeSnapshot={activeSnapshot}
+        getAuthHeaders={getAuthHeaders}
         onSelectNode={(node, snapshotId) => {
           setActiveId(snapshotId);
           setSelectedNode(node);

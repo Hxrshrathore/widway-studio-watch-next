@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
   ExternalLink,
@@ -10,15 +11,22 @@ import {
   ArrowRight,
   ShieldAlert,
 } from 'lucide-react';
+import { Counter } from './Counter';
+import { EASE_APPLE } from '../lib/motion';
 import type { AIExplanationResult, DependencyNode } from '../shared/types';
 import { PRIORITY_TEXT_CLASS, SEVERITY_HEX, SEVERITY_LABEL } from '../utils/format';
 
 interface NodeInspectorDrawerProps {
   node: DependencyNode | null;
   onClose: () => void;
+  getAuthHeaders?: () => Promise<Record<string, string>>;
 }
 
-export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, onClose }) => {
+export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({
+  node,
+  onClose,
+  getAuthHeaders,
+}) => {
   const [advice, setAdvice] = useState<AIExplanationResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -31,15 +39,16 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, 
     setCopied(false);
   }, [node?.id]);
 
-  if (!node) return null;
-
   const requestAdvice = async () => {
+    if (!node) return;
     setAiLoading(true);
     setAiError(null);
     try {
+      const authHeaders = getAuthHeaders ? await getAuthHeaders() : {};
       const res = await fetch('/api/ai/explain', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ node }),
       });
       const data = await res.json();
@@ -64,17 +73,34 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, 
     }
   };
 
-  const quickCli = node.suggestedFixVersion
+  const quickCli = node?.suggestedFixVersion
     ? node.direct
       ? `npm install${node.scope === 'dev' ? ' -D' : ''} ${node.name}@${node.suggestedFixVersion}`
       : `"overrides": { "${node.name}": "${node.suggestedFixVersion}" }`
     : null;
 
   return (
-    <aside
-      aria-label={`Inspector for ${node.name}`}
-      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-black/[0.08] bg-[#FBFBFD] shadow-[0_20px_60px_rgba(0,0,0,0.16)]"
-    >
+    <AnimatePresence>
+      {node && (
+        <React.Fragment key="node-inspector-root">
+          <motion.div
+            key="node-inspector-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22 }}
+            onClick={onClose}
+            aria-hidden="true"
+            className="fixed inset-0 z-30 bg-black/15 backdrop-blur-[2px]"
+          />
+          <motion.aside
+            key={node.id}
+            aria-label={`Inspector for ${node.name}`}
+            initial={{ x: '100%' }}
+            animate={{ x: 0, transition: { duration: 0.34, ease: EASE_APPLE } }}
+            exit={{ x: '100%', transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }}
+            className="fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-black/[0.08] bg-[#FBFBFD] shadow-[0_20px_60px_rgba(0,0,0,0.16)]"
+          >
       {/* Header */}
       <div className="flex items-start justify-between gap-4 border-b border-black/[0.07] bg-white px-6 py-5">
         <div className="min-w-0">
@@ -120,7 +146,7 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, 
             <div>
               <dt className="text-[#86868B]">Risk Score</dt>
               <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[#1D1D1F]">
-                {node.risk.finalScore} / 100
+                <Counter value={node.risk.finalScore} duration={0.65} /> / 100
               </dd>
             </div>
             <div>
@@ -198,7 +224,7 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, 
         {/* Known Vulnerabilities from OSV / npm */}
         <section className="space-y-3">
           <h3 className="px-1 text-xs font-semibold text-[#1D1D1F]">
-            Advisories ({node.vulnerabilities.length})
+            Advisories (<Counter value={node.vulnerabilities.length} duration={0.55} />)
           </h3>
           {node.vulnerabilities.length === 0 ? (
             <div className="apple-card rounded-[18px] p-4 text-xs text-[#86868B]">
@@ -212,7 +238,11 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, 
                     <span className="font-mono font-semibold text-[#1D1D1F]">{v.id}</span>
                     <span className="font-semibold tabular-nums" style={{ color: SEVERITY_HEX[v.severity] }}>
                       {SEVERITY_LABEL[v.severity]}
-                      {v.cvssScore !== null ? ` · CVSS ${v.cvssScore}` : ''}
+                      {v.cvssScore !== null ? (
+                        <>
+                          {' '}· CVSS <Counter value={v.cvssScore} decimals={1} duration={0.6} />
+                        </>
+                      ) : null}
                     </span>
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-[#424245]">{v.summary}</p>
@@ -323,6 +353,9 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({ node, 
           )}
         </section>
       </div>
-    </aside>
+          </motion.aside>
+        </React.Fragment>
+      )}
+    </AnimatePresence>
   );
 };

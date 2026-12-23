@@ -8,6 +8,7 @@ import type {
   SeverityLevel,
 } from '../shared/types';
 import { PRIORITY_TEXT_CLASS, SEVERITY_HEX } from '../utils/format';
+import { Counter } from './Counter';
 
 interface BenchmarkResponse {
   projects: AuditBenchmarkProject[];
@@ -123,38 +124,42 @@ export const MetricsView: React.FC = () => {
             <div className="apple-card rounded-[20px] p-5 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Match Rate vs npm audit</p>
               <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#248A3D] sm:text-4xl">
-                {bench.summary.recall}%
+                <Counter value={bench.summary.recall} suffix="%" duration={0.75} bounce={0.2} motionBlur tabular />
               </p>
               <p className="mt-2 font-mono text-[11px] tabular-nums text-[#86868B]">
-                {bench.summary.matches} matches · {bench.summary.misses} misses · {bench.summary.extras} extras
+                <Counter value={bench.summary.matches} duration={0.55} intro={false} /> matches ·{' '}
+                <Counter value={bench.summary.misses} duration={0.55} intro={false} /> misses ·{' '}
+                <Counter value={bench.summary.extras} duration={0.55} intro={false} /> extras
               </p>
             </div>
             <div className="apple-card rounded-[20px] p-5 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Mean Scan Time</p>
               <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] sm:text-4xl">
-                {bench.summary.avgScanTimeMs}
+                <Counter value={bench.summary.avgScanTimeMs} duration={0.75} bounce={0.2} motionBlur tabular />
                 <span className="ml-1 text-sm font-normal text-[#86868B]">ms</span>
               </p>
               <p className="mt-2 font-mono text-[11px] tabular-nums text-[#86868B]">
-                npm audit baseline {bench.summary.avgNpmAuditTimeMs} ms
+                npm audit baseline <Counter value={bench.summary.avgNpmAuditTimeMs} suffix=" ms" duration={0.6} intro={false} />
               </p>
             </div>
             <div className="apple-card rounded-[20px] p-5 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Upgrade Install & Test Pass</p>
               <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#0071E3] sm:text-4xl">
-                {bench.summary.upgradePassRate}%
+                <Counter value={bench.summary.upgradePassRate} suffix="%" duration={0.75} bounce={0.2} motionBlur tabular />
               </p>
               <p className="mt-2 font-mono text-[11px] tabular-nums text-[#86868B]">
-                {bench.summary.upgradesInstalledAndPassed} / {bench.summary.suggestedUpgradesTotal} fixes passed tests
+                <Counter value={bench.summary.upgradesInstalledAndPassed} duration={0.55} intro={false} /> /{' '}
+                <Counter value={bench.summary.suggestedUpgradesTotal} duration={0.55} intro={false} /> fixes passed tests
               </p>
             </div>
             <div className="apple-card rounded-[20px] p-5 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Precision Across Fixtures</p>
               <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] sm:text-4xl">
-                {bench.summary.precision}%
+                <Counter value={bench.summary.precision} suffix="%" duration={0.75} bounce={0.2} motionBlur tabular />
               </p>
               <p className="mt-2 text-[11px] text-[#86868B]">
-                {bench.summary.projects} test projects · {bench.summary.totalPackages} total pkgs
+                <Counter value={bench.summary.projects} duration={0.55} intro={false} /> test projects ·{' '}
+                <Counter value={bench.summary.totalPackages} duration={0.6} intro={false} /> total pkgs
               </p>
             </div>
           </div>
@@ -263,7 +268,16 @@ export const MetricsView: React.FC = () => {
             </div>
             <div className="text-right">
               <p className="font-mono text-4xl font-semibold tracking-tight tabular-nums text-[#1D1D1F]">
-                {simResult.finalScore}
+                <Counter
+                  value={simResult.finalScore}
+                  direction="auto"
+                  duration={0.65}
+                  bounce={0.22}
+                  stagger={0.04}
+                  fade={0.3}
+                  motionBlur
+                  tabular
+                />
               </p>
               <p className={`text-xs font-semibold ${PRIORITY_TEXT_CLASS[simResult.priorityTier]}`}>
                 Tier {simResult.priorityTier}
@@ -373,7 +387,7 @@ export const MetricsView: React.FC = () => {
                       {ex.result.priorityTier}
                     </span>
                     <span className="font-mono font-semibold tabular-nums text-[#1D1D1F]">
-                      {ex.result.finalScore} / 100
+                      <Counter value={ex.result.finalScore} duration={0.65} /> / 100
                     </span>
                   </div>
                   <h3 className="mt-2.5 text-sm font-semibold tracking-[-0.01em] text-[#1D1D1F]">
@@ -397,8 +411,12 @@ export const MetricsView: React.FC = () => {
             Registry Cache & Rate-Limit Policy
           </h2>
           <p className="mt-1.5 font-mono text-xs tabular-nums text-[#6E6E73]">
-            {cacheInfo.cache.entries} cached entries · {cacheInfo.cache.hits} hits · {cacheInfo.cache.misses} misses ·{' '}
-            {cacheInfo.cache.networkRequests} upstream requests · npm TTL {cacheInfo.cache.npmTtlHours}h · OSV TTL {cacheInfo.cache.osvTtlHours}h
+            <Counter value={cacheInfo.cache.entries} duration={0.55} intro={false} /> cached entries ·{' '}
+            <Counter value={cacheInfo.cache.hits} duration={0.55} intro={false} /> hits ·{' '}
+            <Counter value={cacheInfo.cache.misses} duration={0.55} intro={false} /> misses ·{' '}
+            <Counter value={cacheInfo.cache.networkRequests} duration={0.55} intro={false} /> upstream requests · npm TTL{' '}
+            <Counter value={cacheInfo.cache.npmTtlHours} suffix="h" duration={0.5} intro={false} /> · OSV TTL{' '}
+            <Counter value={cacheInfo.cache.osvTtlHours} suffix="h" duration={0.5} intro={false} />
           </p>
         </section>
       )}

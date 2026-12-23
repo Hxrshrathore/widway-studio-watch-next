@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Search, Download, List, GitFork, ChevronRight, ChevronDown } from 'lucide-react';
 import type { DependencyNode, ScanSnapshot, SeverityLevel } from '../shared/types';
 import {
@@ -8,6 +9,8 @@ import {
   SEVERITY_HEX,
   SEVERITY_LABEL,
 } from '../utils/format';
+import { Counter } from './Counter';
+import { SPRING_SNAPPY } from '../lib/motion';
 
 interface FindingsViewProps {
   snapshot: ScanSnapshot;
@@ -133,38 +136,46 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
             Dependencies & Findings
           </h1>
           <p className="mt-1.5 text-sm tabular-nums text-[#6E6E73]">
-            {filter === 'HIDDEN'
-              ? `Showing ${snapshot.hiddenDependencies?.length ?? 0} hidden dependency signals in ${snapshot.projectName}.`
-              : `Showing ${filtered.length} of ${snapshot.nodes.length} packages in ${snapshot.projectName}.`}
+            {filter === 'HIDDEN' ? (
+              <>
+                Showing <Counter value={snapshot.hiddenDependencies?.length ?? 0} duration={0.5} intro={false} /> hidden dependency signals in {snapshot.projectName}.
+              </>
+            ) : (
+              <>
+                Showing <Counter value={filtered.length} duration={0.5} intro={false} /> of{' '}
+                <Counter value={snapshot.nodes.length} duration={0.5} intro={false} /> packages in {snapshot.projectName}.
+              </>
+            )}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="flex items-center rounded-full bg-black/[0.05] p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all ${
-                viewMode === 'table'
-                  ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" />
-              Table
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('tree')}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-all ${
-                viewMode === 'tree'
-                  ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-              }`}
-            >
-              <GitFork className="h-3.5 w-3.5" />
-              Tree
-            </button>
+            {(['table', 'tree'] as const).map((mode) => {
+              const active = viewMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
+                    active ? 'text-[#1D1D1F]' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="findings-view-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                    />
+                  )}
+                  <span className="relative z-10 inline-flex items-center gap-1.5">
+                    {mode === 'table' ? <List className="h-3.5 w-3.5" /> : <GitFork className="h-3.5 w-3.5" />}
+                    {mode === 'table' ? 'Table' : 'Tree'}
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <button
             type="button"
@@ -202,13 +213,20 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
               key={f.id}
               type="button"
               onClick={() => setFilter(f.id)}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
+              className={`relative rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 filter === f.id
-                  ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.08)]'
+                  ? 'text-[#1D1D1F]'
                   : 'text-[#6E6E73] hover:text-[#1D1D1F]'
               }`}
             >
-              {f.label}
+              {filter === f.id && (
+                <motion.span
+                  layoutId="findings-filter-pill"
+                  transition={SPRING_SNAPPY}
+                  className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                />
+              )}
+              <span className="relative z-10">{f.label}</span>
             </button>
           ))}
         </div>
@@ -349,7 +367,9 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
                       {n.suggestedFixVersion ? `${n.suggestedFixVersion} (${n.fixType})` : '—'}
                     </td>
                     <td className="py-3.5 text-right whitespace-nowrap font-mono tabular-nums">
-                      <span className="font-semibold text-[#1D1D1F]">{n.risk.finalScore}</span>
+                      <span className="font-semibold text-[#1D1D1F]">
+                        <Counter value={n.risk.finalScore} duration={0.5} intro={false} />
+                      </span>
                       <span className={`ml-2 text-[11px] font-medium ${PRIORITY_TEXT_CLASS[n.risk.priorityTier]}`}>
                         {n.risk.priorityTier}
                       </span>

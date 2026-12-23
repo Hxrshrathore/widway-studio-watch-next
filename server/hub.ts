@@ -9,6 +9,24 @@ import type {
   HubNotification,
   ScanSnapshot,
 } from '../src/shared/types.ts';
+import {
+  DEFAULT_BILLING_CYCLE,
+  DEFAULT_PLAN_TIER,
+  DEFAULT_REPORTING_MODE,
+  normalizeBillingCycle,
+  normalizePlanTier,
+  normalizeReportingMode,
+  type BillingCycle,
+  type PlanTier,
+  type ReportingMode,
+} from '../src/shared/plans.ts';
+
+export interface StoredUserPlan {
+  tier: PlanTier;
+  billingCycle: BillingCycle;
+  reportingMode: ReportingMode;
+  updatedAt: string;
+}
 
 interface StoredApiKey {
   id: string;
@@ -40,6 +58,8 @@ interface HubStore {
   settingsByOwner: Record<string, HubAlertSettings>;
   projectsByOwner: Record<string, HubConnectedProject[]>;
   snapshotsById: Record<string, { ownerId: string; snapshot: ScanSnapshot }>;
+  planByOwner: Record<string, StoredUserPlan>;
+  aiUsageByOwner: Record<string, { date: string; count: number }>;
 }
 
 const STORE_DIR = path.resolve(process.cwd(), '.cache');
@@ -59,6 +79,8 @@ function loadStore(): HubStore {
         settingsByOwner: parsed.settingsByOwner && typeof parsed.settingsByOwner === 'object' ? parsed.settingsByOwner : {},
         projectsByOwner: parsed.projectsByOwner && typeof parsed.projectsByOwner === 'object' ? parsed.projectsByOwner : {},
         snapshotsById: parsed.snapshotsById && typeof parsed.snapshotsById === 'object' ? parsed.snapshotsById : {},
+        planByOwner: parsed.planByOwner && typeof parsed.planByOwner === 'object' ? parsed.planByOwner : {},
+        aiUsageByOwner: parsed.aiUsageByOwner && typeof parsed.aiUsageByOwner === 'object' ? parsed.aiUsageByOwner : {},
       };
     }
   } catch {
@@ -70,6 +92,8 @@ function loadStore(): HubStore {
     settingsByOwner: {},
     projectsByOwner: {},
     snapshotsById: {},
+    planByOwner: {},
+    aiUsageByOwner: {},
   };
 }
 
@@ -525,6 +549,95 @@ export async function sendManualAlertEmail(ownerId: string, ownerEmail: string, 
   return notification;
 }
 
+function todayUtcKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function getDailyAiCount(ownerId: string): number {
+  const rec = store.aiUsageByOwner[ownerId];
+  if (!rec || rec.date !== todayUtcKey()) return 0;
+  return rec.count;
+}
+
+export function incrementDailyAiCount(ownerId: string): number {
+  const date = todayUtcKey();
+  const prev = store.aiUsageByOwner[ownerId];
+  const nextCount = prev && prev.date === date ? prev.count + 1 : 1;
+  store.aiUsageByOwner[ownerId] = { date, count: nextCount };
+  persistStore();
+  return nextCount;
+}
+
+export function getOwnerProjects(ownerId: string): HubConnectedProject[] {
+  return store.projectsByOwner[ownerId] || [];
+}
+
+export function getOwnerSnapshots(ownerId: string): ScanSnapshot[] {
+  return Object.values(store.snapshotsById)
+    .filter((entry) => entry.ownerId === ownerId)
+    .map((entry) => entry.snapshot)
+    .slice(0, 40);
+}
+
+export function getOwnerSnapshotById(ownerId: string, snapshotId: string): ScanSnapshot | null {
+  const entry = store.snapshotsById[snapshotId];
+  if (!entry || entry.ownerId !== ownerId) return null;
+  return entry.snapshot;
+}
+
+export function getOwnerNotifications(ownerId: string): HubNotification[] {
+  return store.notifications.filter((n) => n.ownerId === ownerId).slice(0, 50);
+}
+
+export function hasOwnerProject(ownerId: string, projectName: string): boolean {
+  const projectKey = projectName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 60) || 'project';
+  const projectId = `proj_${projectKey}`;
+  return (store.projectsByOwner[ownerId] || []).some((p) => p.id === projectId);
+}
+
+export function getUserPlan(ownerId: string): StoredUserPlan {
+  const existing = store.planByOwner[ownerId];
+  if (existing) {
+    const tier = normalizePlanTier(existing.tier);
+    return {
+      tier,
+      billingCycle: normalizeBillingCycle(existing.billingCycle),
+      reportingMode: normalizeReportingMode(existing.reportingMode, tier),
+      updatedAt: existing.updatedAt || new Date().toISOString(),
+    };
+  }
+  return {
+    tier: DEFAULT_PLAN_TIER,
+    billingCycle: DEFAULT_BILLING_CYCLE,
+    reportingMode: DEFAULT_REPORTING_MODE,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function updateUserPlan(
+  ownerId: string,
+  patch: { tier?: unknown; billingCycle?: unknown; reportingMode?: unknown }
+): StoredUserPlan {
+  const curr = getUserPlan(ownerId);
+  const nextTier = patch.tier !== undefined ? normalizePlanTier(patch.tier) : curr.tier;
+  const nextCycle = patch.billingCycle !== undefined ? normalizeBillingCycle(patch.billingCycle) : curr.billingCycle;
+  const nextMode =
+    patch.reportingMode !== undefined
+      ? normalizeReportingMode(patch.reportingMode, nextTier)
+      : patch.tier !== undefined
+        ? normalizeReportingMode(undefined, nextTier)
+        : curr.reportingMode;
+  const updated: StoredUserPlan = {
+    tier: nextTier,
+    billingCycle: nextCycle,
+    reportingMode: nextMode,
+    updatedAt: new Date().toISOString(),
+  };
+  store.planByOwner[ownerId] = updated;
+  persistStore();
+  return updated;
+}
+
 export function getHubState(ownerId: string, ownerEmail: string) {
   const notifications = store.notifications.filter((n) => n.ownerId === ownerId).slice(0, 50);
   const projects = store.projectsByOwner[ownerId] || [];
@@ -539,6 +652,7 @@ export function getHubState(ownerId: string, ownerEmail: string) {
     notifications,
     apiKeys: listApiKeys(ownerId),
     settings: getAlertSettings(ownerId, ownerEmail),
+    plan: getUserPlan(ownerId),
     emailProviderConfigured: isEmailProviderConfigured(),
   };
 }

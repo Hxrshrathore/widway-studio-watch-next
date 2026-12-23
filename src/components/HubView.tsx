@@ -26,6 +26,10 @@ import type {
 } from '../shared/types';
 import { formatDateTime } from '../utils/format';
 import { GitHubReposPanel } from './GitHubReposPanel';
+import { PlanTierPanel } from './PlanTierPanel';
+import { McpConnectPanel } from './McpConnectPanel';
+import { Counter } from './Counter';
+import type { PlanTier } from '../shared/plans';
 
 interface TarballInfo {
   name: string;
@@ -82,6 +86,9 @@ export const HubView: React.FC<HubViewProps> = ({
   const [newKeyLabel, setNewKeyLabel] = useState('Next.js Storefront');
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [keyLoading, setKeyLoading] = useState(false);
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [activePlanTier, setActivePlanTier] = useState<PlanTier>('selfhost');
+  const [upgradeRequestToken, setUpgradeRequestToken] = useState(0);
 
   const [cliCodeInput, setCliCodeInput] = useState(pendingCliCode || '');
   const [cliStatus, setCliStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -126,6 +133,7 @@ export const HubView: React.FC<HubViewProps> = ({
     e.preventDefault();
     setKeyLoading(true);
     setRevealedKey(null);
+    setKeyError(null);
     try {
       const headers = await getAuthHeaders();
       const res = await fetch('/api/hub/keys', {
@@ -135,7 +143,9 @@ export const HubView: React.FC<HubViewProps> = ({
         body: JSON.stringify({ label: newKeyLabel.trim() || 'Next.js Watcher' }),
       });
       const data = await res.json();
-      if (res.ok && data.rawKey) {
+      if (!res.ok) {
+        setKeyError(data.error || 'Could not create API key.');
+      } else if (data.rawKey) {
         setRevealedKey(data.rawKey);
         setNewKeyLabel('');
         await onRefreshHub();
@@ -322,7 +332,7 @@ export const HubView: React.FC<HubViewProps> = ({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-            Connected Repositories ({projects.length})
+            Connected Repositories (<Counter value={projects.length} duration={0.55} intro={false} />)
           </h2>
           <span className="text-xs text-[#86868B]">Live-synced via CLI & @wideway-studio/next-watch</span>
         </div>
@@ -354,12 +364,14 @@ export const HubView: React.FC<HubViewProps> = ({
                     {p.projectName}
                   </p>
                   <p className="mt-0.5 text-xs text-[#6E6E73]">
-                    {p.totalDeps} deps · {p.vulnCount} advisories · {p.hiddenDepCount} hidden
+                    <Counter value={p.totalDeps} duration={0.55} intro={false} /> deps ·{' '}
+                    <Counter value={p.vulnCount} duration={0.55} intro={false} /> advisories ·{' '}
+                    <Counter value={p.hiddenDepCount} duration={0.55} intro={false} /> hidden
                   </p>
                 </div>
                 <div className="mt-4 flex items-center justify-between border-t border-black/[0.06] pt-3 text-xs">
                   <span className="font-mono font-semibold tabular-nums text-[#1D1D1F]">
-                    Risk {p.riskScore}/100
+                    Risk <Counter value={p.riskScore} duration={0.6} intro={false} />/100
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium text-[#0071E3]">
                     Inspect <ExternalLink className="h-3 w-3" />
@@ -431,7 +443,10 @@ export const HubView: React.FC<HubViewProps> = ({
 
           {tarball && (
             <p className="mt-5 border-t border-black/[0.06] pt-3.5 font-mono text-[11px] text-[#86868B]">
-              v{tarball.version} · {(tarball.size / 1024).toFixed(1)} KB · {tarball.files.length} files · SHA1 {tarball.shasum.slice(0, 12)}
+              v{tarball.version} ·{' '}
+              <Counter value={tarball.size / 1024} decimals={1} suffix=" KB" duration={0.6} intro={false} /> ·{' '}
+              <Counter value={tarball.files.length} suffix=" files" duration={0.55} intro={false} /> · SHA1{' '}
+              {tarball.shasum.slice(0, 12)}
             </p>
           )}
         </div>
@@ -495,6 +510,12 @@ export const HubView: React.FC<HubViewProps> = ({
                 Create
               </button>
             </form>
+
+            {keyError && (
+              <div className="mt-3 rounded-xl border border-[#D70015]/20 bg-[#FFF5F5] p-3 text-xs text-[#A30010]">
+                {keyError}
+              </div>
+            )}
 
             {revealedKey && (
               <div className="mt-3 rounded-xl border border-[#248A3D]/25 bg-[#F2FBF4] p-3 text-xs">
@@ -659,7 +680,7 @@ export const HubView: React.FC<HubViewProps> = ({
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-[#0071E3]" />
             <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-              Recent Alerts ({notifications.length})
+              Recent Alerts (<Counter value={notifications.length} duration={0.5} intro={false} />)
             </h2>
           </div>
 
@@ -687,6 +708,17 @@ export const HubView: React.FC<HubViewProps> = ({
           </div>
         </div>
       </section>
+
+      <PlanTierPanel
+        getAuthHeaders={getAuthHeaders}
+        onTierChange={setActivePlanTier}
+        upgradeRequestToken={upgradeRequestToken}
+      />
+      <McpConnectPanel
+        getAuthHeaders={getAuthHeaders}
+        planTier={activePlanTier}
+        onUpgradeToPro={() => setUpgradeRequestToken((n) => n + 1)}
+      />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { ArrowUpRight, Box, RefreshCw, AlertTriangle } from 'lucide-react';
 import type { DependencyNode, ScanSnapshot, SeverityLevel } from '../shared/types';
 import {
@@ -8,6 +9,8 @@ import {
   SEVERITY_LABEL,
 } from '../utils/format';
 import { BatchUpgradePlanner } from './BatchUpgradePlanner';
+import { Counter } from './Counter';
+import { EASE_APPLE } from '../lib/motion';
 
 interface OverviewViewProps {
   snapshot: ScanSnapshot;
@@ -17,6 +20,7 @@ interface OverviewViewProps {
   onNavigate: (view: 'graph' | 'findings' | 'compare' | 'metrics') => void;
   onSimulateRescan: () => void;
   onOpenImport: () => void;
+  getAuthHeaders?: () => Promise<Record<string, string>>;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -27,6 +31,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onNavigate,
   onSimulateRescan,
   onOpenImport,
+  getAuthHeaders,
 }) => {
   const { summary } = snapshot;
   const topRisks = [...snapshot.nodes]
@@ -128,47 +133,54 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <div className="apple-card rounded-[20px] p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Project Risk Score</p>
           <p className={`mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums ${projectRiskColor}`}>
-            {summary.projectRiskScore}
+            <Counter value={summary.projectRiskScore} duration={0.75} bounce={0.2} motionBlur tabular />
             <span className="ml-1 text-lg font-normal text-[#86868B]">/ 100</span>
           </p>
           <p className="mt-1.5 text-xs tabular-nums text-[#86868B]">
-            Mean node score {summary.avgRiskScore}
+            Mean node score <Counter value={summary.avgRiskScore} duration={0.6} intro={false} />
           </p>
         </div>
 
         <div className="apple-card rounded-[20px] p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Known Vulnerabilities</p>
           <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#1D1D1F]">
-            {summary.totalVulnerabilities}
+            <Counter value={summary.totalVulnerabilities} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 text-xs tabular-nums text-[#86868B]">
-            {summary.vulnerablePackages} affected · {summary.fixableCount} fixable
+            <Counter value={summary.vulnerablePackages} duration={0.55} intro={false} /> affected ·{' '}
+            <Counter value={summary.fixableCount} duration={0.55} intro={false} /> fixable
           </p>
         </div>
 
         <div className="apple-card rounded-[20px] p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Outdated Packages</p>
           <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#1D1D1F]">
-            {summary.outdatedCount}
+            <Counter value={summary.outdatedCount} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 text-xs tabular-nums text-[#86868B]">
-            {summary.majorOutdatedCount} major · {summary.deprecatedCount} deprecated
+            <Counter value={summary.majorOutdatedCount} duration={0.55} intro={false} /> major ·{' '}
+            <Counter value={summary.deprecatedCount} duration={0.55} intro={false} /> deprecated
           </p>
         </div>
 
         <div className="apple-card rounded-[20px] p-6">
           <p className="text-xs font-medium text-[#6E6E73]">License & Scan Speed</p>
           <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#1D1D1F]">
-            {summary.licenseRiskCount}{' '}
+            <Counter value={summary.licenseRiskCount} duration={0.65} bounce={0.2} motionBlur tabular />{' '}
             <span className="text-lg font-normal text-[#86868B]">flagged</span>
           </p>
           <p className="mt-1.5 text-xs tabular-nums text-[#86868B]">
-            {snapshot.scanDurationMs} ms · {snapshot.cacheHits} cached
+            <Counter value={snapshot.scanDurationMs} suffix=" ms" duration={0.6} intro={false} /> ·{' '}
+            <Counter value={snapshot.cacheHits} duration={0.55} intro={false} /> cached
           </p>
         </div>
       </section>
 
-      <BatchUpgradePlanner snapshot={snapshot} onApplyAndCompare={onSimulateRescan} />
+      <BatchUpgradePlanner
+        snapshot={snapshot}
+        onApplyAndCompare={onSimulateRescan}
+        getAuthHeaders={getAuthHeaders}
+      />
 
       {/* Main Split Bento: Remediation Queue + Severity & Snapshots */}
       <div className="grid gap-5 lg:grid-cols-3">
@@ -233,7 +245,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       {node.suggestedFixVersion ? `→ ${node.suggestedFixVersion}` : '—'}
                     </td>
                     <td className="py-3.5 text-right whitespace-nowrap font-mono tabular-nums">
-                      <span className="font-semibold text-[#1D1D1F]">{node.risk.finalScore}</span>
+                      <span className="font-semibold text-[#1D1D1F]">
+                        <Counter value={node.risk.finalScore} duration={0.55} intro={false} />
+                      </span>
                       <span className={`ml-2 text-[11px] font-medium ${PRIORITY_TEXT_CLASS[node.risk.priorityTier]}`}>
                         {node.risk.priorityTier}
                       </span>
@@ -262,16 +276,16 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         {SEVERITY_LABEL[sev]}
                       </span>
                       <span className="font-mono font-medium tabular-nums text-[#1D1D1F]">
-                        {count}
+                        <Counter value={count} duration={0.6} intro={false} />
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-black/[0.05]">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${count > 0 ? Math.max(6, pct) : 0}%`,
-                          backgroundColor: SEVERITY_HEX[sev],
-                        }}
+                      <motion.div
+                        initial={{ width: 0 }}
+                        animate={{ width: `${count > 0 ? Math.max(6, pct) : 0}%` }}
+                        transition={{ duration: 0.55, ease: EASE_APPLE }}
+                        className="h-full rounded-full"
+                        style={{ backgroundColor: SEVERITY_HEX[sev] }}
                       />
                     </div>
                   </div>
@@ -294,7 +308,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <section className="apple-card rounded-[20px] p-6">
             <div className="flex items-center justify-between border-b border-black/[0.06] pb-3.5">
               <h2 className="font-display text-base font-semibold text-[#1D1D1F]">
-                Snapshots ({allSnapshots.length})
+                Snapshots (<Counter value={allSnapshots.length} duration={0.5} intro={false} />)
               </h2>
               <button
                 type="button"
@@ -324,7 +338,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       </p>
                     </div>
                     <span className="font-mono text-xs font-semibold tabular-nums text-[#6E6E73] shrink-0">
-                      {snap.summary.projectRiskScore}
+                      <Counter value={snap.summary.projectRiskScore} duration={0.55} intro={false} />
                     </span>
                   </button>
                 );

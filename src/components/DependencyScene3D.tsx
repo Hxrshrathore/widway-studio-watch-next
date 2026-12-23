@@ -10,6 +10,7 @@ import {
   createCalibrationFloorTextures,
   createContactShadowTexture,
 } from './three/textures';
+import { useTheme } from '../lib/theme';
 
 interface DependencyScene3DProps {
   snapshot: ScanSnapshot;
@@ -348,6 +349,13 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
   } | null>(null);
   const [webglError, setWebglError] = useState<string | null>(null);
 
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const hemiRef = useRef<THREE.HemisphereLight | null>(null);
+  const floorMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const horizonFloorMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+
   const onSelectNodeRef = useRef(onSelectNode);
   onSelectNodeRef.current = onSelectNode;
 
@@ -355,6 +363,26 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
     setCameraPreset: (preset: CameraPreset) => void;
     requestRender: () => void;
   } | null>(null);
+
+  useEffect(() => {
+    const bgHex = isDark ? 0x0d0f13 : 0xe2e6ed;
+    if (sceneRef.current) {
+      sceneRef.current.background = new THREE.Color(bgHex);
+      sceneRef.current.fog = new THREE.FogExp2(bgHex, isDark ? 0.017 : 0.015);
+    }
+    if (hemiRef.current) {
+      hemiRef.current.color.setHex(isDark ? 0xcbd5e1 : 0xf8fafc);
+      hemiRef.current.groundColor.setHex(isDark ? 0x1e293b : 0x94a3b8);
+      hemiRef.current.intensity = isDark ? 0.52 : 0.72;
+    }
+    if (floorMatRef.current) {
+      floorMatRef.current.color.setHex(isDark ? 0x262b36 : 0xffffff);
+    }
+    if (horizonFloorMatRef.current) {
+      horizonFloorMatRef.current.color.setHex(bgHex);
+    }
+    sceneControllerRef.current?.requestRender();
+  }, [isDark]);
 
   const placements = useMemo(() => computePlacements(snapshot, layoutMode), [snapshot, layoutMode]);
 
@@ -411,9 +439,12 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
     };
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
 
+    const isDarkNow = document.documentElement.classList.contains('dark');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xe2e6ed);
-    scene.fog = new THREE.FogExp2(0xe2e6ed, 0.015);
+    const bgHex = isDarkNow ? 0x0d0f13 : 0xe2e6ed;
+    scene.background = new THREE.Color(bgHex);
+    scene.fog = new THREE.FogExp2(bgHex, isDarkNow ? 0.017 : 0.015);
+    sceneRef.current = scene;
 
     // Mandatory studio PBR environment map on all devices
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -434,8 +465,13 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
     controls.maxDistance = 52;
     controls.update();
 
-    // Soft daylight Apple hardware studio lighting rig (calibrated for ceramic separation)
-    const hemi = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.72);
+    // Soft studio lighting rig (calibrated for ceramic separation in light & dark modes)
+    const hemi = new THREE.HemisphereLight(
+      isDarkNow ? 0xcbd5e1 : 0xf8fafc,
+      isDarkNow ? 0x1e293b : 0x94a3b8,
+      isDarkNow ? 0.52 : 0.72
+    );
+    hemiRef.current = hemi;
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.28);
@@ -462,10 +498,10 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
     const shadowTex = createContactShadowTexture();
     const brushedBump = createBrushedMetalTexture();
 
-    // Pearl ceramic inspection pedestal
+    // Pearl / graphite ceramic inspection pedestal
     const floorGeo = new THREE.CircleGeometry(21.5, 72);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+      color: isDarkNow ? 0x262b36 : 0xffffff,
       map: albedoTex,
       roughnessMap: roughnessTex,
       roughness: 0.78,
@@ -474,6 +510,7 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     });
+    floorMatRef.current = floorMat;
     const floor = new THREE.Mesh(floorGeo, floorMat);
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = 0;
@@ -481,9 +518,15 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
     scene.add(floor);
 
     // Seamless studio floor plane extending into horizon fog
+    const horizonFloorMat = new THREE.MeshStandardMaterial({
+      color: bgHex,
+      roughness: 0.94,
+      metalness: 0.02,
+    });
+    horizonFloorMatRef.current = horizonFloorMat;
     const horizonFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(240, 240),
-      new THREE.MeshStandardMaterial({ color: 0xe2e6ed, roughness: 0.94, metalness: 0.02 })
+      horizonFloorMat
     );
     horizonFloor.rotation.x = -Math.PI / 2;
     horizonFloor.position.y = -0.08;
@@ -811,6 +854,10 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
           }
         }
       });
+      sceneRef.current = null;
+      hemiRef.current = null;
+      floorMatRef.current = null;
+      horizonFloorMatRef.current = null;
       renderer.dispose();
     };
   }, [snapshot, placements, filteredIds, selectedNodeId]);

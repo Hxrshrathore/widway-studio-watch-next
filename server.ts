@@ -6,7 +6,48 @@ import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { getCacheHealth, runLiveDependencyScan } from './server/registry.ts';
 import { askWidwayAi, generateBatchUpgradePlan, generateFixAdvice } from './server/ai.ts';
-import { buildPackageTarball, buildPackument } from './server/tarball.ts';
+import { buildPackageTarball } from './server/tarball.ts';
+import {
+  buildRegistryPackument,
+  countPublishedByOwner,
+  deleteRegistryPackage,
+  getAllPackages,
+  getPackageRecord,
+  getPackageTarballBuffer,
+  listRegistrySummary,
+  publishRegistryPackage,
+  searchRegistryPackages,
+} from './server/npmRegistry.ts';
+import {
+  getDailyReportCount,
+  getEnvAdapterStatus,
+  getRecentReports,
+  ingestDummyReport,
+} from './server/reporting.ts';
+import {
+  ANNUAL_DISCOUNT_PERCENT,
+  DEFAULT_BILLING_CYCLE,
+  DEFAULT_PLAN_TIER,
+  DEFAULT_REPORTING_MODE,
+  PLAN_LIST,
+  REPORTING_ADAPTER_META,
+  canUseFeature,
+  checkQuota,
+  computePlanPrice,
+  getPlanDefinition,
+  normalizeBillingCycle,
+  normalizePlanTier,
+  normalizeReportingMode,
+} from './src/shared/plans.ts';
+import {
+  MCP_PROMPTS,
+  MCP_PROTOCOL_VERSION,
+  MCP_RESOURCES,
+  MCP_SERVER_INFO,
+  MCP_TOOLS,
+  handleMcpRpcRequest,
+  type JsonRpcRequest,
+} from './server/mcp.ts';
 import {
   SESSION_COOKIE_NAME,
   STATE_COOKIE_NAME,
@@ -30,8 +71,16 @@ import {
 import {
   approveDeviceLogin,
   createApiKey,
+  getDailyAiCount,
   getHubState,
+  getOwnerNotifications,
+  getOwnerProjects,
+  getOwnerSnapshots,
+  getUserPlan,
+  hasOwnerProject,
+  incrementDailyAiCount,
   isEmailProviderConfigured,
+  listApiKeys,
   markNotificationRead,
   pollDeviceLogin,
   recordIngestedSnapshot,
@@ -40,6 +89,7 @@ import {
   sendManualAlertEmail,
   startDeviceLogin,
   updateAlertSettings,
+  updateUserPlan,
   verifyCaller,
 } from './server/hub.ts';
 import { detectFramework, detectHiddenDependencies } from './src/shared/hiddenDeps.ts';
@@ -244,19 +294,468 @@ app.post('/api/auth/github/logout', (req, res) => {
 });
 
 // =========================================================
-// Self-hosted npm Registry for @wideway-studio/next-watch
+// npm-Compatible Package Registry (/registry/*)
+// Supports ping, search, whoami, packument, version, tarball, publish & unpublish
 // =========================================================
-app.get(['/registry/@wideway-studio/next-watch', '/registry/@wideway-studio%2fnext-watch'], (req, res) => {
-  res.setHeader('Content-Type', 'application/json');
-  res.json(buildPackument(getRequestOrigin(req)));
+app.get(['/registry', '/registry/'], (req, res) => {
+  const pkgs = getAllPackages();
+  res.json({
+    service: 'Wid-way npm Registry',
+    protocol: 'npm-v1',
+    defaultPlan: DEFAULT_PLAN_TIER,
+    defaultReportingMode: DEFAULT_REPORTING_MODE,
+    packagesCount: pkgs.length,
+    registryUrl: `${getRequestOrigin(req)}/registry/`,
+    endpoints: {
+      ping: '/registry/-/ping',
+      search: '/registry/-/v1/search?text=next-watch',
+      whoami: '/registry/-/whoami',
+      report: '/api/v1/report',
+    },
+  });
 });
 
-app.get('/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz', (_req, res) => {
-  const tb = buildPackageTarball();
-  res.setHeader('Content-Type', 'application/gzip');
-  res.setHeader('Content-Disposition', 'attachment; filename="wideway-studio-next-watch-1.0.0.tgz"');
-  res.setHeader('Content-Length', String(tb.size));
-  res.send(tb.buffer);
+app.get('/registry/-/ping', (_req, res) => {
+  res.json({});
+});
+
+app.get('/registry/-/v1/search', (req, res) => {
+  const text = typeof req.query.text === 'string' ? req.query.text : '';
+  const size = typeof req.query.size === 'string' ? Number(req.query.size) : 20;
+  const objects = searchRegistryPackages(getAllPackages(), text, size);
+  res.json({
+    objects,
+    total: objects.length,
+    time: new Date().toISOString(),
+  });
+});
+
+app.get('/registry/-/whoami', async (req, res) => {
+  const caller = await requireCaller(req, res);
+  if (!caller) return;
+  const plan = getUserPlan(caller.uid);
+  res.json({
+    username: caller.email,
+    uid: caller.uid,
+    plan: plan.tier,
+    reportingMode: plan.reportingMode,
+  });
+});
+
+app.get('/api/registry/packages', (req, res) => {
+  const origin = getRequestOrigin(req);
+  const packages = listRegistrySummary().map((p) => ({
+    ...p,
+    tarballUrl: `${origin}/registry/${p.name}/-/${p.filename}`,
+    packumentUrl: `${origin}/registry/${p.name}`,
+  }));
+  res.json({
+    registryUrl: `${origin}/registry/`,
+    total: packages.length,
+    packages,
+  });
+});
+
+function extractRegistryRelativePath(originalUrl: string): string {
+  const pathname = originalUrl.split('?')[0] || '';
+  const stripped = pathname.replace(/^\/registry\/?/, '');
+  return stripped;
+}
+
+function decodePackageNameFromSegment(raw: string): string {
+  try {
+    return decodeURIComponent(raw).replace(/^\/+|\/+$/g, '');
+  } catch {
+    return '';
+  }
+}
+
+app.all(/^\/registry\/(.+)$/, async (req, res) => {
+  const rel = extractRegistryRelativePath(req.originalUrl);
+  if (!rel || rel.startsWith('-/')) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+
+  // Tarball download: /registry/<pkg>/-/<filename.tgz>
+  const tarballMarker = '/-/';
+  const tarballIdx = rel.indexOf(tarballMarker);
+  if (tarballIdx !== -1 && (req.method === 'GET' || req.method === 'HEAD')) {
+    const pkgRaw = rel.slice(0, tarballIdx);
+    const tail = rel.slice(tarballIdx + tarballMarker.length);
+    const pkgName = decodePackageNameFromSegment(pkgRaw);
+    const filenameParts = tail.split('/');
+    // Handles both /-/next-watch-1.0.0.tgz and legacy /-/ @wideway-studio/next-watch-1.0.0.tgz
+    const requestedFile =
+      filenameParts.length === 1
+        ? decodePackageNameFromSegment(filenameParts[0])
+        : decodePackageNameFromSegment(tail);
+    const tb = getPackageTarballBuffer(pkgName, requestedFile);
+    if (!tb) {
+      res.status(404).json({ error: `Tarball not found for ${pkgName}` });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/gzip');
+    res.setHeader('Content-Disposition', `attachment; filename="${tb.downloadName}"`);
+    res.setHeader('Content-Length', String(tb.size));
+    res.setHeader('ETag', `"${tb.shasum}"`);
+    res.setHeader('X-Integrity', tb.integrity);
+    if (req.method === 'HEAD') {
+      res.status(200).end();
+      return;
+    }
+    res.send(tb.buffer);
+    return;
+  }
+
+  // Unpublish package (owner only): DELETE /registry/<pkg>/-rev/<rev>
+  if (req.method === 'DELETE') {
+    const caller = await requireCaller(req, res);
+    if (!caller) return;
+    const revIdx = rel.indexOf('/-rev/');
+    const pkgRaw = revIdx !== -1 ? rel.slice(0, revIdx) : rel;
+    const pkgName = decodePackageNameFromSegment(pkgRaw);
+    const result = deleteRegistryPackage(pkgName, caller.uid);
+    if (!result.ok) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, deleted: pkgName });
+    return;
+  }
+
+  // Publish package: PUT /registry/<pkg>
+  if (req.method === 'PUT') {
+    const caller = await requireCaller(req, res);
+    if (!caller) return;
+    const pkgName = decodePackageNameFromSegment(rel);
+    const plan = getUserPlan(caller.uid);
+    const existing = getPackageRecord(pkgName);
+    if (!existing) {
+      const quota = checkQuota({
+        tier: plan.tier,
+        resource: 'publishedPackages',
+        currentCount: countPublishedByOwner(caller.uid),
+      });
+      if (!quota.allowed) {
+        res.status(429).json({
+          error: `Published package limit reached (${quota.limit} on ${plan.tier} plan). Upgrade to Pro to publish up to 100 packages.`,
+          quota,
+        });
+        return;
+      }
+    }
+    const pub = publishRegistryPackage({
+      pkgName,
+      ownerId: caller.uid,
+      ownerLabel: caller.email,
+      payload: (req.body || {}) as Record<string, unknown>,
+    });
+    if (!pub.ok) {
+      res.status(pub.status).json({ error: pub.error });
+      return;
+    }
+    res.status(201).json({
+      ok: true,
+      id: `${pub.name}@${pub.version}`,
+      name: pub.name,
+      version: pub.version,
+      shasum: pub.shasum,
+      integrity: pub.integrity,
+      size: pub.size,
+      tarballUrl: `${getRequestOrigin(req)}/registry/${pub.name}/-/${pub.name.split('/').pop()}-${pub.version}.tgz`,
+    });
+    return;
+  }
+
+  // Packument or single-version manifest: GET/HEAD /registry/<pkg> or /registry/<pkg>/<version>
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    const decodedFull = decodePackageNameFromSegment(rel);
+    const parts = decodedFull.split('/').filter(Boolean);
+    let pkgName = decodedFull;
+    let requestedVersion: string | null = null;
+
+    if (decodedFull.startsWith('@')) {
+      if (parts.length >= 3) {
+        pkgName = `${parts[0]}/${parts[1]}`;
+        requestedVersion = parts[2];
+      }
+    } else if (parts.length >= 2) {
+      pkgName = parts[0];
+      requestedVersion = parts[1];
+    }
+
+    const pkg = getPackageRecord(pkgName);
+    if (!pkg) {
+      res.status(404).json({ error: `Package "${pkgName}" not found in Wid-way registry.` });
+      return;
+    }
+
+    const packument = buildRegistryPackument(pkg, getRequestOrigin(req));
+    if (requestedVersion) {
+      const resolvedVer =
+        requestedVersion === 'latest'
+          ? pkg.distTags.latest || Object.keys(pkg.versions)[0]
+          : pkg.distTags[requestedVersion] || requestedVersion;
+      const verObj = (packument.versions as Record<string, unknown>)[resolvedVer];
+      if (!verObj) {
+        res.status(404).json({ error: `Version "${requestedVersion}" not found for ${pkgName}.` });
+        return;
+      }
+      if (req.method === 'HEAD') {
+        res.setHeader('Content-Type', 'application/json');
+        res.status(200).end();
+        return;
+      }
+      res.json(verObj);
+      return;
+    }
+
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'HEAD') {
+      res.status(200).end();
+      return;
+    }
+    res.json(packument);
+    return;
+  }
+
+  res.status(405).json({ error: 'Method not allowed on npm registry route.' });
+});
+
+// =========================================================
+// Plans, Tiers & Dummy Reporting Endpoints
+// Default: selfhost | Free tier stub: Upstash Redis | Pro tier stub: NeonDB Postgres
+// =========================================================
+app.get('/api/plans', (_req, res) => {
+  res.json({
+    defaultPlan: DEFAULT_PLAN_TIER,
+    defaultBillingCycle: DEFAULT_BILLING_CYCLE,
+    defaultReportingMode: DEFAULT_REPORTING_MODE,
+    annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
+    plans: PLAN_LIST.map((p) => ({
+      ...p,
+      pricing: {
+        monthly: computePlanPrice(p.id, 'monthly'),
+        annual: computePlanPrice(p.id, 'annual'),
+      },
+    })),
+    reportingAdapters: REPORTING_ADAPTER_META,
+    envStatus: getEnvAdapterStatus(),
+  });
+});
+
+app.get('/api/hub/plan', async (req, res) => {
+  const caller = await requireCaller(req, res);
+  if (!caller) return;
+  const plan = getUserPlan(caller.uid);
+  const planDef = getPlanDefinition(plan.tier);
+  const state = getHubState(caller.uid, caller.email);
+  const activeKeyCount = listApiKeys(caller.uid).filter((k) => !k.revoked).length;
+  const publishedCount = countPublishedByOwner(caller.uid);
+  const dailyReports = getDailyReportCount(caller.uid);
+  const dailyAiCalls = getDailyAiCount(caller.uid);
+  res.json({
+    plan,
+    pricing: computePlanPrice(plan.tier, plan.billingCycle),
+    features: {
+      aiBatchPlanner: planDef.limits.aiBatchPlanner,
+      aiGitHubAutoInstall: planDef.limits.aiGitHubAutoInstall,
+      mcpServerAccess: planDef.limits.mcpServerAccess,
+      mcpAdvancedTools: planDef.limits.mcpAdvancedTools,
+    },
+    usage: {
+      projects: state.projects.length,
+      apiKeys: activeKeyCount,
+      publishedPackages: publishedCount,
+      dailyReports,
+      dailyAiCalls,
+    },
+    quotas: {
+      projects: checkQuota({ tier: plan.tier, resource: 'projects', currentCount: state.projects.length }),
+      apiKeys: checkQuota({ tier: plan.tier, resource: 'apiKeys', currentCount: activeKeyCount }),
+      publishedPackages: checkQuota({ tier: plan.tier, resource: 'publishedPackages', currentCount: publishedCount }),
+      dailyReports: checkQuota({ tier: plan.tier, resource: 'dailyReports', currentCount: dailyReports }),
+      dailyAiCalls: checkQuota({ tier: plan.tier, resource: 'dailyAiCalls', currentCount: dailyAiCalls }),
+    },
+    envStatus: getEnvAdapterStatus(),
+  });
+});
+
+app.post('/api/hub/plan', async (req, res) => {
+  const caller = await requireCaller(req, res);
+  if (!caller) return;
+  const nextTier = req.body?.tier !== undefined ? normalizePlanTier(req.body.tier) : undefined;
+  const nextCycle =
+    req.body?.billingCycle !== undefined ? normalizeBillingCycle(req.body.billingCycle) : undefined;
+  const nextMode =
+    req.body?.reportingMode !== undefined
+      ? normalizeReportingMode(req.body.reportingMode, nextTier || getUserPlan(caller.uid).tier)
+      : undefined;
+  const updated = updateUserPlan(caller.uid, {
+    tier: nextTier,
+    billingCycle: nextCycle,
+    reportingMode: nextMode,
+  });
+  res.json({
+    ok: true,
+    simulatedBilling: true,
+    plan: updated,
+    pricing: computePlanPrice(updated.tier, updated.billingCycle),
+    envStatus: getEnvAdapterStatus(),
+  });
+});
+
+// =========================================================
+// Model Context Protocol (MCP) Server — Streamable HTTP JSON-RPC 2.0
+// Authenticate with Authorization: Bearer wdw_live_...
+// =========================================================
+app.get('/mcp', (req, res) => {
+  const origin = getRequestOrigin(req);
+  res.json({
+    service: 'Wid-way MCP Server',
+    transport: 'streamable-http',
+    protocolVersion: MCP_PROTOCOL_VERSION,
+    serverInfo: MCP_SERVER_INFO,
+    endpoint: `${origin}/mcp`,
+    planRequired: 'pro',
+    availableOn: ['pro', 'selfhost'],
+    authentication: 'Authorization: Bearer <wdw_live_api_key>',
+    tools: MCP_TOOLS.map((t) => ({
+      name: t.name,
+      title: t.title,
+      tierRequired: t.tierRequired,
+      usesAi: Boolean(t.usesAi),
+      description: t.description,
+    })),
+    resources: MCP_RESOURCES,
+    prompts: MCP_PROMPTS,
+  });
+});
+
+app.delete('/mcp', (_req, res) => {
+  res.status(204).end();
+});
+
+app.post('/mcp', async (req, res) => {
+  const caller = await requireCaller(req, res);
+  if (!caller) return;
+
+  const userPlan = getUserPlan(caller.uid);
+  const planDef = getPlanDefinition(userPlan.tier);
+  if (!planDef.limits.mcpServerAccess) {
+    const rpcErr = (id: string | number | null = null) => ({
+      jsonrpc: '2.0' as const,
+      id,
+      error: {
+        code: -32001,
+        message:
+          'Wid-way MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to connect Claude Code, Cursor, VS Code, or Windsurf.',
+        data: {
+          currentTier: userPlan.tier,
+          upgradeTo: 'pro',
+          pricingPath: '/?page=pricing',
+          mcpPath: '/?page=mcp',
+        },
+      },
+    });
+    if (Array.isArray(req.body)) {
+      res
+        .status(403)
+        .json(
+          req.body.slice(0, 20).map((msg: JsonRpcRequest) =>
+            rpcErr(msg && msg.id !== undefined ? (msg.id ?? null) : null)
+          )
+        );
+      return;
+    }
+    const singleId = req.body && req.body.id !== undefined ? (req.body.id ?? null) : null;
+    res.status(403).json(rpcErr(singleId));
+    return;
+  }
+
+  const ctx = {
+    ownerId: caller.uid,
+    ownerEmail: caller.email,
+    tier: userPlan.tier,
+    billingCycle: userPlan.billingCycle,
+    getProjects: () => getOwnerProjects(caller.uid),
+    getSnapshots: () => getOwnerSnapshots(caller.uid),
+    getNotifications: () => getOwnerNotifications(caller.uid),
+    markAlertRead: (notificationId: string | 'all') => markNotificationRead(caller.uid, notificationId),
+    getDailyAiCount: () => getDailyAiCount(caller.uid),
+    incrementDailyAiCount: () => incrementDailyAiCount(caller.uid),
+    explainPackage: (node: DependencyNode) => generateFixAdvice(node),
+    askAdvisor: (question: string, snapshots: Parameters<typeof askWidwayAi>[1]) =>
+      askWidwayAi(question, snapshots),
+    buildBatchPlan: (snapshot: Parameters<typeof generateBatchUpgradePlan>[0]) =>
+      generateBatchUpgradePlan(snapshot),
+  };
+
+  if (Array.isArray(req.body)) {
+    const out = [];
+    for (const msg of req.body.slice(0, 20)) {
+      const r = await handleMcpRpcRequest(msg as JsonRpcRequest, ctx);
+      if (r) out.push(r);
+    }
+    if (out.length === 0) {
+      res.status(202).end();
+      return;
+    }
+    res.json(out);
+    return;
+  }
+
+  const response = await handleMcpRpcRequest((req.body || {}) as JsonRpcRequest, ctx);
+  if (!response) {
+    res.status(202).end();
+    return;
+  }
+  res.json(response);
+});
+
+app.get('/api/v1/report/status', (_req, res) => {
+  res.json({
+    ok: true,
+    dummy: true,
+    defaultMode: DEFAULT_REPORTING_MODE,
+    note: 'Reporting endpoint is currently a dummy pluggable interface. Connect NEON_DATABASE_URL (Pro) or UPSTASH_REDIS_REST_* (Free) when ready.',
+    adapters: REPORTING_ADAPTER_META,
+    envStatus: getEnvAdapterStatus(),
+  });
+});
+
+app.get('/api/v1/report/recent', async (req, res) => {
+  const caller = await requireCaller(req, res);
+  if (!caller) return;
+  const plan = getUserPlan(caller.uid);
+  res.json({
+    dummy: true,
+    plan,
+    dailyCount: getDailyReportCount(caller.uid),
+    reports: getRecentReports(caller.uid),
+  });
+});
+
+app.post('/api/v1/report', async (req, res) => {
+  const caller = await requireCaller(req, res);
+  if (!caller) return;
+  const userPlan = getUserPlan(caller.uid);
+  const overrideMode =
+    req.body?.reportingMode !== undefined
+      ? normalizeReportingMode(req.body.reportingMode, userPlan.tier)
+      : userPlan.reportingMode;
+  const result = ingestDummyReport({
+    ownerId: caller.uid,
+    tier: userPlan.tier,
+    reportingMode: overrideMode,
+    rawPayload: req.body,
+  });
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error, quota: 'quota' in result ? result.quota : undefined });
+    return;
+  }
+  res.status(result.status).json(result.response);
 });
 
 app.get('/api/registry/tarball-info', (req, res) => {
@@ -342,6 +841,20 @@ app.get('/api/hub/state', async (req, res) => {
 app.post('/api/hub/keys', async (req, res) => {
   const caller = await requireCaller(req, res);
   if (!caller) return;
+  const plan = getUserPlan(caller.uid);
+  const activeKeyCount = listApiKeys(caller.uid).filter((k) => !k.revoked).length;
+  const quota = checkQuota({
+    tier: plan.tier,
+    resource: 'apiKeys',
+    currentCount: activeKeyCount,
+  });
+  if (!quota.allowed) {
+    res.status(429).json({
+      error: `API key limit reached (${quota.limit} active keys on ${plan.tier} plan). Upgrade to Pro for up to 25 keys.`,
+      quota,
+    });
+    return;
+  }
   const label = typeof req.body?.label === 'string' ? req.body.label : 'Next.js Watcher Token';
   const created = createApiKey(caller.uid, caller.email, label);
   res.json(created);
@@ -446,6 +959,31 @@ app.post('/api/registry/ingest', async (req, res) => {
     if (typeof packageJsonText !== 'string' || !packageJsonText.trim()) {
       res.status(400).json({ error: 'packageJsonText is required.' });
       return;
+    }
+
+    // Enforce plan repo limit for NEW repositories (updates to existing repos always pass)
+    let incomingPkgName = '';
+    try {
+      const parsedPkg = JSON.parse(packageJsonText) as { name?: string };
+      incomingPkgName = typeof parsedPkg.name === 'string' ? parsedPkg.name : '';
+    } catch {
+      // runLiveDependencyScan will report malformed JSON cleanly
+    }
+    if (incomingPkgName && !hasOwnerProject(caller.uid, incomingPkgName)) {
+      const userPlan = getUserPlan(caller.uid);
+      const repoQuota = checkQuota({
+        tier: userPlan.tier,
+        resource: 'projects',
+        currentCount: getOwnerProjects(caller.uid).length,
+      });
+      if (!repoQuota.allowed) {
+        res.status(429).json({
+          error: `Repository limit reached (${repoQuota.limit} repos on Free plan). Upgrade to Pro ($14.97/month, or 20% off annual) for unlimited repositories.`,
+          upgradeTo: repoQuota.upgradeTo,
+          quota: repoQuota,
+        });
+        return;
+      }
     }
 
     const baseSnapshot = await runLiveDependencyScan({
@@ -656,12 +1194,34 @@ app.post('/api/repo/fetch', async (req, res) => {
 
 app.post('/api/ai/explain', async (req, res) => {
   try {
+    const caller = await verifyCaller(
+      req.headers.authorization,
+      typeof req.headers['x-widway-preview-user'] === 'string' ? req.headers['x-widway-preview-user'] : undefined
+    );
+    if (caller) {
+      const plan = getUserPlan(caller.uid);
+      const quota = checkQuota({
+        tier: plan.tier,
+        resource: 'dailyAiCalls',
+        currentCount: getDailyAiCount(caller.uid),
+      });
+      if (!quota.allowed) {
+        res.status(429).json({
+          error: `Daily AI limit reached (${quota.limit}/day on Free plan). Upgrade to Pro ($14.97/month, 20% off annual) for 500 AI calls/day.`,
+          upgradeTo: quota.upgradeTo,
+          quota,
+        });
+        return;
+      }
+    }
+
     const node = req.body?.node as DependencyNode | undefined;
     if (!node || typeof node.name !== 'string' || typeof node.version !== 'string') {
       res.status(400).json({ error: 'A valid dependency node is required.' });
       return;
     }
     const advice = await generateFixAdvice(node);
+    if (caller) incrementDailyAiCount(caller.uid);
     res.json({ advice });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'AI advisory request failed.';
@@ -672,6 +1232,27 @@ app.post('/api/ai/explain', async (req, res) => {
 
 app.post('/api/ai/ask', async (req, res) => {
   try {
+    const caller = await verifyCaller(
+      req.headers.authorization,
+      typeof req.headers['x-widway-preview-user'] === 'string' ? req.headers['x-widway-preview-user'] : undefined
+    );
+    if (caller) {
+      const plan = getUserPlan(caller.uid);
+      const quota = checkQuota({
+        tier: plan.tier,
+        resource: 'dailyAiCalls',
+        currentCount: getDailyAiCount(caller.uid),
+      });
+      if (!quota.allowed) {
+        res.status(429).json({
+          error: `Daily AI limit reached (${quota.limit}/day on Free plan). Upgrade to Pro ($14.97/month, 20% off annual) for 500 AI calls/day.`,
+          upgradeTo: quota.upgradeTo,
+          quota,
+        });
+        return;
+      }
+    }
+
     const question = typeof req.body?.question === 'string' ? req.body.question.trim() : '';
     const snapshots = Array.isArray(req.body?.snapshots) ? req.body.snapshots : [];
     if (!question) {
@@ -683,6 +1264,7 @@ app.post('/api/ai/ask', async (req, res) => {
       return;
     }
     const result = await askWidwayAi(question, snapshots);
+    if (caller) incrementDailyAiCount(caller.uid);
     res.json({ result });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Wid-way AI query failed.';
@@ -693,12 +1275,40 @@ app.post('/api/ai/ask', async (req, res) => {
 
 app.post('/api/ai/batch-plan', async (req, res) => {
   try {
+    const caller = await verifyCaller(
+      req.headers.authorization,
+      typeof req.headers['x-widway-preview-user'] === 'string' ? req.headers['x-widway-preview-user'] : undefined
+    );
+    if (caller) {
+      const plan = getUserPlan(caller.uid);
+      if (!canUseFeature(plan.tier, 'aiBatchPlanner')) {
+        res.status(403).json({
+          error: 'AI Batch Upgrade Planner is a Pro feature ($14.97/month, or 20% off annual). Upgrade in Developer Hub to unlock.',
+          upgradeTo: 'pro',
+        });
+        return;
+      }
+      const quota = checkQuota({
+        tier: plan.tier,
+        resource: 'dailyAiCalls',
+        currentCount: getDailyAiCount(caller.uid),
+      });
+      if (!quota.allowed) {
+        res.status(429).json({
+          error: `Daily AI limit reached (${quota.limit}/day).`,
+          quota,
+        });
+        return;
+      }
+    }
+
     const snapshot = req.body?.snapshot;
     if (!snapshot || !Array.isArray(snapshot.nodes) || !snapshot.summary) {
       res.status(400).json({ error: 'A valid scan snapshot is required.' });
       return;
     }
     const plan = await generateBatchUpgradePlan(snapshot);
+    if (caller) incrementDailyAiCount(caller.uid);
     res.json({ plan });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Batch upgrade plan generation failed.';
@@ -746,12 +1356,18 @@ app.post('/api/github/repos/sync-all', async (req, res) => {
     const ownerEmail = ghSession.user.email || `${ghSession.user.login}@users.noreply.github.com`;
     const repos = await listUserRepos(ghSession.accessToken);
 
-    const targets = repos.slice(0, 8);
+    const ownerPlan = getUserPlan(ownerUid);
+    const repoLimit = getPlanDefinition(ownerPlan.tier).limits.maxProjects;
+    const targets = repoLimit !== null ? repos.slice(0, repoLimit) : repos.slice(0, 25);
     const synced: Array<{ fullName: string; branch: string; snapshotId: string; hiddenCount: number }> = [];
     const skipped: Array<{ fullName: string; reason: string }> = [];
 
     for (const r of targets) {
       try {
+        if (repoLimit !== null && !hasOwnerProject(ownerUid, r.name) && getOwnerProjects(ownerUid).length >= repoLimit) {
+          skipped.push({ fullName: r.fullName, reason: `Free plan limit (${repoLimit} repos max). Upgrade to Pro for unlimited repos.` });
+          continue;
+        }
         const pkg = await getRepoFile(ghSession.accessToken, r.owner, r.name, 'package.json', r.defaultBranch);
         if (!pkg) {
           skipped.push({ fullName: r.fullName, reason: 'No root package.json' });
@@ -813,6 +1429,15 @@ app.post('/api/github/repos/ai-plan', async (req, res) => {
   const ghSession = requireGitHubSession(req, res);
   if (!ghSession) return;
   try {
+    const ownerUid = `gh:${ghSession.user.id}`;
+    const ownerPlan = getUserPlan(ownerUid);
+    if (!canUseFeature(ownerPlan.tier, 'aiGitHubAutoInstall')) {
+      res.status(403).json({
+        error: 'AI GitHub one-click install planner is a Pro feature ($14.97/month, or 20% off annual). Upgrade to unlock.',
+        upgradeTo: 'pro',
+      });
+      return;
+    }
     const { owner, repo, branch } = req.body || {};
     if (typeof owner !== 'string' || typeof repo !== 'string' || typeof branch !== 'string') {
       res.status(400).json({ error: 'owner, repo, and branch are required.' });
@@ -826,6 +1451,7 @@ app.post('/api/github/repos/ai-plan', async (req, res) => {
       branch,
       `${origin}/registry/`
     );
+    incrementDailyAiCount(ownerUid);
     res.json({ plan });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to generate AI install plan.';

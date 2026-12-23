@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
-import { ArrowLeft, AlertCircle, Loader2, Terminal, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Loader2, ShieldCheck, Terminal } from 'lucide-react';
 import { auth, googleProvider } from '../firebase/config';
+import { useTheme } from '../lib/theme';
+import { AnimatedThemeToggler } from './ui/animated-theme-toggler';
 import { GitHubConnectButton } from './GitHubConnectButton';
 
 interface LoginPageProps {
@@ -21,6 +23,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { theme, setTheme } = useTheme();
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -56,7 +59,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
           Wid-way
         </span>
-        <div className="w-24" aria-hidden="true" />
+        <div className="flex w-24 justify-end">
+          <AnimatedThemeToggler
+            theme={theme}
+            onThemeChange={setTheme}
+            duration={450}
+            variant="circle"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-black/[0.08] bg-white text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.12] dark:bg-[#1C1F26] dark:text-[#F2F3F5] dark:hover:bg-[#252932]"
+          />
+        </div>
       </header>
 
       <main className="flex flex-1 items-center justify-center px-6 py-12">

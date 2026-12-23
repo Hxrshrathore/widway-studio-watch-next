@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Check, Copy, GitPullRequest, Loader2, ShieldCheck, Sparkles, AlertTriangle } from 'lucide-react';
+import { Counter } from './Counter';
+import { EASE_APPLE } from '../lib/motion';
 import type { AIBatchUpgradePlan, ScanSnapshot } from '../shared/types';
 import { SEVERITY_HEX } from '../utils/format';
 
 interface BatchUpgradePlannerProps {
   snapshot: ScanSnapshot;
   onApplyAndCompare: () => void;
+  getAuthHeaders?: () => Promise<Record<string, string>>;
 }
 
 export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
   snapshot,
   onApplyAndCompare,
+  getAuthHeaders,
 }) => {
   const [plan, setPlan] = useState<AIBatchUpgradePlan | null>(null);
   const [loading, setLoading] = useState(false);
@@ -24,9 +29,11 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
     setLoading(true);
     setError(null);
     try {
+      const authHeaders = getAuthHeaders ? await getAuthHeaders() : {};
       const res = await fetch('/api/ai/batch-plan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ snapshot }),
       });
       const data = await res.json();
@@ -103,22 +110,38 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
         </div>
       )}
 
-      {planForSnapshot && (
-        <div className="mt-5 space-y-5 border-t border-black/[0.06] pt-5">
-          {/* Risk projection strip + strategy */}
-          <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-            <div className="rounded-2xl bg-[#F5F5F7] p-4">
-              <p className="text-[11px] font-medium text-[#6E6E73]">Projected Safe-Batch Risk</p>
-              <div className="mt-1.5 flex items-baseline gap-2.5 font-mono text-3xl font-semibold tabular-nums">
-                <span className="text-[#1D1D1F]">{planForSnapshot.estimatedRiskBefore}</span>
-                <span className="text-lg text-[#86868B]">→</span>
-                <span className="text-[#248A3D]">{planForSnapshot.estimatedRiskAfterSafe}</span>
+      <AnimatePresence initial={false}>
+        {planForSnapshot && (
+          <motion.div
+            key={planForSnapshot.prTitle}
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto', transition: { duration: 0.34, ease: EASE_APPLE } }}
+            exit={{ opacity: 0, height: 0, transition: { duration: 0.2 } }}
+            className="mt-5 space-y-5 overflow-hidden border-t border-black/[0.06] pt-5"
+          >
+            {/* Risk projection strip + strategy */}
+            <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+              <div className="rounded-2xl bg-[#F5F5F7] p-4">
+                <p className="text-[11px] font-medium text-[#6E6E73]">Projected Safe-Batch Risk</p>
+                <div className="mt-1.5 flex items-baseline gap-2.5 font-mono text-3xl font-semibold tabular-nums">
+                  <span className="text-[#1D1D1F]">
+                    <Counter value={planForSnapshot.estimatedRiskBefore} duration={0.7} />
+                  </span>
+                  <span className="text-lg text-[#86868B]">→</span>
+                  <span className="text-[#248A3D]">
+                    <Counter value={planForSnapshot.estimatedRiskAfterSafe} duration={0.85} />
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] text-[#6E6E73]">
+                  <Counter value={planForSnapshot.safeBatch.length} duration={0.55} /> safe ·{' '}
+                  <Counter value={planForSnapshot.majorReview.length} duration={0.55} /> major
+                  {planForSnapshot.unpatchedCount > 0 ? (
+                    <>
+                      {' '}· <Counter value={planForSnapshot.unpatchedCount} duration={0.55} /> unpatched
+                    </>
+                  ) : null}
+                </p>
               </div>
-              <p className="mt-1.5 text-[11px] text-[#6E6E73]">
-                {planForSnapshot.safeBatch.length} safe · {planForSnapshot.majorReview.length} major
-                {planForSnapshot.unpatchedCount > 0 ? ` · ${planForSnapshot.unpatchedCount} unpatched` : ''}
-              </p>
-            </div>
 
             <div className="space-y-2">
               <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#1D1D1F]">
@@ -135,7 +158,9 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
             <div className="rounded-2xl border border-[#248A3D]/20 bg-[#F4FBF6] p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#1B6B2E]">
                 <ShieldCheck className="h-4 w-4" />
-                <span>Safe Batch ({planForSnapshot.safeBatch.length})</span>
+                <span>
+                  Safe Batch (<Counter value={planForSnapshot.safeBatch.length} duration={0.55} />)
+                </span>
               </div>
               {planForSnapshot.safeBatch.length === 0 ? (
                 <p className="mt-2 text-xs text-[#6E6E73]">No non-major upgrades pending.</p>
@@ -161,7 +186,9 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
             <div className="rounded-2xl border border-[#9A6700]/20 bg-[#FFFBF0] p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#7A5200]">
                 <AlertTriangle className="h-4 w-4" />
-                <span>Review Separately · Major ({planForSnapshot.majorReview.length})</span>
+                <span>
+                  Review Separately · Major (<Counter value={planForSnapshot.majorReview.length} duration={0.55} />)
+                </span>
               </div>
               {planForSnapshot.majorReview.length === 0 ? (
                 <p className="mt-2 text-xs text-[#6E6E73]">No breaking major bumps queued.</p>
@@ -252,9 +279,10 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };

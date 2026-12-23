@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { SAMPLE_SNAPSHOTS } from '../shared/demoProjects';
 import type { AIAskResult } from '../shared/types';
+import { useTheme } from '../lib/theme';
 
 interface LandingHero3DProps {
   onOpenStudio?: () => void;
@@ -355,15 +356,34 @@ function makeMedallionTexture(spec: OrbitIconSpec): THREE.CanvasTexture {
 }
 
 export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const mountRef = useRef<HTMLDivElement | null>(null);
   const pulseBoostRef = useRef(0);
   const activeIconRef = useRef<IconNodeId | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const hemiRef = useRef<THREE.HemisphereLight | null>(null);
+  const ringOuterMatRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
 
   const [activeIconId, setActiveIconId] = useState<IconNodeId | null>(null);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AIAskResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (sceneRef.current) {
+      sceneRef.current.background = new THREE.Color(isDark ? 0x111318 : 0xeef1f5);
+    }
+    if (hemiRef.current) {
+      hemiRef.current.color.setHex(isDark ? 0xc7d2fe : 0xffffff);
+      hemiRef.current.groundColor.setHex(isDark ? 0x1e293b : 0xcbd5e1);
+      hemiRef.current.intensity = isDark ? 0.65 : 0.85;
+    }
+    if (ringOuterMatRef.current) {
+      ringOuterMatRef.current.color.setHex(isDark ? 0x64748b : 0xb8c2cf);
+    }
+  }, [isDark]);
 
   useEffect(() => {
     activeIconRef.current = activeIconId;
@@ -409,7 +429,8 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     const height = mount.clientHeight || 430;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xeef1f5);
+    scene.background = new THREE.Color(isDark ? 0x111318 : 0xeef1f5);
+    sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 60);
     camera.position.set(0, 0.25, 8.65);
@@ -431,7 +452,12 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     scene.environmentIntensity = 0.8;
     pmrem.dispose();
 
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.85);
+    const hemi = new THREE.HemisphereLight(
+      isDark ? 0xc7d2fe : 0xffffff,
+      isDark ? 0x1e293b : 0xcbd5e1,
+      isDark ? 0.65 : 0.85
+    );
+    hemiRef.current = hemi;
     scene.add(hemi);
 
     const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.65);
@@ -535,16 +561,18 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
 
     // 4. Precision brushed-titanium outer icon halo (open angle so all 6 icons stay clearly visible)
     const ringOuterRadius = 2.0;
+    const ringOuterMat = trackMat(
+      new THREE.MeshPhysicalMaterial({
+        color: isDark ? 0x64748b : 0xb8c2cf,
+        metalness: 0.9,
+        roughness: 0.22,
+        clearcoat: 0.4,
+      })
+    );
+    ringOuterMatRef.current = ringOuterMat;
     const ringOuter = new THREE.Mesh(
       trackGeo(new THREE.TorusGeometry(ringOuterRadius, 0.018, 24, 128)),
-      trackMat(
-        new THREE.MeshPhysicalMaterial({
-          color: 0xb8c2cf,
-          metalness: 0.9,
-          roughness: 0.22,
-          clearcoat: 0.4,
-        })
-      )
+      ringOuterMat
     );
     ringOuter.rotation.x = Math.PI * 0.22;
     ringOuter.rotation.y = Math.PI * 0.03;
@@ -715,6 +743,9 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
 
     return () => {
       disposed = true;
+      sceneRef.current = null;
+      hemiRef.current = null;
+      ringOuterMatRef.current = null;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       ro.disconnect();

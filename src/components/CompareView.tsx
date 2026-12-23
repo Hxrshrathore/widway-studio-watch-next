@@ -3,6 +3,7 @@ import { RefreshCw, Download, ArrowRight } from 'lucide-react';
 import { compareSnapshots } from '../shared/diff';
 import type { ScanSnapshot } from '../shared/types';
 import { downloadTextFile, formatDateTime, SEVERITY_HEX, SEVERITY_LABEL } from '../utils/format';
+import { Counter } from './Counter';
 
 interface CompareViewProps {
   snapshots: ScanSnapshot[];
@@ -123,18 +124,25 @@ export const CompareView: React.FC<CompareViewProps> = ({
                   : 'text-[#1D1D1F]'
             }`}
           >
-            {diff.projectRiskDelta > 0 ? '+' : ''}
-            {diff.projectRiskDelta}
+            <Counter
+              value={Math.abs(diff.projectRiskDelta)}
+              prefix={diff.projectRiskDelta > 0 ? '+' : diff.projectRiskDelta < 0 ? '−' : ''}
+              duration={0.75}
+              bounce={0.22}
+              motionBlur
+              tabular
+            />
           </p>
           <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#86868B]">
-            {baseSnap.summary.projectRiskScore} → {targetSnap.summary.projectRiskScore}
+            <Counter value={baseSnap.summary.projectRiskScore} duration={0.6} intro={false} /> →{' '}
+            <Counter value={targetSnap.summary.projectRiskScore} duration={0.6} intro={false} />
           </p>
         </div>
 
         <div className="apple-card rounded-[20px] p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Resolved Advisories</p>
           <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#248A3D]">
-            {diff.resolvedVulnerabilities.length}
+            <Counter value={diff.resolvedVulnerabilities.length} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 text-[11px] text-[#86868B]">Removed from target lockfile</p>
         </div>
@@ -146,7 +154,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
               diff.newVulnerabilities.length > 0 ? 'text-[#D70015]' : 'text-[#1D1D1F]'
             }`}
           >
-            {diff.newVulnerabilities.length}
+            <Counter value={diff.newVulnerabilities.length} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 text-[11px] text-[#86868B]">Introduced in target snapshot</p>
         </div>
@@ -154,10 +162,11 @@ export const CompareView: React.FC<CompareViewProps> = ({
         <div className="apple-card rounded-[20px] p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Upgraded Packages</p>
           <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#1D1D1F]">
-            {diff.upgradedPackages.length}
+            <Counter value={diff.upgradedPackages.length} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#86868B]">
-            {diff.addedPackages.length} added · {diff.removedPackages.length} removed
+            <Counter value={diff.addedPackages.length} duration={0.55} intro={false} /> added ·{' '}
+            <Counter value={diff.removedPackages.length} duration={0.55} intro={false} /> removed
           </p>
         </div>
       </div>
@@ -166,7 +175,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="apple-card rounded-[20px] p-6">
           <h2 className="border-b border-black/[0.06] pb-3.5 font-display text-base font-semibold text-[#1D1D1F]">
-            Resolved Advisories ({diff.resolvedVulnerabilities.length})
+            Resolved Advisories (<Counter value={diff.resolvedVulnerabilities.length} duration={0.5} intro={false} />)
           </h2>
           {diff.resolvedVulnerabilities.length === 0 ? (
             <p className="py-10 text-xs text-[#86868B]">
@@ -196,7 +205,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
 
         <section className="apple-card rounded-[20px] p-6">
           <h2 className="border-b border-black/[0.06] pb-3.5 font-display text-base font-semibold text-[#1D1D1F]">
-            Package Version Upgrades ({diff.upgradedPackages.length})
+            Package Version Upgrades (<Counter value={diff.upgradedPackages.length} duration={0.5} intro={false} />)
           </h2>
           {diff.upgradedPackages.length === 0 ? (
             <p className="py-10 text-xs text-[#86868B]">
