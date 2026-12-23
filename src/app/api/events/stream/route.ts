@@ -1,5 +1,5 @@
 import { consumeSseTicket, registerSseListener, verifyCaller, type VerifiedCaller } from '@/server/hub.ts';
-import { buildGitHubCaller } from '@/server/http.ts';
+import { buildGitHubCaller, buildNextAuthCaller } from '@/server/http.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,6 +12,9 @@ export async function GET(req: Request) {
   let caller: VerifiedCaller | null = ticketParam ? await consumeSseTicket(ticketParam) : null;
   if (!caller) {
     caller = await verifyCaller(req.headers.get('authorization') || undefined, queryPreview);
+  }
+  if (!caller) {
+    caller = await buildNextAuthCaller();
   }
   if (!caller) {
     caller = await buildGitHubCaller(req);

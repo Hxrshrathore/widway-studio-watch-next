@@ -141,7 +141,6 @@ const STORE_DIR = path.resolve(process.cwd(), '.cache');
 const STORE_PATH = path.join(STORE_DIR, 'widway_hub.json');
 const DEVICE_TTL_SECONDS = 10 * 60;
 const SSE_TICKET_TTL_SECONDS = 60;
-const FB_TOKEN_CACHE_TTL_SECONDS = 300;
 const MAX_LOCAL_KEYS_PER_OWNER = 100;
 const MAX_LOCAL_NOTIFS_PER_OWNER = 60;
 const MAX_LOCAL_SNAPSHOTS_PER_OWNER = 40;
@@ -149,7 +148,6 @@ const MAX_LOCAL_SNAPSHOTS_PER_OWNER = 40;
 const deviceSessions = new Map<string, StoredDeviceSession>();
 const deviceUserCodes = new Map<string, string>(); // userCode -> deviceCode
 const sseTickets = new Map<string, { uid: string; email: string; authType: VerifiedCaller['authType']; expiresAt: number }>();
-const fbTokenCache = new Map<string, { uid: string; email: string; emailVerified: boolean; expiresAt: number }>();
 type SseListener = (event: string, payload: unknown) => void;
 
 const sseListeners = new Map<string, Set<SseListener>>();
@@ -204,20 +202,6 @@ function hashKey(rawKey: string): string {
   return sha256Hex(rawKey);
 }
 
-export function getFirebaseWebApiKey(): string | null {
-  if (process.env.FIREBASE_WEB_API_KEY?.trim()) {
-    return process.env.FIREBASE_WEB_API_KEY.trim();
-  }
-  try {
-    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    if (!fs.existsSync(cfgPath)) return null;
-    const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
-    return typeof cfg.apiKey === 'string' && cfg.apiKey.trim() ? cfg.apiKey.trim() : null;
-  } catch {
-    return null;
-  }
-}
-
 function useCloudStorage(): boolean {
   return !isSelfHostMode();
 }
@@ -240,15 +224,15 @@ export interface VerifiedCaller {
   uid: string;
   email: string;
   emailVerified?: boolean;
-  authType: 'firebase' | 'apikey' | 'preview' | 'github';
+  authType: 'nextauth' | 'apikey' | 'preview' | 'github';
 }
 
 /**
- * Links Firebase Auth and GitHub OAuth accounts that share the same verified email
- * into one unified user ID across NeonDB, Upstash, and local self-host mode.
+ * Links NextAuth email/password and GitHub OAuth accounts that share the same
+ * verified email into one unified user ID across NeonDB, Upstash, and self-host mode.
  */
 export async function resolveUnifiedUserId(input: {
-  provider: 'firebase' | 'github';
+  provider: 'credentials' | 'github';
   providerUid: string;
   fallbackUid: string;
   email: string;
@@ -327,53 +311,11 @@ export async function resolveUnifiedUserId(input: {
   return userId;
 }
 
-async function verifyFirebaseIdToken(token: string): Promise<{ uid: string; email: string; emailVerified: boolean } | null> {
-  const cacheKey = `nw:fb:${sha256Hex(token)}`;
-  const cachedRedis = await redisGetJson<{ uid: string; email: string; emailVerified: boolean }>(cacheKey);
-  if (cachedRedis?.uid) return cachedRedis;
-
-  const now = Date.now();
-  const cachedMem = fbTokenCache.get(cacheKey);
-  if (cachedMem && cachedMem.expiresAt > now) {
-    return { uid: cachedMem.uid, email: cachedMem.email, emailVerified: cachedMem.emailVerified };
-  }
-
-  const fbKey = getFirebaseWebApiKey();
-  if (!fbKey || token.length < 40) return null;
-
-  try {
-    const res = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbKey)}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ idToken: token }),
-      }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as {
-      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
-    };
-    const u = data.users?.[0];
-    if (!u?.localId || !u?.email) return null;
-    const payload = { uid: u.localId, email: u.email, emailVerified: Boolean(u.emailVerified) };
-
-    const stored = await redisSetJson(cacheKey, payload, FB_TOKEN_CACHE_TTL_SECONDS);
-    if (!stored) {
-      if (fbTokenCache.size > 1000) fbTokenCache.clear();
-      fbTokenCache.set(cacheKey, { ...payload, expiresAt: now + FB_TOKEN_CACHE_TTL_SECONDS * 1000 });
-    }
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Verifies Authorization Bearer tokens strictly:
  * 1. API keys starting with "wdw_live_" checked against SHA-256 hashes (NeonDB -> Upstash -> local)
- * 2. Firebase ID tokens verified via Google Identity Toolkit with 5-minute hash cache
- * 3. Explicit X-Widway-Preview-User: preview-local allowed ONLY in self-host mode or ALLOW_PREVIEW_AUTH=true
+ * 2. Explicit X-Widway-Preview-User: preview-local allowed ONLY in self-host mode or ALLOW_PREVIEW_AUTH=true
+ * (NextAuth session cookies and GitHub OAuth cookies are verified in server/http.ts.)
  */
 export async function verifyCaller(
   authHeader: string | undefined,
@@ -417,17 +359,6 @@ export async function verifyCaller(
       return null;
     }
 
-    const fb = await verifyFirebaseIdToken(token);
-    if (fb) {
-      const unifiedUid = await resolveUnifiedUserId({
-        provider: 'firebase',
-        providerUid: fb.uid,
-        fallbackUid: fb.uid,
-        email: fb.email,
-        emailVerified: fb.emailVerified,
-      });
-      return { uid: unifiedUid, email: fb.email, emailVerified: fb.emailVerified, authType: 'firebase' };
-    }
     return null;
   }
 

@@ -80,7 +80,7 @@ export async function neonEnsureUser(input: {
   `;
 }
 
-export async function neonFindUserByIdentity(provider: 'firebase' | 'github', providerUid: string): Promise<string | null> {
+export async function neonFindUserByIdentity(provider: 'credentials' | 'github', providerUid: string): Promise<string | null> {
   const sql = getNeonSql();
   if (!sql) return null;
   const rows = (await sql`
@@ -104,7 +104,7 @@ export async function neonFindUserByVerifiedEmail(email: string): Promise<string
 }
 
 export async function neonUpsertIdentity(input: {
-  provider: 'firebase' | 'github';
+  provider: 'credentials' | 'github';
   providerUid: string;
   userId: string;
   email: string;
@@ -123,6 +123,89 @@ export async function neonUpsertIdentity(input: {
       metadata = EXCLUDED.metadata,
       updated_at = NOW()
   `;
+}
+
+export interface NeonCredentialsUser {
+  id: string;
+  primaryEmail: string;
+  displayName: string;
+  passwordHash: string;
+  emailVerified: string | null;
+}
+
+export async function neonGetCredentialsUserByEmail(email: string): Promise<NeonCredentialsUser | null> {
+  const sql = getNeonSql();
+  const cleanEmail = email.trim().toLowerCase();
+  if (!sql || !cleanEmail) return null;
+  const rows = (await sql`
+    SELECT id, primary_email, display_name, password_hash, email_verified
+    FROM users
+    WHERE LOWER(primary_email) = ${cleanEmail} AND password_hash IS NOT NULL
+    LIMIT 1
+  `) as Array<Record<string, unknown>>;
+  const r = rows[0];
+  if (!r || typeof r.password_hash !== 'string') return null;
+  return {
+    id: String(r.id),
+    primaryEmail: String(r.primary_email),
+    displayName: String(r.display_name || ''),
+    passwordHash: r.password_hash,
+    emailVerified: r.email_verified ? String(r.email_verified) : null,
+  };
+}
+
+export async function neonCheckEmailProviders(email: string): Promise<string[]> {
+  const sql = getNeonSql();
+  const cleanEmail = email.trim().toLowerCase();
+  if (!sql || !cleanEmail) return [];
+  const providers = new Set<string>();
+  const credRows = (await sql`
+    SELECT id FROM users
+    WHERE LOWER(primary_email) = ${cleanEmail} AND password_hash IS NOT NULL
+    LIMIT 1
+  `) as Array<{ id: string }>;
+  if (credRows.length > 0) providers.add('password');
+
+  const identRows = (await sql`
+    SELECT DISTINCT provider FROM user_identities
+    WHERE LOWER(email) = ${cleanEmail}
+  `) as Array<{ provider: string }>;
+  for (const row of identRows) {
+    if (row.provider === 'credentials') providers.add('password');
+    if (row.provider === 'github') providers.add('github.com');
+  }
+  return Array.from(providers);
+}
+
+export async function neonCreateCredentialsUser(input: {
+  userId: string;
+  email: string;
+  displayName: string;
+  passwordHash: string;
+}): Promise<{ id: string; email: string; displayName: string }> {
+  const sql = getNeonSql();
+  if (!sql) {
+    throw new Error('NEON_DATABASE_URL is not configured.');
+  }
+  const cleanEmail = input.email.trim().toLowerCase();
+  const existing = await neonGetCredentialsUserByEmail(cleanEmail);
+  if (existing) {
+    throw new Error('EMAIL_EXISTS');
+  }
+  const name = input.displayName.trim() || cleanEmail.split('@')[0] || 'Developer';
+  await sql`
+    INSERT INTO users (id, primary_email, display_name, password_hash, updated_at)
+    VALUES (${input.userId}, ${cleanEmail}, ${name}, ${input.passwordHash}, NOW())
+  `;
+  await sql`
+    INSERT INTO user_identities (provider, provider_uid, user_id, email, email_verified, metadata, updated_at)
+    VALUES ('credentials', ${cleanEmail}, ${input.userId}, ${cleanEmail}, FALSE, '{}'::jsonb, NOW())
+    ON CONFLICT (provider, provider_uid) DO UPDATE SET
+      user_id = EXCLUDED.user_id,
+      email = EXCLUDED.email,
+      updated_at = NOW()
+  `;
+  return { id: input.userId, email: cleanEmail, displayName: name };
 }
 
 export async function neonGetSubscription(userId: string): Promise<NeonSubscriptionRecord | null> {

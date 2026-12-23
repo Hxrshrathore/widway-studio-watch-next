@@ -168,7 +168,7 @@ export async function redisIncrementDailyUsage(ownerId: string, metric: 'ai_call
 // =========================================================
 // Identity Linking Map (Shared across Free & Pro)
 // =========================================================
-export async function redisGetIdentityUser(provider: 'firebase' | 'github', providerUid: string): Promise<string | null> {
+export async function redisGetIdentityUser(provider: 'credentials' | 'github', providerUid: string): Promise<string | null> {
   const redis = getUpstashRedis();
   if (!redis) return null;
   const val = await redis.get<string>(`nw:ident:${provider}:${providerUid}`);
@@ -183,7 +183,7 @@ export async function redisGetUserByVerifiedEmail(email: string): Promise<string
 }
 
 export async function redisLinkIdentity(input: {
-  provider: 'firebase' | 'github';
+  provider: 'credentials' | 'github';
   providerUid: string;
   userId: string;
   email: string;

@@ -6,14 +6,19 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   primary_email TEXT NOT NULL,
   display_name TEXT NOT NULL DEFAULT '',
+  password_hash TEXT,
+  email_verified TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS idx_users_primary_email ON users (LOWER(primary_email));
 
 CREATE TABLE IF NOT EXISTS user_identities (
-  provider TEXT NOT NULL CHECK (provider IN ('firebase', 'github')),
+  provider TEXT NOT NULL CHECK (provider IN ('credentials', 'github', 'firebase')),
   provider_uid TEXT NOT NULL,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   email TEXT NOT NULL DEFAULT '',
@@ -23,6 +28,9 @@ CREATE TABLE IF NOT EXISTS user_identities (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (provider, provider_uid)
 );
+
+ALTER TABLE user_identities DROP CONSTRAINT IF EXISTS user_identities_provider_check;
+ALTER TABLE user_identities ADD CONSTRAINT user_identities_provider_check CHECK (provider IN ('credentials', 'github', 'firebase'));
 
 CREATE INDEX IF NOT EXISTS idx_user_identities_user_id ON user_identities (user_id);
 CREATE INDEX IF NOT EXISTS idx_user_identities_verified_email ON user_identities (LOWER(email)) WHERE email_verified = TRUE;

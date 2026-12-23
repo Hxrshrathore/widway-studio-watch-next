@@ -18,8 +18,10 @@ import { LandingHero3D } from './LandingHero3D';
 import { ScrollSection } from './ScrollSection';
 import { Counter } from './Counter';
 import { McpCardBackdrop } from './McpClientLogos';
+import { CapabilityCard3DBackdrop, type Capability3DKind } from './CapabilityCard3D';
 import Topography from './Topography';
 import { useTheme } from '../lib/theme';
+import { useHoverAccordion } from '../lib/useHoverAccordion';
 import {
   ANNUAL_DISCOUNT_PERCENT,
   computePlanPrice,
@@ -62,7 +64,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [copied, setCopied] = useState(false);
   const [mcpCopied, setMcpCopied] = useState(false);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('annual');
-  const [openFaqId, setOpenFaqId] = useState<string>(MINI_FAQ[0].id);
+  const [hoveredCap, setHoveredCap] = useState<Capability3DKind | null>(null);
+  const { openId: openFaqId, getItemProps: getFaqItemProps, toggle: toggleFaq } = useHoverAccordion('');
 
   const installCmd = 'npm install -D @wideway-studio/next-watch';
   const endpoint =
@@ -271,9 +274,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </ScrollSection>
       </div>
 
-      {/* 2. Interactive 3D Optical Orb + Live AI Spotlight Bar */}
+      {/* 2. Interactive 3D Optical Orb */}
       <div className="relative z-20 mx-auto -mt-14 max-w-[1080px] px-3 pb-6 sm:-mt-24 sm:px-6 sm:pb-8">
-        <LandingHero3D onOpenStudio={onExploreDemo} />
+        <LandingHero3D />
       </div>
 
       {/* 3. High-Trust Metrics Proof Strip */}
@@ -373,68 +376,117 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </ScrollSection>
 
-      {/* 5. Bento Capabilities Grid */}
+      {/* 5. Bento Capabilities Grid with on-hover Three.js 3D hardware sculptures */}
       <ScrollSection
         id="capabilities"
         sectionKey="capabilities"
         className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10"
       >
         <div className="grid gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <div className="apple-card rounded-[22px] p-5 sm:rounded-[24px] sm:p-7 md:col-span-2">
-            <Radar className="h-6 w-6 text-[#0071E3] dark:text-[#7AA2FF]" />
-            <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
-              Hidden Dependency Radar
-            </h3>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              Standard lockfile audits miss phantom imports hoisted from sub-dependencies, Next.js
-              build plugins in next.config.*, duplicate shadowed versions, and risky lifecycle
-              scripts. next-watch catches all five statically—without running a single line of
-              untrusted code.
-            </p>
+          <div
+            onPointerEnter={() => setHoveredCap('radar')}
+            onPointerLeave={() => setHoveredCap((c) => (c === 'radar' ? null : c))}
+            onFocus={() => setHoveredCap('radar')}
+            onBlur={() => setHoveredCap((c) => (c === 'radar' ? null : c))}
+            className="apple-card group relative min-h-[220px] overflow-hidden rounded-[22px] p-5 sm:min-h-[240px] sm:rounded-[24px] sm:p-7 md:col-span-2"
+          >
+            <CapabilityCard3DBackdrop
+              kind="radar"
+              hovered={hoveredCap === 'radar'}
+              positionClass="-left-24 -top-24 h-[330px] w-[330px] sm:-left-20 sm:-top-24 sm:h-[390px] sm:w-[390px]"
+            />
+            <div className="relative z-10">
+              <Radar className="h-6 w-6 text-[#0071E3] dark:text-[#7AA2FF]" />
+              <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
+                Hidden Dependency Radar
+              </h3>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                Standard lockfile audits miss phantom imports hoisted from sub-dependencies, Next.js
+                build plugins in next.config.*, duplicate shadowed versions, and risky lifecycle
+                scripts. next-watch catches all five statically—without running a single line of
+                untrusted code.
+              </p>
+            </div>
           </div>
 
-          <div className="apple-card rounded-[24px] p-7">
-            <BellRing className="h-6 w-6 text-[#C93400] dark:text-[#FB923C]" />
-            <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
-              Pop-up &amp; Email Alerts
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              Real-time in-app banners, browser push notifications, and formatted email alerts
-              whenever a repo introduces Critical, High, or hidden-dependency risk.
-            </p>
+          <div
+            onPointerEnter={() => setHoveredCap('alerts')}
+            onPointerLeave={() => setHoveredCap((c) => (c === 'alerts' ? null : c))}
+            onFocus={() => setHoveredCap('alerts')}
+            onBlur={() => setHoveredCap((c) => (c === 'alerts' ? null : c))}
+            className="apple-card group relative min-h-[220px] overflow-hidden rounded-[22px] p-5 sm:min-h-[240px] sm:rounded-[24px] sm:p-7"
+          >
+            <CapabilityCard3DBackdrop kind="alerts" hovered={hoveredCap === 'alerts'} />
+            <div className="relative z-10">
+              <BellRing className="h-6 w-6 text-[#C93400] dark:text-[#FB923C]" />
+              <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
+                Pop-up &amp; Email Alerts
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                Real-time in-app banners, browser push notifications, and formatted email alerts
+                whenever a repo introduces Critical, High, or hidden-dependency risk.
+              </p>
+            </div>
           </div>
 
-          <div className="apple-card rounded-[24px] p-7">
-            <Layers3 className="h-6 w-6 text-[#248A3D] dark:text-[#4ADE80]" />
-            <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
-              Interactive 3D Observatory
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              Explore every direct and transitive chain inside a tactile hardware-inspired 3D
-              dependency map with severity filters and snapshot diffs.
-            </p>
+          <div
+            onPointerEnter={() => setHoveredCap('observatory')}
+            onPointerLeave={() => setHoveredCap((c) => (c === 'observatory' ? null : c))}
+            onFocus={() => setHoveredCap('observatory')}
+            onBlur={() => setHoveredCap((c) => (c === 'observatory' ? null : c))}
+            className="apple-card group relative min-h-[220px] overflow-hidden rounded-[22px] p-5 sm:min-h-[240px] sm:rounded-[24px] sm:p-7"
+          >
+            <CapabilityCard3DBackdrop kind="observatory" hovered={hoveredCap === 'observatory'} />
+            <div className="relative z-10">
+              <Layers3 className="h-6 w-6 text-[#248A3D] dark:text-[#4ADE80]" />
+              <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
+                Interactive 3D Observatory
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                Explore every direct and transitive chain inside a tactile hardware-inspired 3D
+                dependency map with severity filters and snapshot diffs.
+              </p>
+            </div>
           </div>
 
-          <div className="apple-card rounded-[24px] p-7">
-            <Sparkles className="h-6 w-6 text-[#0071E3] dark:text-[#7AA2FF]" />
-            <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
-              Grounded AI Upgrade Paths
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              AI explains real impact and safe semver upgrade paths—strictly grounded in verified
-              npm registry and OSV facts, never inventing versions or CVEs.
-            </p>
+          <div
+            onPointerEnter={() => setHoveredCap('ai')}
+            onPointerLeave={() => setHoveredCap((c) => (c === 'ai' ? null : c))}
+            onFocus={() => setHoveredCap('ai')}
+            onBlur={() => setHoveredCap((c) => (c === 'ai' ? null : c))}
+            className="apple-card group relative min-h-[220px] overflow-hidden rounded-[22px] p-5 sm:min-h-[240px] sm:rounded-[24px] sm:p-7"
+          >
+            <CapabilityCard3DBackdrop kind="ai" hovered={hoveredCap === 'ai'} />
+            <div className="relative z-10">
+              <Sparkles className="h-6 w-6 text-[#0071E3] dark:text-[#7AA2FF]" />
+              <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
+                Grounded AI Upgrade Paths
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                AI explains real impact and safe semver upgrade paths—strictly grounded in verified
+                npm registry and OSV facts, never inventing versions or CVEs.
+              </p>
+            </div>
           </div>
 
-          <div className="apple-card rounded-[24px] p-7">
-            <ShieldCheck className="h-6 w-6 text-[#1D1D1F] dark:text-white" />
-            <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
-              Zero-Trust by Design
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              API keys are stored solely as SHA-256 hashes, raw secrets are shown once, and
-              untrusted package text is fenced before AI analysis.
-            </p>
+          <div
+            onPointerEnter={() => setHoveredCap('zerotrust')}
+            onPointerLeave={() => setHoveredCap((c) => (c === 'zerotrust' ? null : c))}
+            onFocus={() => setHoveredCap('zerotrust')}
+            onBlur={() => setHoveredCap((c) => (c === 'zerotrust' ? null : c))}
+            className="apple-card group relative min-h-[220px] overflow-hidden rounded-[22px] p-5 sm:min-h-[240px] sm:rounded-[24px] sm:p-7"
+          >
+            <CapabilityCard3DBackdrop kind="zerotrust" hovered={hoveredCap === 'zerotrust'} />
+            <div className="relative z-10">
+              <ShieldCheck className="h-6 w-6 text-[#1D1D1F] dark:text-white" />
+              <h3 className="mt-4 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
+                Zero-Trust by Design
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                API keys are stored solely as SHA-256 hashes, raw secrets are shown once, and
+                untrusted package text is fenced before AI analysis.
+              </p>
+            </div>
           </div>
         </div>
       </ScrollSection>
@@ -687,12 +739,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {MINI_FAQ.map((item) => {
             const isOpen = openFaqId === item.id;
             return (
-              <div key={item.id} className="apple-card overflow-hidden rounded-[18px]">
+              <div
+                key={item.id}
+                {...getFaqItemProps(item.id)}
+                className={`apple-card overflow-hidden rounded-[18px] transition-shadow duration-200 ${
+                  isOpen ? 'shadow-[0_10px_28px_rgba(0,0,0,0.06)]' : ''
+                }`}
+              >
                 <button
                   type="button"
                   aria-expanded={isOpen}
-                  onClick={() => setOpenFaqId((cur) => (cur === item.id ? '' : item.id))}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                  onClick={() => toggleFaq(item.id)}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#FBFBFD] dark:hover:bg-white/[0.03]"
                 >
                   <span className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
                     {item.q}

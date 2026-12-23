@@ -1,12 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  createUserWithEmailAndPassword,
-  fetchSignInMethodsForEmail,
-  sendEmailVerification,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  updateProfile,
-} from 'firebase/auth';
+import { signIn } from 'next-auth/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -18,16 +11,14 @@ import {
   Loader2,
   Terminal,
 } from 'lucide-react';
-import { auth } from '../firebase/config';
 import { useTheme } from '../lib/theme';
 import {
   isEmailAlreadyInUseError,
   isValidEmail,
   loadLastLoginMethod,
-  mapFirebaseAuthError,
+  mapAuthError,
   MIN_PASSWORD_LENGTH,
   normalizeEmail,
-  resolveEmailFlow,
   saveLastLoginMethod,
   validatePasswordInput,
   validateSignupInput,
@@ -73,7 +64,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
-  const [resetLoading, setResetLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
@@ -125,23 +115,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setEmail(normalized);
     setLoading(true);
     try {
-      const methods = await fetchSignInMethodsForEmail(auth, normalized);
-      const resolution = resolveEmailFlow(methods);
-      if (resolution === 'login') {
+      const res = await fetch('/api/auth/check-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalized }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        flow?: 'login' | 'signup' | 'github_only';
+        error?: string;
+      };
+      if (!res.ok) {
+        setError(data.error || 'Could not verify email right now.');
+      } else if (data.flow === 'login') {
         setStep('login');
-      } else if (resolution === 'github_only') {
+      } else if (data.flow === 'github_only') {
         setInfo('This email is linked with GitHub. Use "Login with GitHub" above to sign in.');
       } else {
         setStep('signup');
       }
-    } catch (err) {
-      const mapped = mapFirebaseAuthError(err);
-      if (err && typeof err === 'object' && 'code' in err && err.code === 'auth/operation-not-allowed') {
-        setError(mapped);
-      } else {
-        // Gracefully proceed to inline sign-up when enumeration lookup is restricted
-        setStep('signup');
-      }
+    } catch {
+      setStep('signup');
     } finally {
       setLoading(false);
     }
@@ -159,11 +152,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     setLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, normalizeEmail(email), password);
+      const result = await signIn('credentials', {
+        redirect: false,
+        email: normalizeEmail(email),
+        password,
+      });
+      if (!result || result.error) {
+        setError(mapAuthError({ code: result?.error || 'CredentialsSignin' }));
+        return;
+      }
       recordLoginMethod('email');
       onSignedIn();
     } catch (err) {
-      setError(mapFirebaseAuthError(err));
+      setError(mapAuthError(err));
     } finally {
       setLoading(false);
     }
@@ -182,46 +183,56 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     const normalized = normalizeEmail(email);
     setLoading(true);
     try {
-      const credential = await createUserWithEmailAndPassword(auth, normalized, password);
-      const trimmedName = name.trim();
-      if (trimmedName) {
-        await updateProfile(credential.user, { displayName: trimmedName }).catch(() => undefined);
+      const regRes = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: normalized,
+          password,
+          confirmPassword,
+        }),
+      });
+      const regData = (await regRes.json().catch(() => ({}))) as {
+        code?: string;
+        error?: string;
+      };
+      if (!regRes.ok) {
+        if (regRes.status === 409 || isEmailAlreadyInUseError(regData)) {
+          setConfirmPassword('');
+          setStep('login');
+          setInfo('An account with this email already exists — enter your password to sign in.');
+        } else {
+          setError(regData.error || 'Could not create your account.');
+        }
+        return;
       }
-      // Non-blocking verification email so profile syncs cleanly once confirmed
-      sendEmailVerification(credential.user).catch(() => undefined);
+
+      const signInResult = await signIn('credentials', {
+        redirect: false,
+        email: normalized,
+        password,
+      });
+      if (!signInResult || signInResult.error) {
+        setStep('login');
+        setInfo('Account created! Enter your password to sign in.');
+        return;
+      }
+
       recordLoginMethod('email');
       onSignedIn();
     } catch (err) {
-      if (isEmailAlreadyInUseError(err)) {
-        // Smoothly switch to password login on the same page
-        setConfirmPassword('');
-        setStep('login');
-        setInfo('An account with this email already exists — enter your password to sign in.');
-      } else {
-        setError(mapFirebaseAuthError(err));
-      }
+      setError(mapAuthError(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleForgotPassword = async () => {
+  const handleForgotPassword = () => {
     resetMessages();
-    const normalized = normalizeEmail(email);
-    if (!isValidEmail(normalized)) {
-      setError('Enter a valid email address first to receive a reset link.');
-      return;
-    }
-
-    setResetLoading(true);
-    try {
-      await sendPasswordResetEmail(auth, normalized);
-      setInfo(`Password reset link sent to ${normalized}. Check your inbox and spam folder.`);
-    } catch (err) {
-      setError(mapFirebaseAuthError(err));
-    } finally {
-      setResetLoading(false);
-    }
+    setInfo(
+      'Self-service email password resets require RESEND_API_KEY on the server. If you signed up with GitHub, use "Login with GitHub" above, or contact your workspace admin to reset your password.'
+    );
   };
 
   const heading =
@@ -452,11 +463,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         </label>
                         <button
                           type="button"
-                          disabled={resetLoading}
                           onClick={handleForgotPassword}
-                          className="text-[12px] font-medium text-[#0071E3] transition-opacity hover:opacity-80 disabled:opacity-50 dark:text-[#66B2FF]"
+                          className="text-[12px] font-medium text-[#0071E3] transition-opacity hover:opacity-80 dark:text-[#66B2FF]"
                         >
-                          {resetLoading ? 'Sending…' : 'Forgot password?'}
+                          Forgot password?
                         </button>
                       </div>
                       <div className="relative">

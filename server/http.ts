@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { auth } from '@/auth';
 import { getAppUrl, isAllowedRequestOrigin } from './config.ts';
 import { resolveUnifiedUserId, verifyCaller, type VerifiedCaller } from './hub.ts';
 import { SESSION_COOKIE_NAME, getSession, type GitHubSessionUser } from './oauthHelpers.ts';
@@ -89,6 +90,23 @@ export async function buildGitHubCaller(req: Request): Promise<VerifiedCaller | 
   };
 }
 
+export async function buildNextAuthCaller(): Promise<VerifiedCaller | null> {
+  try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    const email = session?.user?.email;
+    if (!userId || !email) return null;
+    return {
+      uid: userId,
+      email,
+      emailVerified: true,
+      authType: 'nextauth',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function requireCaller(
   req: Request
 ): Promise<{ caller: VerifiedCaller } | { response: NextResponse }> {
@@ -97,9 +115,17 @@ export async function requireCaller(
   const caller = await verifyCaller(authHeader, previewHeader);
   if (caller) return { caller };
 
+  const origin = req.headers.get('origin');
+  const nextAuthCaller = await buildNextAuthCaller();
+  if (nextAuthCaller) {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && origin && !isAllowedRequestOrigin(origin, req)) {
+      return { response: NextResponse.json({ error: 'Forbidden origin.' }, { status: 403 }) };
+    }
+    return { caller: nextAuthCaller };
+  }
+
   const ghSession = await getGitHubSessionFromReq(req);
   if (ghSession) {
-    const origin = req.headers.get('origin');
     if (req.method !== 'GET' && req.method !== 'HEAD' && origin && !isAllowedRequestOrigin(origin, req)) {
       return { response: NextResponse.json({ error: 'Forbidden origin.' }, { status: 403 }) };
     }

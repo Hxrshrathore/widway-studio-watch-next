@@ -68,11 +68,17 @@ export const accordionPanelVariants: Variants = {
   animate: {
     height: 'auto',
     opacity: 1,
-    transition: { duration: 0.28, ease: EASE_APPLE },
+    transition: {
+      height: { duration: 0.25, ease: EASE_APPLE },
+      opacity: { duration: 0.22, delay: 0.03, ease: EASE_APPLE },
+    },
   },
   exit: {
     height: 0,
     opacity: 0,
-    transition: { duration: 0.2, ease: [0.4, 0, 0.2, 1] },
+    transition: {
+      height: { duration: 0.16, ease: [0.4, 0, 1, 1] },
+      opacity: { duration: 0.12, ease: [0.4, 0, 1, 1] },
+    },
   },
 };

@@ -2,121 +2,75 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import {
-  AlertTriangle,
-  ArrowRight,
-  BellRing,
-  EyeOff,
-  GitPullRequest,
-  Loader2,
-  Package,
-  Radar,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from 'lucide-react';
-import { SAMPLE_SNAPSHOTS } from '../shared/demoProjects';
-import type { AIAskResult } from '../shared/types';
 import { useTheme } from '../lib/theme';
-
-interface LandingHero3DProps {
-  onOpenStudio?: () => void;
-}
 
 type IconNodeId = 'repo' | 'watch' | 'hidden' | 'osv' | 'ai' | 'alerts';
 
 interface OrbitIconSpec {
   id: IconNodeId;
   label: string;
-  title: string;
-  desc: string;
   bg: string;
   ring: string;
   fg: string;
   ringIdx: 0 | 1;
   angle: number;
-  LucideIcon: React.FC<{ className?: string }>;
 }
 
 const ORBIT_ICONS: OrbitIconSpec[] = [
   {
     id: 'repo',
     label: 'Repo',
-    title: 'Your Next.js Repo',
-    desc: 'Statically reads package.json, lockfiles, and next.config.*—zero install scripts ever run.',
     bg: '#1D1D1F',
     ring: '#3A3A3C',
     fg: '#FFFFFF',
     ringIdx: 0,
     angle: 0.2,
-    LucideIcon: Package,
   },
   {
     id: 'watch',
     label: 'Watch',
-    title: '@wideway-studio/next-watch',
-    desc: 'Installed from our registry via CLI login or API key; streams dependency edits in real time.',
     bg: '#0071E3',
     ring: '#60A5FA',
     fg: '#FFFFFF',
     ringIdx: 0,
     angle: 1.25,
-    LucideIcon: Radar,
   },
   {
     id: 'hidden',
     label: 'Hidden',
-    title: 'Hidden Dep Radar',
-    desc: 'Flags phantom imports, shadowed versions, build plugins, and risky lifecycle scripts.',
     bg: '#FFF4E5',
     ring: '#F59E0B',
     fg: '#B45309',
     ringIdx: 0,
     angle: 2.3,
-    LucideIcon: EyeOff,
   },
   {
     id: 'osv',
     label: 'OSV',
-    title: 'Verified npm & OSV Facts',
-    desc: 'Pulls real CVEs, CVSS scores, licenses, and fixed versions with TTL caching—never invented.',
     bg: '#FFF1F2',
     ring: '#D70015',
     fg: '#D70015',
     ringIdx: 0,
     angle: 3.35,
-    LucideIcon: ShieldCheck,
   },
   {
     id: 'ai',
     label: 'AI Fix',
-    title: 'Gemini Fenced Advisor',
-    desc: 'Explains real impact, groups safe patch batches, and drafts one-click PR fixes for any branch.',
     bg: '#EEF5FF',
     ring: '#0071E3',
     fg: '#0071E3',
     ringIdx: 0,
     angle: 4.4,
-    LucideIcon: Sparkles,
   },
   {
     id: 'alerts',
     label: 'Alerts',
-    title: 'Live Pop-ups & Email',
-    desc: 'Every synced repo funnels into one calm hub with instant pop-up banners and email digests.',
     bg: '#ECFDF5',
     ring: '#248A3D',
     fg: '#15803D',
     ringIdx: 0,
     angle: 5.45,
-    LucideIcon: BellRing,
   },
-];
-
-const SUGGESTED_PROMPTS = [
-  { text: 'Which packages are most urgent?', Icon: AlertTriangle, color: '#D70015' },
-  { text: 'Explain hidden dependency risks', Icon: EyeOff, color: '#C93400' },
-  { text: 'Plan a safe patch batch', Icon: GitPullRequest, color: '#0071E3' },
 ];
 
 function detectSoftwareWebGL(): boolean {
@@ -382,7 +336,7 @@ function makeMedallionTexture(spec: OrbitIconSpec): THREE.CanvasTexture {
   return t;
 }
 
-export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) => {
+export const LandingHero3D: React.FC = () => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -393,10 +347,6 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
   const ringOuterMatRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
 
   const [activeIconId, setActiveIconId] = useState<IconNodeId | null>(null);
-  const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<AIAskResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (sceneRef.current) {
@@ -416,35 +366,6 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     activeIconRef.current = activeIconId;
     if (activeIconId) pulseBoostRef.current = Math.max(pulseBoostRef.current, 0.55);
   }, [activeIconId]);
-
-  const askAi = async (promptText: string) => {
-    const trimmed = promptText.trim();
-    if (!trimmed) return;
-    setQuery(trimmed);
-    setLoading(true);
-    setError(null);
-    pulseBoostRef.current = 1.0;
-
-    try {
-      const res = await fetch('/api/ai/demo-ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: trimmed,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Could not reach next-watch AI.');
-      }
-      setResult(data.result as AIAskResult);
-    } catch (err) {
-      setResult(null);
-      setError(err instanceof Error ? err.message : 'Unable to query next-watch AI right now.');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -790,8 +711,6 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     };
   }, []);
 
-  const activeSpec = activeIconId ? ORBIT_ICONS.find((i) => i.id === activeIconId) || null : null;
-
   return (
     <div className="relative mx-auto mt-6 max-w-[960px] overflow-hidden rounded-[22px] border border-black/[0.06] bg-[#EEF1F5] shadow-[0_24px_70px_rgba(0,0,0,0.06)] sm:mt-10 sm:rounded-[32px]">
       {/* 3D optical glass orb with 6 orbiting explanatory icon medallions */}
@@ -799,169 +718,8 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
         ref={mountRef}
         aria-label="Interactive 3D glass orb surrounded by six icons explaining next-watch"
         style={{ touchAction: 'pan-y' }}
-        className="h-[260px] w-full cursor-grab active:cursor-grabbing sm:h-[380px] md:h-[430px]"
+        className="h-[280px] w-full cursor-grab active:cursor-grabbing sm:h-[400px] md:h-[450px]"
       />
-
-      {/* Solid white Spotlight AI Command Dock (zero backdrop-filter over WebGL) */}
-      <div className="border-t border-black/[0.06] bg-white px-3.5 py-4 text-left sm:px-7 sm:py-5">
-        {/* Interactive 6-icon strip mirroring the 3D orbiting medallions */}
-        <div className="mb-3.5 flex flex-col gap-2 sm:mb-4">
-          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            {ORBIT_ICONS.map((spec) => {
-              const Icon = spec.LucideIcon;
-              const isSelected = activeIconId === spec.id;
-              return (
-                <button
-                  key={spec.id}
-                  type="button"
-                  onClick={() => setActiveIconId((cur) => (cur === spec.id ? null : spec.id))}
-                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
-                    isSelected
-                      ? 'bg-[#1D1D1F] text-white shadow-sm'
-                      : 'bg-[#F5F5F7] text-[#6E6E73] hover:bg-[#E8ECF1] hover:text-[#1D1D1F]'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{spec.label}</span>
-                </button>
-              );
-            })}
-          </div>
-          {activeSpec && (
-            <p className="text-[12px] leading-snug text-[#6E6E73]">
-              <strong className="font-semibold text-[#1D1D1F]">{activeSpec.title}:</strong>{' '}
-              {activeSpec.desc}
-            </p>
-          )}
-        </div>
-
-        {/* AI Command Input + Animated Ask AI Button */}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            askAi(query);
-          }}
-          className="flex items-center gap-2 rounded-2xl border border-black/[0.1] bg-[#F5F5F7] px-3 py-1.5 transition-colors focus-within:border-[#0071E3] focus-within:bg-white sm:gap-3 sm:px-4 sm:py-2"
-        >
-          <Sparkles className="ai-sparkle-twinkle h-4 w-4 shrink-0 text-[#0071E3]" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ask next-watch AI about risks, hidden deps, or upgrade paths…"
-            aria-label="Ask next-watch AI"
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-[#1D1D1F] placeholder-[#86868B] outline-none"
-          />
-          <button
-            type="submit"
-            disabled={loading || !query.trim()}
-            className="ai-btn-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold text-white sm:px-4 sm:py-2"
-          >
-            {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="ai-sparkle-twinkle h-3.5 w-3.5" />
-            )}
-            <span>Ask AI</span>
-          </button>
-        </form>
-
-        {/* Quick prompt chips with icons */}
-        {!result && !error && !loading && (
-          <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-            <span className="shrink-0 text-[11px] font-medium text-[#86868B]">Try:</span>
-            {SUGGESTED_PROMPTS.map(({ text, Icon, color }) => (
-              <button
-                key={text}
-                type="button"
-                onClick={() => askAi(text)}
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-black/[0.08] bg-[#FBFBFD] px-3 py-1 text-[11px] font-medium text-[#6E6E73] transition-colors hover:border-[#0071E3]/40 hover:text-[#1D1D1F]"
-              >
-                <Icon className="h-3 w-3 shrink-0" style={{ color }} />
-                <span>{text}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Loading state */}
-        {loading && (
-          <p className="mt-3 flex items-center gap-2 text-xs text-[#6E6E73]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0071E3]" />
-            Analyzing verified npm & OSV snapshot facts…
-          </p>
-        )}
-
-        {/* Error state */}
-        {error && !loading && (
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#D70015]/15 bg-[#FFF5F5] px-4 py-2.5 text-xs text-[#A30010]">
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError(null)}
-              aria-label="Dismiss error"
-              className="shrink-0 rounded-full p-0.5 hover:bg-black/5"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Live grounded AI answer card */}
-        {result && !loading && (
-          <div className="mt-4 rounded-2xl border border-black/[0.07] bg-[#FBFBFD] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <p className="text-[13.5px] leading-relaxed text-[#1D1D1F]">{result.answer}</p>
-              <button
-                type="button"
-                onClick={() => setResult(null)}
-                aria-label="Clear AI answer"
-                className="shrink-0 rounded-full p-1 text-[#86868B] hover:bg-black/[0.05] hover:text-[#1D1D1F]"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {result.highlights.length > 0 && (
-              <ul className="mt-2.5 space-y-1 text-xs text-[#6E6E73]">
-                {result.highlights.map((h, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#0071E3]" />
-                    <span>{h}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {result.matchedPackages.slice(0, 3).map((m) => (
-                  <span
-                    key={`${m.snapshotId}-${m.name}`}
-                    className="rounded-md bg-white px-2 py-0.5 font-mono text-[11px] text-[#1D1D1F] ring-1 ring-black/[0.08]"
-                  >
-                    {m.name}@{m.version}
-                  </span>
-                ))}
-                <span className="ml-1 text-[10px] font-medium text-[#86868B]">
-                  Facts verified via npm & OSV
-                </span>
-              </div>
-
-              {onOpenStudio && (
-                <button
-                  type="button"
-                  onClick={onOpenStudio}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0071E3] hover:underline"
-                >
-                  Open full studio
-                  <ArrowRight className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

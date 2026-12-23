@@ -138,8 +138,8 @@ Copy [`.env.example`](./.env.example) to `.env` locally and mirror the same keys
 | `POLAR_WEBHOOK_SECRET` | Polar webhook HMAC secret | Endpoint: `/api/webhooks/polar` |
 | `POLAR_PRODUCT_ID_PRO_MONTHLY` | Polar monthly product ID | \$14.97/mo USD |
 | `POLAR_PRODUCT_ID_PRO_ANNUAL` | Polar annual product ID | \$143.71/yr USD (20% off) |
+| `AUTH_SECRET` | NextAuth v5 JWT secret | Generate via `openssl rand -base64 32` |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth & repo sync | Callback: `/auth/callback` |
-| `FIREBASE_WEB_API_KEY` | Optional server-side override | Used for Firebase Auth email/password token checks |
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | Optional AI features | Default model: `gemini-2.5-flash` |
 | `RESEND_API_KEY` / `ALERT_FROM_EMAIL` | Optional inbox email delivery | In-app alert queue works without it |
 | `RAZORPAY_*` | Optional INR/UPI billing | Endpoint: `/api/webhooks/razorpay` |

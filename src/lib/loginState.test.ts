@@ -5,7 +5,7 @@ import {
   isValidEmail,
   LAST_LOGIN_METHOD_KEY,
   loadLastLoginMethod,
-  mapFirebaseAuthError,
+  mapAuthError,
   normalizeEmail,
   resolveEmailFlow,
   saveLastLoginMethod,
@@ -61,15 +61,15 @@ describe('loginState helpers', () => {
     assert.equal(validatePasswordInput('secret1'), null);
   });
 
-  it('maps Firebase error codes to friendly messages', () => {
-    assert.equal(isEmailAlreadyInUseError({ code: 'auth/email-already-in-use' }), true);
-    assert.equal(isEmailAlreadyInUseError({ code: 'auth/wrong-password' }), false);
+  it('maps NextAuth error codes to friendly messages', () => {
+    assert.equal(isEmailAlreadyInUseError({ code: 'EMAIL_EXISTS' }), true);
+    assert.equal(isEmailAlreadyInUseError({ code: 'CredentialsSignin' }), false);
     assert.match(
-      mapFirebaseAuthError({ code: 'auth/operation-not-allowed' }),
-      /Firebase Console/i
+      mapAuthError({ code: 'Configuration' }),
+      /AUTH_SECRET/i
     );
     assert.match(
-      mapFirebaseAuthError({ code: 'auth/invalid-credential' }),
+      mapAuthError({ code: 'CredentialsSignin' }),
       /Incorrect email or password/i
     );
   });

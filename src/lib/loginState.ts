@@ -57,7 +57,7 @@ export function validatePasswordInput(password: string): string | null {
   return null;
 }
 
-function getFirebaseErrorCode(err: unknown): string {
+function getAuthErrorCode(err: unknown): string {
   if (err && typeof err === 'object' && 'code' in err && typeof err.code === 'string') {
     return err.code;
   }
@@ -65,30 +65,22 @@ function getFirebaseErrorCode(err: unknown): string {
 }
 
 export function isEmailAlreadyInUseError(err: unknown): boolean {
-  return getFirebaseErrorCode(err) === 'auth/email-already-in-use';
+  const code = getAuthErrorCode(err);
+  return code === 'EMAIL_EXISTS';
 }
 
-export function mapFirebaseAuthError(err: unknown): string {
-  const code = getFirebaseErrorCode(err);
+export function mapAuthError(err: unknown): string {
+  const code = getAuthErrorCode(err);
   switch (code) {
-    case 'auth/invalid-email':
-      return 'Please enter a valid email address.';
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return 'Incorrect email or password. Try again or reset your password.';
-    case 'auth/email-already-in-use':
+    case 'CredentialsSignin':
+    case 'INVALID_CREDENTIALS':
+      return 'Incorrect email or password. Please try again.';
+    case 'EMAIL_EXISTS':
       return 'An account with this email already exists. Enter your password to sign in.';
-    case 'auth/weak-password':
-      return `Please choose a stronger password (at least ${MIN_PASSWORD_LENGTH} characters).`;
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a moment before trying again.';
-    case 'auth/operation-not-allowed':
-      return 'Email/Password sign-in is not enabled yet. Turn it on in Firebase Console → Authentication → Sign-in method.';
-    case 'auth/network-request-failed':
-      return 'Network error. Check your connection and try again.';
-    case 'auth/user-disabled':
-      return 'This account has been disabled. Contact support if you need help.';
+    case 'Configuration':
+      return 'Authentication server is missing AUTH_SECRET or database configuration.';
+    case 'AccessDenied':
+      return 'Access was denied. Please try another sign-in method.';
     default:
       if (err instanceof Error && err.message) {
         return err.message;

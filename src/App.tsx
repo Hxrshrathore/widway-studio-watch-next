@@ -3,11 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Lenis from 'lenis';
-import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { signOut as nextAuthSignOut, useSession } from 'next-auth/react';
 import { Bell, LogOut, Menu, Sparkles, X } from 'lucide-react';
 import { useTheme } from './lib/theme';
 import { AnimatedThemeToggler } from './components/ui/animated-theme-toggler';
-import { auth } from './firebase/config';
 import { SAMPLE_SNAPSHOTS, simulateFixedRescan } from './shared/demoProjects';
 import type {
   DependencyNode,
@@ -49,6 +48,8 @@ import { AskWidwayModal } from './components/AskWidwayModal';
 import { Counter } from './components/Counter';
 import { WatchyMascot } from './components/WatchyMascot';
 import { BrandLogo } from './components/BrandLogo';
+import { BootSplashScreen, type BootSplashMode } from './components/BootSplashScreen';
+import { DotCount } from './components/ui/dot-count';
 import { EASE_APPLE, pageTransitionVariants, SPRING_SNAPPY, viewSwitchVariants } from './lib/motion';
 import { formatDateTime } from './utils/format';
 
@@ -94,10 +95,11 @@ export default function App() {
   const initialCliCode = initialParams.get('cli_code');
   const initialPublicRoute = parsePublicRouteFromSearch(window.location.search);
 
-  const [fbUser, setFbUser] = useState<User | null>(null);
+  const { data: session, status: sessionStatus } = useSession();
+  const authUser = session?.user?.email ? session.user : null;
+  const authReady = sessionStatus !== 'loading';
   const [githubUser, setGithubUser] = useState<GitHubUserProfile | null>(null);
   const [githubConfigured, setGithubConfigured] = useState(false);
-  const [authReady, setAuthReady] = useState(false);
   const [isPreview, setIsPreview] = useState<boolean>(() => {
     return (
       initialViewParam === 'hub' ||
@@ -169,6 +171,30 @@ export default function App() {
   const [emailProviderConfigured, setEmailProviderConfigured] = useState(false);
   const [toastAlert, setToastAlert] = useState<HubNotification | null>(null);
   const [studioScrolled, setStudioScrolled] = useState(false);
+  const [showLandingIntro, setShowLandingIntro] = useState<boolean>(
+    () => screen === 'landing'
+  );
+  const [bootSplash, setBootSplash] = useState<{
+    mode: BootSplashMode;
+    nextScreen: RouteScreen;
+    nextView?: ViewId;
+    userLabel?: string;
+  } | null>(() => {
+    if (initialCliCode || initialViewParam === 'login') {
+      return { mode: 'login', nextScreen: 'login' };
+    }
+    if (
+      initialViewParam === 'hub' ||
+      initialViewParam === 'overview' ||
+      initialViewParam === 'graph' ||
+      initialViewParam === 'findings' ||
+      initialViewParam === 'compare' ||
+      initialViewParam === 'metrics'
+    ) {
+      return { mode: 'dashboard', nextScreen: 'app', nextView: initialViewParam };
+    }
+    return null;
+  });
 
   useEffect(() => {
     const onScroll = () => setStudioScrolled(window.scrollY > 18);
@@ -180,7 +206,7 @@ export default function App() {
   const lenisRef = useRef<Lenis | null>(null);
   const activeSnapshot = snapshots.find((s) => s.id === activeId) || snapshots[0];
   const userEmail =
-    fbUser?.email ||
+    authUser?.email ||
     githubUser?.email ||
     (githubUser ? `@${githubUser.login}` : '') ||
     (isPreview ? 'preview@local.wid-way.dev' : '');
@@ -296,23 +322,17 @@ export default function App() {
   }, [screen]);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setFbUser(u);
-      setAuthReady(true);
-      if (u) {
-        setIsPreview(false);
-        setAlertSettings((prev) => ({
-          ...prev,
-          alertEmail: prev.alertEmail || u.email || '',
-        }));
-        if (pendingCliCode) {
-          setScreen('app');
-          setView('hub');
-        }
-      }
-    });
-    return unsub;
-  }, [pendingCliCode]);
+    if (!authUser) return;
+    setIsPreview(false);
+    setAlertSettings((prev) => ({
+      ...prev,
+      alertEmail: prev.alertEmail || authUser.email || '',
+    }));
+    if (pendingCliCode) {
+      const label = authUser.name?.split(' ')[0] || authUser.email?.split('@')[0];
+      setBootSplash({ mode: 'dashboard', nextScreen: 'app', nextView: 'hub', userLabel: label });
+    }
+  }, [authUser, pendingCliCode]);
 
   useEffect(() => {
     try {
@@ -343,18 +363,14 @@ export default function App() {
   }, [refreshGitHubStatus]);
 
   const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    if (fbUser) {
-      const token = await fbUser.getIdToken();
-      return { Authorization: `Bearer ${token}` };
-    }
-    if (githubUser) {
+    if (authUser || githubUser) {
       return {};
     }
     return { 'X-Widway-Preview-User': 'preview-local' };
-  }, [fbUser, githubUser]);
+  }, [authUser, githubUser]);
 
   const refreshHub = useCallback(async () => {
-    if (!fbUser && !githubUser && !isPreview) return;
+    if (!authUser && !githubUser && !isPreview) return;
     try {
       const headers = await getAuthHeaders();
       const res = await fetch('/api/hub/state', { headers, credentials: 'include' });
@@ -377,29 +393,27 @@ export default function App() {
     } catch {
       // Ignore offline fetch
     }
-  }, [fbUser, githubUser, isPreview, getAuthHeaders]);
+  }, [authUser, githubUser, isPreview, getAuthHeaders]);
 
   useEffect(() => {
-    if (screen === 'app' && (fbUser || githubUser || isPreview)) {
+    if (screen === 'app' && (authUser || githubUser || isPreview)) {
       refreshHub();
     }
-  }, [screen, fbUser, githubUser, isPreview, refreshHub]);
+  }, [screen, authUser, githubUser, isPreview, refreshHub]);
 
   // Real-time Server-Sent Events (SSE) for live CLI / Next.js watcher pop-up alerts
   useEffect(() => {
-    if (screen !== 'app' || (!fbUser && !githubUser && !isPreview)) return;
+    if (screen !== 'app' || (!authUser && !githubUser && !isPreview)) return;
     let source: EventSource | null = null;
     let cancelled = false;
 
     const connect = async () => {
       let url = '/api/events/stream?preview=preview-local';
-      if (fbUser) {
+      if (authUser) {
         try {
-          const headers = await getAuthHeaders();
           const ticketRes = await fetch('/api/events/ticket', {
             method: 'POST',
             credentials: 'include',
-            headers,
           });
           if (!ticketRes.ok) return;
           const { ticket } = (await ticketRes.json()) as { ticket?: string };
@@ -459,7 +473,7 @@ export default function App() {
       cancelled = true;
       source?.close();
     };
-  }, [screen, fbUser, githubUser, isPreview, getAuthHeaders]);
+  }, [screen, authUser, githubUser, isPreview]);
 
   const handleScanComplete = (snap: ScanSnapshot) => {
     setSnapshots((prev) => {
@@ -509,7 +523,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     try {
-      if (fbUser) await signOut(auth);
+      if (authUser) await nextAuthSignOut({ redirect: false });
     } catch {
       // ignore
     }
@@ -520,6 +534,13 @@ export default function App() {
     } catch {
       // ignore
     }
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setSnapshots(SAMPLE_SNAPSHOTS);
+    setActiveId(SAMPLE_SNAPSHOTS[0].id);
     setGithubUser(null);
     setHubProjects([]);
     setApiKeys([]);
@@ -530,18 +551,51 @@ export default function App() {
     setScreen('landing');
   };
 
-  if (!authReady && screen === 'app' && !isPreview) {
+  const goToLogin = useCallback(() => {
+    setBootSplash({ mode: 'login', nextScreen: 'login' });
+  }, []);
+
+  const goToDashboard = useCallback(
+    (nextView: ViewId, options?: { preview?: boolean; userLabel?: string }) => {
+      if (options?.preview !== undefined) setIsPreview(options.preview);
+      setBootSplash({
+        mode: 'dashboard',
+        nextScreen: 'app',
+        nextView,
+        userLabel: options?.userLabel,
+      });
+    },
+    []
+  );
+
+  const finishBootSplash = useCallback(() => {
+    setBootSplash((current) => {
+      if (!current) return null;
+      setScreen(current.nextScreen);
+      if (current.nextView) setView(current.nextView);
+      return null;
+    });
+  }, []);
+
+  if (bootSplash) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F5F5F7] text-sm text-[#6E6E73]">
-        Loading workspace…
-      </div>
+      <AnimatePresence mode="wait">
+        <BootSplashScreen
+          key={`${bootSplash.mode}-${bootSplash.nextView || bootSplash.nextScreen}`}
+          mode={bootSplash.mode}
+          userLabel={bootSplash.userLabel}
+          onComplete={finishBootSplash}
+        />
+      </AnimatePresence>
     );
   }
 
+  if (!authReady && screen === 'app' && !isPreview) {
+    return <BootSplashScreen mode="dashboard" loop />;
+  }
+
   const openDemo = () => {
-    setIsPreview(true);
-    setScreen('app');
-    setView('overview');
+    goToDashboard('overview', { preview: true });
   };
 
   if (screen === 'landing' || screen === 'docs' || screen === 'public') {
@@ -552,8 +606,8 @@ export default function App() {
       <PublicShell
         activeRoute={activePublicRoute}
         onNavigate={navigatePublic}
-        onSignIn={() => setScreen('login')}
-        onGetStarted={() => setScreen('login')}
+        onSignIn={goToLogin}
+        onGetStarted={goToLogin}
         onExploreDemo={openDemo}
       >
         <AnimatePresence mode="wait" initial={false}>
@@ -566,18 +620,14 @@ export default function App() {
           >
             {screen === 'landing' && (
               <LandingPage
-                onGetStarted={() => setScreen('login')}
+                onGetStarted={goToLogin}
                 onExploreDemo={openDemo}
                 onNavigate={navigatePublic}
               />
             )}
             {screen === 'docs' && (
               <DocsPage
-                onOpenHub={() => {
-                  setIsPreview(true);
-                  setScreen('app');
-                  setView('hub');
-                }}
+                onOpenHub={() => goToDashboard('hub', { preview: !authUser && !githubUser })}
               />
             )}
             {screen === 'public' && publicPage === 'registry' && (
@@ -586,13 +636,13 @@ export default function App() {
             {screen === 'public' && publicPage === 'pricing' && (
               <PricingPage
                 onNavigate={navigatePublic}
-                onGetStarted={() => setScreen('login')}
+                onGetStarted={goToLogin}
               />
             )}
             {screen === 'public' && publicPage === 'mcp' && (
               <McpPage
                 onNavigate={navigatePublic}
-                onGetStarted={() => setScreen('login')}
+                onGetStarted={goToLogin}
               />
             )}
             {screen === 'public' && publicPage === 'changelog' && (
@@ -612,38 +662,48 @@ export default function App() {
         <WatchyMascot
           context={activePublicRoute}
           onNavigate={navigatePublic}
-          onSignIn={() => setScreen('login')}
+          onSignIn={goToLogin}
         />
+        {screen === 'landing' && showLandingIntro && (
+          <DotCount
+            mark="next-watch"
+            duration={1.9}
+            color={theme === 'dark' ? '#4F7CFF' : '#0071E3'}
+            accentColor={theme === 'dark' ? '#7AA2FF' : '#38BDF8'}
+            ground={theme === 'dark' ? '#0F1013' : '#F5F5F7'}
+            onDone={() => setShowLandingIntro(false)}
+          />
+        )}
       </PublicShell>
     );
   }
 
   if (screen === 'login') {
+    const deriveUserLabel = () => {
+      const name = authUser?.name || githubUser?.name || githubUser?.login;
+      if (name) return name.split(' ')[0];
+      const mail = authUser?.email || githubUser?.email;
+      return mail ? mail.split('@')[0] : undefined;
+    };
+
     return (
       <>
         <LoginPage
-        cliCode={pendingCliCode}
-        onBackToLanding={() => navigatePublic('landing')}
-        onSignedIn={() => {
-          setScreen('app');
-          setView('hub');
-        }}
-        onGitHubSignedIn={async () => {
-          setIsPreview(false);
-          await refreshGitHubStatus();
-          setScreen('app');
-          setView('hub');
-        }}
-        onEnterPreview={() => {
-          setIsPreview(true);
-          setScreen('app');
-          setView(pendingCliCode ? 'hub' : 'overview');
-        }}
-      />
+          cliCode={pendingCliCode}
+          onBackToLanding={() => navigatePublic('landing')}
+          onSignedIn={() => goToDashboard('hub', { preview: false, userLabel: deriveUserLabel() })}
+          onGitHubSignedIn={async () => {
+            await refreshGitHubStatus();
+            goToDashboard('hub', { preview: false, userLabel: deriveUserLabel() });
+          }}
+          onEnterPreview={() =>
+            goToDashboard(pendingCliCode ? 'hub' : 'overview', { preview: true })
+          }
+        />
         <WatchyMascot
           context="login"
           onNavigate={navigatePublic}
-          onSignIn={() => setScreen('login')}
+          onSignIn={goToLogin}
         />
       </>
     );

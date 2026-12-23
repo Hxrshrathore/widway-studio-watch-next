@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, HelpCircle } from 'lucide-react';
 import { getPublicRouteUrl, type PublicRoute } from '../../shared/publicPages';
+import { useHoverAccordion } from '../../lib/useHoverAccordion';
 import {
   accordionPanelVariants,
   EASE_APPLE,
@@ -65,11 +66,7 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
-  const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0].id);
-
-  const toggle = (id: string) => {
-    setOpenId((cur) => (cur === id ? '' : id));
-  };
+  const { openId, getItemProps, toggle } = useHoverAccordion('');
 
   const go = (e: React.MouseEvent, route: PublicRoute) => {
     if (!onNavigate) return;
@@ -115,9 +112,8 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
             <motion.div
               key={item.id}
               variants={staggerItem}
-              layout
-              transition={{ duration: 0.24, ease: EASE_APPLE }}
-              className={`apple-card overflow-hidden rounded-[20px] transition-shadow ${
+              {...getItemProps(item.id)}
+              className={`apple-card overflow-hidden rounded-[20px] transition-shadow duration-200 ${
                 isOpen ? 'shadow-[0_10px_30px_rgba(0,0,0,0.06)]' : ''
               }`}
             >
@@ -133,7 +129,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
                 </span>
                 <motion.span
                   animate={{ rotate: isOpen ? 180 : 0 }}
-                  transition={{ duration: 0.26, ease: EASE_APPLE }}
+                  transition={{ duration: 0.22, ease: EASE_APPLE }}
                   className="shrink-0"
                 >
                   <ChevronDown
@@ -156,15 +152,9 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
                     exit="exit"
                     className="overflow-hidden border-t border-black/[0.05] bg-[#FBFBFD] dark:border-white/[0.06] dark:bg-[#121318]"
                   >
-                    <motion.p
-                      initial={{ y: -6, opacity: 0 }}
-                      animate={{ y: 0, opacity: 1 }}
-                      exit={{ y: -4, opacity: 0 }}
-                      transition={{ duration: 0.22, ease: EASE_APPLE }}
-                      className="px-4 py-3.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0] sm:px-6 sm:py-4"
-                    >
+                    <p className="px-4 py-3.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0] sm:px-6 sm:py-4">
                       {item.answer}
-                    </motion.p>
+                    </p>
                   </motion.div>
                 )}
               </AnimatePresence>
