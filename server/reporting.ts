@@ -2,9 +2,23 @@ import crypto from 'node:crypto';
 import {
   REPORTING_ADAPTER_META,
   checkQuota,
+  getPlanDefinition,
   type PlanTier,
   type ReportingMode,
 } from '../src/shared/plans.ts';
+import { isNeonConfigured, isSelfHostMode, isUpstashConfigured, todayUtcKey } from './config.ts';
+import {
+  neonGetDailyUsage,
+  neonIncrementDailyUsage,
+  neonInsertReport,
+  neonListReports,
+} from './storage/neon.ts';
+import {
+  redisGetDailyUsage,
+  redisIncrementDailyUsage,
+  redisInsertReport,
+  redisListReports,
+} from './storage/upstash.ts';
 
 export interface ValidatedReportPayload {
   projectName: string;
@@ -16,31 +30,26 @@ export interface ValidatedReportPayload {
   framework: 'nextjs' | 'node' | 'vite' | 'unknown';
 }
 
-export interface StoredDummyReport extends ValidatedReportPayload {
+export interface StoredReport extends ValidatedReportPayload {
   id: string;
   ownerId: string;
   tier: PlanTier;
   reportingMode: ReportingMode;
   adapter: string;
-  dummy: true;
+  persistedExternally: boolean;
   receivedAt: string;
 }
 
 const MAX_REPORTS_PER_OWNER = 30;
-const reportsByOwner = new Map<string, StoredDummyReport[]>();
+const reportsByOwner = new Map<string, StoredReport[]>();
 const dailyCountByOwner = new Map<string, { day: string; count: number }>();
-
-function todayKey(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 export function getEnvAdapterStatus() {
   return {
+    deploymentMode: isSelfHostMode() ? 'selfhost' : 'saas',
     selfhost: { configured: true, envVars: [] as string[] },
-    upstashConfigured: Boolean(
-      process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim()
-    ),
-    neonConfigured: Boolean(process.env.NEON_DATABASE_URL?.trim()),
+    upstashConfigured: isUpstashConfigured(),
+    neonConfigured: isNeonConfigured(),
   };
 }
 
@@ -82,28 +91,68 @@ export function validateReportPayload(raw: unknown):
   };
 }
 
-export function getDailyReportCount(ownerId: string): number {
+export async function getDailyReportCount(ownerId: string, tier: PlanTier = 'free'): Promise<number> {
+  if (!isSelfHostMode() && tier === 'pro' && isNeonConfigured()) {
+    try {
+      return await neonGetDailyUsage(ownerId, 'reports');
+    } catch {
+      // fall through
+    }
+  }
+  if (!isSelfHostMode() && isUpstashConfigured()) {
+    try {
+      const val = await redisGetDailyUsage(ownerId, 'reports');
+      if (val !== null) return val;
+    } catch {
+      // fall through
+    }
+  }
   const entry = dailyCountByOwner.get(ownerId);
-  if (!entry || entry.day !== todayKey()) return 0;
+  if (!entry || entry.day !== todayUtcKey()) return 0;
   return entry.count;
 }
 
-export function getRecentReports(ownerId: string): StoredDummyReport[] {
+export async function getRecentReports(ownerId: string, tier: PlanTier = 'free'): Promise<StoredReport[]> {
+  if (!isSelfHostMode() && tier === 'pro' && isNeonConfigured()) {
+    try {
+      const rows = await neonListReports(ownerId, MAX_REPORTS_PER_OWNER);
+      return rows.map((r) => ({ ...r, persistedExternally: true }));
+    } catch {
+      // fall through
+    }
+  }
+  if (!isSelfHostMode() && tier === 'free' && isUpstashConfigured()) {
+    try {
+      const rows = await redisListReports(ownerId);
+      return rows.map((r) => ({ ...r, persistedExternally: true }));
+    } catch {
+      // fall through
+    }
+  }
   return reportsByOwner.get(ownerId) || [];
 }
 
-export function ingestDummyReport(input: {
+/**
+ * Ingests a dependency report using the caller's plan-derived storage backend:
+ * - Pro (SaaS) -> NeonDB Postgres (90-day retention)
+ * - Free (SaaS) -> Upstash Redis (3-day TTL)
+ * - Self-Host -> Local memory ring buffer
+ * Note: reportingMode is strictly derived from tier so Free callers cannot target NeonDB.
+ */
+export async function ingestReport(input: {
   ownerId: string;
   tier: PlanTier;
-  reportingMode: ReportingMode;
   rawPayload: unknown;
 }) {
   const validated = validateReportPayload(input.rawPayload);
-  if (!validated.ok) {
+  if ('error' in validated) {
     return { ok: false as const, status: 400, error: validated.error };
   }
 
-  const currentDaily = getDailyReportCount(input.ownerId);
+  const planDef = getPlanDefinition(input.tier);
+  const reportingMode: ReportingMode = isSelfHostMode() ? 'selfhost' : planDef.defaultReportingMode;
+
+  const currentDaily = await getDailyReportCount(input.ownerId, input.tier);
   const quota = checkQuota({
     tier: input.tier,
     resource: 'dailyReports',
@@ -119,48 +168,75 @@ export function ingestDummyReport(input: {
     };
   }
 
-  const day = todayKey();
-  dailyCountByOwner.set(input.ownerId, { day, count: currentDaily + 1 });
+  let nextCount = currentDaily + 1;
+  let persistedExternally = false;
+  let adapter = 'selfhost-local';
 
-  const adapterMeta = REPORTING_ADAPTER_META[input.reportingMode];
-  const record: StoredDummyReport = {
+  const recordBase = {
     id: `rpt_${crypto.randomBytes(6).toString('hex')}`,
     ownerId: input.ownerId,
     tier: input.tier,
-    reportingMode: input.reportingMode,
-    adapter:
-      input.reportingMode === 'dummy-neon'
-        ? 'neondb-postgres-dummy'
-        : input.reportingMode === 'dummy-upstash'
-          ? 'upstash-redis-dummy'
-          : 'selfhost-local-dummy',
-    dummy: true,
+    reportingMode,
     receivedAt: new Date().toISOString(),
     ...validated.data,
   };
 
-  const prev = reportsByOwner.get(input.ownerId) || [];
-  reportsByOwner.set(input.ownerId, [record, ...prev].slice(0, MAX_REPORTS_PER_OWNER));
+  if (reportingMode === 'neon' && isNeonConfigured()) {
+    adapter = 'neondb-postgres';
+    await neonInsertReport({ ...recordBase, adapter }, planDef.limits.retentionDays);
+    nextCount = await neonIncrementDailyUsage(input.ownerId, 'reports');
+    persistedExternally = true;
+  } else if (reportingMode === 'upstash' && isUpstashConfigured()) {
+    adapter = 'upstash-redis';
+    await redisInsertReport({ ...recordBase, adapter });
+    const count = await redisIncrementDailyUsage(input.ownerId, 'reports');
+    if (count !== null) nextCount = count;
+    persistedExternally = true;
+  } else {
+    adapter =
+      reportingMode === 'neon'
+        ? 'neondb-postgres-fallback-local'
+        : reportingMode === 'upstash'
+          ? 'upstash-redis-fallback-local'
+          : 'selfhost-local';
+    dailyCountByOwner.set(input.ownerId, { day: todayUtcKey(), count: nextCount });
+  }
+
+  const record: StoredReport = {
+    ...recordBase,
+    adapter,
+    persistedExternally,
+  };
+
+  if (!persistedExternally) {
+    const prev = reportsByOwner.get(input.ownerId) || [];
+    reportsByOwner.set(input.ownerId, [record, ...prev].slice(0, MAX_REPORTS_PER_OWNER));
+  }
+
+  const adapterMeta = REPORTING_ADAPTER_META[reportingMode];
+  const note = persistedExternally
+    ? reportingMode === 'neon'
+      ? `Persisted durably in NeonDB Postgres (${planDef.limits.retentionDays}-day retention).`
+      : 'Persisted in Upstash Redis with 3-day automatic TTL.'
+    : reportingMode === 'neon'
+      ? 'NEON_DATABASE_URL is not configured yet — stored in local fallback buffer.'
+      : reportingMode === 'upstash'
+        ? 'UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN are not configured yet — stored in local fallback buffer.'
+        : 'Self-host mode recorded report in local memory ring buffer.';
 
   return {
     ok: true as const,
-    status: 202,
+    status: persistedExternally ? 201 : 202,
     response: {
       accepted: true,
-      dummy: true,
-      persistedExternally: false,
-      note:
-        input.reportingMode === 'dummy-neon'
-          ? 'Dummy reporting endpoint accepted payload. Wire NEON_DATABASE_URL to persist Pro reports in NeonDB Postgres.'
-          : input.reportingMode === 'dummy-upstash'
-            ? 'Dummy reporting endpoint accepted payload. Wire UPSTASH_REDIS_REST_URL & UPSTASH_REDIS_REST_TOKEN to queue Free reports in Upstash Redis.'
-            : 'Self-host default mode recorded report in local memory ring buffer (no external database connected).',
+      persistedExternally,
+      note,
       requiredEnvVars: adapterMeta.envVars,
       report: record,
       quota: checkQuota({
         tier: input.tier,
         resource: 'dailyReports',
-        currentCount: currentDaily + 1,
+        currentCount: nextCount,
       }),
     },
   };

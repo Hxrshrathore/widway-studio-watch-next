@@ -1,7 +1,7 @@
 export interface WidwayWatchOptions {
-  /** Base URL of your Wid-way dashboard server (defaults to WIDWAY_SERVER_URL or saved login). */
+  /** Base URL of your next-watch server (defaults to WIDWAY_SERVER_URL, saved login, or https://widway-studio-watch-next.vercel.app). */
   serverUrl?: string;
-  /** Optional custom project label shown in your Wid-way dashboard. */
+  /** Optional custom project label shown in your next-watch Developer Hub. */
   projectLabel?: string;
   /** Suppress CLI stdout output during Next.js dev/build. */
   silent?: boolean;

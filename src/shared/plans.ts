@@ -1,6 +1,6 @@
 export type PlanTier = 'selfhost' | 'free' | 'pro';
 export type BillingCycle = 'monthly' | 'annual';
-export type ReportingMode = 'selfhost' | 'dummy-upstash' | 'dummy-neon';
+export type ReportingMode = 'selfhost' | 'upstash' | 'neon';
 
 export const ANNUAL_DISCOUNT_PERCENT = 20;
 
@@ -27,7 +27,7 @@ export interface PlanDefinition {
   annualDiscountPercent: number;
   defaultReportingMode: ReportingMode;
   reportingLabel: string;
-  reportingStatus: 'active-local' | 'dummy-ready';
+  reportingStatus: 'active-local' | 'active-cloud';
   badge: string | null;
   limits: PlanLimits;
   features: string[];
@@ -44,9 +44,10 @@ export interface ComputedPlanPrice {
   discountPercent: number;
 }
 
-export const DEFAULT_PLAN_TIER: PlanTier = 'selfhost';
+/** SaaS default is Free (Upstash Redis). Set DEPLOYMENT_MODE=selfhost for self-hosted default. */
+export const DEFAULT_PLAN_TIER: PlanTier = 'free';
 export const DEFAULT_BILLING_CYCLE: BillingCycle = 'monthly';
-export const DEFAULT_REPORTING_MODE: ReportingMode = 'selfhost';
+export const DEFAULT_REPORTING_MODE: ReportingMode = 'upstash';
 
 export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
   selfhost: {
@@ -57,9 +58,9 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
     priceLabel: '$0',
     annualDiscountPercent: 0,
     defaultReportingMode: 'selfhost',
-    reportingLabel: 'Local / Self-Host store (default)',
+    reportingLabel: 'Local / Self-Host store',
     reportingStatus: 'active-local',
-    badge: 'Default',
+    badge: 'Self-Host',
     limits: {
       maxProjects: null,
       maxApiKeys: null,
@@ -87,10 +88,10 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
     priceMonthly: 0,
     priceLabel: '$0',
     annualDiscountPercent: 0,
-    defaultReportingMode: 'dummy-upstash',
-    reportingLabel: 'Upstash Redis queue (dummy endpoint)',
-    reportingStatus: 'dummy-ready',
-    badge: 'Starter',
+    defaultReportingMode: 'upstash',
+    reportingLabel: 'Upstash Redis (3-day TTL)',
+    reportingStatus: 'active-cloud',
+    badge: 'Default',
     limits: {
       maxProjects: 3,
       maxApiKeys: 1,
@@ -118,9 +119,9 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
     priceMonthly: 14.97,
     priceLabel: '$14.97',
     annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
-    defaultReportingMode: 'dummy-neon',
-    reportingLabel: 'NeonDB Postgres (dummy endpoint)',
-    reportingStatus: 'dummy-ready',
+    defaultReportingMode: 'neon',
+    reportingLabel: 'NeonDB Postgres (90-day retention)',
+    reportingStatus: 'active-cloud',
     badge: 'Best Value',
     limits: {
       maxProjects: null,
@@ -140,7 +141,7 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
       'Full AI suite: 500 requests / day + Batch Upgrade Planner',
       'AI GitHub one-click branch installer & PR planner',
       '25 API keys, 100 packages & 10,000 reports / day',
-      '90-day retention & NeonDB reporting adapter slot',
+      '90-day durable retention in NeonDB Postgres',
     ],
   },
 };
@@ -158,29 +159,25 @@ export const REPORTING_ADAPTER_META: Record<
     label: string;
     description: string;
     envVars: string[];
-    dummy: boolean;
   }
 > = {
   selfhost: {
     id: 'selfhost',
-    label: 'Self-Host (Default)',
-    description: 'Stores recent report previews locally in memory/disk without external cloud services.',
+    label: 'Self-Host (Local Store)',
+    description: 'Stores reports and workspace state locally on disk without external cloud services.',
     envVars: [],
-    dummy: true,
   },
-  'dummy-upstash': {
-    id: 'dummy-upstash',
-    label: 'Upstash Redis (Free Tier Stub)',
-    description: 'Dummy adapter slot reserved for Free-tier rate-limited ingestion via Upstash Redis.',
+  upstash: {
+    id: 'upstash',
+    label: 'Upstash Redis (Free Tier)',
+    description: 'Low-latency Redis storage with automatic 3-day TTL and sliding-window rate limits.',
     envVars: ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
-    dummy: true,
   },
-  'dummy-neon': {
-    id: 'dummy-neon',
-    label: 'NeonDB Postgres (Pro Tier Stub)',
-    description: 'Dummy adapter slot reserved for Pro-tier durable dependency reporting in NeonDB.',
+  neon: {
+    id: 'neon',
+    label: 'NeonDB Postgres (Pro Tier)',
+    description: 'Durable serverless Postgres storage with 90-day snapshot and report retention.',
     envVars: ['NEON_DATABASE_URL'],
-    dummy: true,
   },
 };
 
@@ -224,9 +221,9 @@ export function computePlanPrice(tier: PlanTier, billingCycle: BillingCycle): Co
   };
 }
 
-export function normalizePlanTier(raw: unknown): PlanTier {
+export function normalizePlanTier(raw: unknown, fallback: PlanTier = DEFAULT_PLAN_TIER): PlanTier {
   if (raw === 'free' || raw === 'pro' || raw === 'selfhost') return raw;
-  return DEFAULT_PLAN_TIER;
+  return fallback;
 }
 
 export function normalizeBillingCycle(raw: unknown): BillingCycle {
@@ -235,12 +232,14 @@ export function normalizeBillingCycle(raw: unknown): BillingCycle {
 }
 
 export function normalizeReportingMode(raw: unknown, fallbackTier: PlanTier = DEFAULT_PLAN_TIER): ReportingMode {
-  if (raw === 'selfhost' || raw === 'dummy-upstash' || raw === 'dummy-neon') return raw;
+  if (raw === 'selfhost') return 'selfhost';
+  if (raw === 'upstash' || raw === 'dummy-upstash') return 'upstash';
+  if (raw === 'neon' || raw === 'dummy-neon') return 'neon';
   return PLAN_DEFINITIONS[fallbackTier].defaultReportingMode;
 }
 
 export function getPlanDefinition(tier: PlanTier): PlanDefinition {
-  return PLAN_DEFINITIONS[tier] || PLAN_DEFINITIONS.selfhost;
+  return PLAN_DEFINITIONS[tier] || PLAN_DEFINITIONS.free;
 }
 
 export type QuotaResource = 'projects' | 'apiKeys' | 'publishedPackages' | 'dailyReports' | 'dailyAiCalls';

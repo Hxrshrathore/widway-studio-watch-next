@@ -9,8 +9,9 @@ import type {
   GitHubUserProfile,
 } from '../src/shared/types.ts';
 
+import { getGeminiModelName } from './config.ts';
+
 const GITHUB_API = 'https://api.github.com';
-const MODEL_NAME = 'gemini-helium';
 const ALLOWED_INSTALL_FILES = new Set([
   '.npmrc',
   'package.json',
@@ -92,7 +93,7 @@ async function ghFetch<T>(
   return (await resp.json()) as T;
 }
 
-export async function fetchGitHubUser(token: string): Promise<GitHubUserProfile> {
+export async function fetchGitHubUser(token: string): Promise<GitHubUserProfile & { emailVerified?: boolean }> {
   const user = await ghFetch<{
     id: number;
     login: string;
@@ -102,6 +103,7 @@ export async function fetchGitHubUser(token: string): Promise<GitHubUserProfile>
   }>('/user', token);
 
   let email = user.email || null;
+  let emailVerified = false;
   if (!email) {
     try {
       const emails = await ghFetch<Array<{ email: string; primary: boolean; verified: boolean }>>(
@@ -110,8 +112,17 @@ export async function fetchGitHubUser(token: string): Promise<GitHubUserProfile>
       );
       const primary = emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified);
       email = primary?.email || null;
+      emailVerified = Boolean(primary?.verified);
     } catch {
       // email scope may not be present
+    }
+  } else {
+    // Confirm whether the public profile email is actually verified before identity linking
+    try {
+      const emails = await ghFetch<Array<{ email: string; verified: boolean }>>('/user/emails', token);
+      emailVerified = emails.some((e) => e.verified && e.email.toLowerCase() === email!.toLowerCase());
+    } catch {
+      emailVerified = false;
     }
   }
 
@@ -121,6 +132,7 @@ export async function fetchGitHubUser(token: string): Promise<GitHubUserProfile>
     name: user.name || user.login,
     email,
     avatarUrl: user.avatar_url,
+    emailVerified,
   };
 }
 
@@ -340,8 +352,9 @@ export async function generateAiInstallPlan(
     '</untrusted_repo_files>',
   ].join('\n');
 
+  const modelName = getGeminiModelName();
   const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
+    model: modelName,
     input: prompt,
     system_instruction: systemInstruction,
     store: false,
@@ -424,7 +437,7 @@ export async function generateAiInstallPlan(
     prTitle: String(parsed.prTitle || 'Install @wideway-studio/next-watch dependency watcher').slice(0, 140),
     prBody: String(parsed.prBody || 'Installs @wideway-studio/next-watch via next-watch AI Installer.').slice(0, 2000),
     files,
-    modelUsed: MODEL_NAME,
+    modelUsed: modelName,
     registryUrl,
   };
 }

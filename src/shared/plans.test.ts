@@ -11,19 +11,22 @@ import {
   normalizeBillingCycle,
   normalizePlanTier,
   normalizeReportingMode,
-} from './plans';
+} from './plans.ts';
 
-test('defaults to selfhost tier, monthly cycle, and selfhost reporting mode', () => {
-  assert.equal(DEFAULT_PLAN_TIER, 'selfhost');
+test('defaults SaaS to free tier, monthly cycle, and upstash reporting mode (with legacy alias normalization)', () => {
+  assert.equal(DEFAULT_PLAN_TIER, 'free');
   assert.equal(DEFAULT_BILLING_CYCLE, 'monthly');
-  assert.equal(DEFAULT_REPORTING_MODE, 'selfhost');
-  assert.equal(normalizePlanTier('unknown'), 'selfhost');
+  assert.equal(DEFAULT_REPORTING_MODE, 'upstash');
+  assert.equal(normalizePlanTier('unknown'), 'free');
   assert.equal(normalizePlanTier('free'), 'free');
   assert.equal(normalizePlanTier('pro'), 'pro');
+  assert.equal(normalizePlanTier('selfhost'), 'selfhost');
   assert.equal(normalizeBillingCycle('annual'), 'annual');
   assert.equal(normalizeBillingCycle('bogus'), 'monthly');
-  assert.equal(normalizeReportingMode('invalid', 'pro'), 'dummy-neon');
-  assert.equal(normalizeReportingMode('invalid', 'free'), 'dummy-upstash');
+  assert.equal(normalizeReportingMode('invalid', 'pro'), 'neon');
+  assert.equal(normalizeReportingMode('invalid', 'free'), 'upstash');
+  assert.equal(normalizeReportingMode('dummy-neon'), 'neon');
+  assert.equal(normalizeReportingMode('dummy-upstash'), 'upstash');
 });
 
 test('enforces tighter free tier limits (3 repos, 1 key, 1 pkg, 25 reports, 2 daily AI calls) and Pro-only MCP gating', () => {
@@ -61,7 +64,7 @@ test('computes Pro $14.97/month and exact 20% annual discount', () => {
   const proPlan = getPlanDefinition('pro');
   assert.equal(proPlan.priceMonthly, 14.97);
   assert.equal(proPlan.annualDiscountPercent, 20);
-  assert.equal(proPlan.defaultReportingMode, 'dummy-neon');
+  assert.equal(proPlan.defaultReportingMode, 'neon');
 
   const monthly = computePlanPrice('pro', 'monthly');
   assert.equal(monthly.effectiveMonthly, 14.97);

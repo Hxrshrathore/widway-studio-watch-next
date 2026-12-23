@@ -426,12 +426,11 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     pulseBoostRef.current = 1.0;
 
     try {
-      const res = await fetch('/api/ai/ask', {
+      const res = await fetch('/api/ai/demo-ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question: trimmed,
-          snapshots: SAMPLE_SNAPSHOTS.slice(0, 2),
         }),
       });
       const data = await res.json();

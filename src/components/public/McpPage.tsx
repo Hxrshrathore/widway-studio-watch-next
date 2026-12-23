@@ -146,7 +146,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
   const [protocolVersion, setProtocolVersion] = useState('2025-03-26');
 
   const endpoint =
-    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://your-widway-host/mcp';
+    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://widway-studio-watch-next.vercel.app/mcp';
   const proAnnual = computePlanPrice('pro', 'annual');
 
   useEffect(() => {

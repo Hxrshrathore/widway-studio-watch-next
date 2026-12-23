@@ -133,13 +133,16 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
     }, 1100);
   }, [context, minimized]);
 
-  // Brief excited reaction on fast scroll
+  // Brief excited reaction on fast scroll (throttled so rapid scrolling doesn't re-render every frame)
   useEffect(() => {
     if (minimized) return;
     let lastY = window.scrollY;
+    let lastTriggeredAt = 0;
     const onScroll = () => {
       const curY = window.scrollY;
-      if (Math.abs(curY - lastY) > 120) {
+      const now = performance.now();
+      if (Math.abs(curY - lastY) > 180 && now - lastTriggeredAt > 650) {
+        lastTriggeredAt = now;
         setPerkToken((t) => t + 1);
       }
       lastY = curY;

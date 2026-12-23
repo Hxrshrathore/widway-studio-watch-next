@@ -35,7 +35,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
   const isLocked = planTier === 'free';
 
   const endpoint =
-    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://your-widway-host/mcp';
+    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://widway-studio-watch-next.vercel.app/mcp';
 
   useEffect(() => {
     fetch('/mcp')

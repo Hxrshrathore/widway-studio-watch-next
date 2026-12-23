@@ -1,12 +1,13 @@
+'use client';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Lenis from 'lenis';
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Bell, LogOut, Menu, Sparkles, X } from 'lucide-react';
 import { useTheme } from './lib/theme';
 import { AnimatedThemeToggler } from './components/ui/animated-theme-toggler';
-import { auth, db, handleFirestoreError, OperationType, testFirestoreConnection } from './firebase/config';
+import { auth } from './firebase/config';
 import { SAMPLE_SNAPSHOTS, simulateFixedRescan } from './shared/demoProjects';
 import type {
   DependencyNode,
@@ -186,14 +187,15 @@ export default function App() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   // Smooth scrolling via Lenis — disabled on the 3D WebGL graph (for OrbitControls wheel zoom)
-  // and whenever the user prefers reduced motion.
+  // and whenever the user prefers reduced motion. Only recreate when entering/leaving the graph view.
+  const lenisEnabled = !(screen === 'app' && view === 'graph');
+
   useEffect(() => {
-    const isGraphView = screen === 'app' && view === 'graph';
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (isGraphView || prefersReduced) {
+    if (!lenisEnabled || prefersReduced) {
       lenisRef.current?.destroy();
       lenisRef.current = null;
       return;
@@ -201,11 +203,22 @@ export default function App() {
 
     const lenis = new Lenis({
       autoRaf: true,
-      duration: 1.05,
+      lerp: 0.12,
+      wheelMultiplier: 1,
       smoothWheel: true,
+      syncTouch: false,
       anchors: { offset: -72 },
-      prevent: (node) =>
-        Boolean(node.closest?.('[data-lenis-prevent], pre, [role="dialog"]')),
+      prevent: (node) => {
+        if (!node || typeof node.closest !== 'function') return false;
+        if (node.closest('[data-lenis-prevent], [data-lenis-prevent-vertical], [role="dialog"]')) {
+          return true;
+        }
+        const pre = node.closest('pre');
+        if (pre && pre.scrollHeight > pre.clientHeight + 2) {
+          return true;
+        }
+        return false;
+      },
     });
     lenisRef.current = lenis;
 
@@ -213,11 +226,11 @@ export default function App() {
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, [screen, view]);
+  }, [lenisEnabled]);
 
   useEffect(() => {
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true });
+      lenisRef.current.scrollTo(0, { immediate: true, force: true });
     } else {
       window.scrollTo(0, 0);
     }
@@ -283,8 +296,7 @@ export default function App() {
   }, [screen]);
 
   useEffect(() => {
-    testFirestoreConnection();
-    const unsub = onAuthStateChanged(auth, async (u) => {
+    const unsub = onAuthStateChanged(auth, (u) => {
       setFbUser(u);
       setAuthReady(true);
       if (u) {
@@ -296,32 +308,6 @@ export default function App() {
         if (pendingCliCode) {
           setScreen('app');
           setView('hub');
-        }
-        // Save minimal private profile in Firestore for verified signed-in users
-        if (u.emailVerified && u.email) {
-          try {
-            await setDoc(
-              doc(db, 'users', u.uid, 'private', 'profile'),
-              {
-                uid: u.uid,
-                email: u.email,
-                displayName: (u.displayName || u.email.split('@')[0] || 'Developer').slice(0, 120),
-                alertEmail: u.email,
-                emailAlertsEnabled: true,
-                popupAlertsEnabled: true,
-                minAlertSeverity: 'HIGH',
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp(),
-              },
-              { merge: true }
-            );
-          } catch (err) {
-            try {
-              handleFirestoreError(err, OperationType.WRITE, `users/${u.uid}/private/profile`);
-            } catch {
-              // Non-blocking if profile already exists with strict create timestamp rule
-            }
-          }
         }
       }
     });
@@ -408,8 +394,20 @@ export default function App() {
     const connect = async () => {
       let url = '/api/events/stream?preview=preview-local';
       if (fbUser) {
-        const token = await fbUser.getIdToken();
-        url = `/api/events/stream?token=${encodeURIComponent(token)}`;
+        try {
+          const headers = await getAuthHeaders();
+          const ticketRes = await fetch('/api/events/ticket', {
+            method: 'POST',
+            credentials: 'include',
+            headers,
+          });
+          if (!ticketRes.ok) return;
+          const { ticket } = (await ticketRes.json()) as { ticket?: string };
+          if (!ticket) return;
+          url = `/api/events/stream?ticket=${encodeURIComponent(ticket)}`;
+        } catch {
+          return;
+        }
       } else if (githubUser) {
         url = '/api/events/stream';
       }
@@ -461,7 +459,7 @@ export default function App() {
       cancelled = true;
       source?.close();
     };
-  }, [screen, fbUser, isPreview]);
+  }, [screen, fbUser, githubUser, isPreview, getAuthHeaders]);
 
   const handleScanComplete = (snap: ScanSnapshot) => {
     setSnapshots((prev) => {
@@ -515,6 +513,18 @@ export default function App() {
     } catch {
       // ignore
     }
+    try {
+      if (githubUser) {
+        await fetch('/api/auth/github/logout', { method: 'POST', credentials: 'include' });
+      }
+    } catch {
+      // ignore
+    }
+    setGithubUser(null);
+    setHubProjects([]);
+    setApiKeys([]);
+    setNotifications([]);
+    setToastAlert(null);
     setIsPreview(false);
     setBellOpen(false);
     setScreen('landing');
@@ -643,33 +653,11 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#1D1D1F]">
-      {/* Apple-inspired Top Bar: transparent at scroll 0, frosted glass on scroll */}
-      <motion.header
+      {/* Apple-inspired Top Bar: compositor-only frosted surface transition */}
+      <header
         data-scrolled={studioScrolled ? 'true' : 'false'}
         data-surface={studioHeaderTransparent ? 'transparent' : 'frosted'}
-        initial={false}
-        animate={{
-          backgroundColor: studioHeaderTransparent
-            ? theme === 'dark'
-              ? 'rgba(18, 19, 24, 0)'
-              : 'rgba(255, 255, 255, 0)'
-            : theme === 'dark'
-              ? 'rgba(18, 19, 24, 0.74)'
-              : 'rgba(255, 255, 255, 0.74)',
-          backdropFilter: studioHeaderTransparent ? 'blur(0px) saturate(1)' : 'blur(20px) saturate(1.6)',
-          borderBottomColor: studioHeaderTransparent
-            ? 'rgba(0, 0, 0, 0)'
-            : theme === 'dark'
-              ? 'rgba(255, 255, 255, 0.1)'
-              : 'rgba(0, 0, 0, 0.08)',
-          boxShadow: studioHeaderTransparent
-            ? '0 0 0 rgba(0, 0, 0, 0)'
-            : theme === 'dark'
-              ? '0 8px 32px rgba(0, 0, 0, 0.36)'
-              : '0 6px 26px rgba(0, 0, 0, 0.05)',
-        }}
-        transition={{ duration: 0.3, ease: EASE_APPLE }}
-        className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
+        className="glass-header-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
       >
         {/* Zone 1: Single text element wordmark */}
         <button
@@ -826,7 +814,7 @@ export default function App() {
             )}
           </AnimatePresence>
         </div>
-      </motion.header>
+      </header>
 
       {/* Mobile Nav Drawer */}
       <AnimatePresence initial={false}>

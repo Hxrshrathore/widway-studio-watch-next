@@ -87,7 +87,7 @@ export const HubView: React.FC<HubViewProps> = ({
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [keyLoading, setKeyLoading] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
-  const [activePlanTier, setActivePlanTier] = useState<PlanTier>('selfhost');
+  const [activePlanTier, setActivePlanTier] = useState<PlanTier>('free');
   const [upgradeRequestToken, setUpgradeRequestToken] = useState(0);
 
   const [cliCodeInput, setCliCodeInput] = useState(pendingCliCode || '');

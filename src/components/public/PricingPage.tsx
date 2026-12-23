@@ -342,9 +342,9 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
               </tr>
               <tr>
                 <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Reporting adapter</td>
-                <td className="py-3.5 px-4 font-mono">Upstash Redis (stub)</td>
-                <td className="py-3.5 px-4 font-mono">NeonDB Postgres (stub)</td>
-                <td className="py-3.5 pl-4 pr-6 font-mono">selfhost</td>
+                <td className="py-3.5 px-4 font-mono">Upstash Redis</td>
+                <td className="py-3.5 px-4 font-mono">NeonDB Postgres</td>
+                <td className="py-3.5 pl-4 pr-6 font-mono">selfhost (local)</td>
               </tr>
             </tbody>
           </table>
@@ -399,8 +399,8 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
       </section>
 
       <p className="text-center text-xs text-[#86868B]">
-        Billing is currently simulated inside the Developer Hub while NeonDB and Upstash reporting
-        adapters remain stubbed. Switch plans and billing cycles anytime with no card required.
+        Free accounts run on Upstash Redis (3-day TTL) and Pro accounts persist durably in NeonDB
+        Postgres (90-day retention). Billing webhooks support Polar and Razorpay.
       </p>
     </div>
   );

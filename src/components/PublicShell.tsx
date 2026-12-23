@@ -105,33 +105,11 @@ export const PublicShell: React.FC<PublicShellProps> = ({
         )}
       </AnimatePresence>
 
-      {/* Sticky Header: transparent over hero at scroll 0, animates to frosted glass on scroll */}
-      <motion.header
+      {/* Sticky Header: compositor-only frosted surface transition */}
+      <header
         data-scrolled={scrolled ? 'true' : 'false'}
         data-surface={showTransparent ? 'transparent' : 'frosted'}
-        initial={false}
-        animate={{
-          backgroundColor: showTransparent
-            ? theme === 'dark'
-              ? 'rgba(18, 19, 24, 0)'
-              : 'rgba(255, 255, 255, 0)'
-            : theme === 'dark'
-              ? 'rgba(18, 19, 24, 0.72)'
-              : 'rgba(255, 255, 255, 0.72)',
-          backdropFilter: showTransparent ? 'blur(0px) saturate(1)' : 'blur(20px) saturate(1.6)',
-          borderBottomColor: showTransparent
-            ? 'rgba(0, 0, 0, 0)'
-            : theme === 'dark'
-              ? 'rgba(255, 255, 255, 0.1)'
-              : 'rgba(0, 0, 0, 0.08)',
-          boxShadow: showTransparent
-            ? '0 0 0 rgba(0, 0, 0, 0)'
-            : theme === 'dark'
-              ? '0 8px 32px rgba(0, 0, 0, 0.36)'
-              : '0 6px 26px rgba(0, 0, 0, 0.05)',
-        }}
-        transition={{ duration: 0.3, ease: EASE_APPLE }}
-        className="sticky top-0 z-30 border-b"
+        className="glass-header-surface sticky top-0 z-30 border-b"
       >
         <div className="flex h-14 items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6">
           <a
@@ -249,7 +227,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
             </motion.nav>
           )}
         </AnimatePresence>
-      </motion.header>
+      </header>
 
       <main className="flex-1">{children}</main>
 

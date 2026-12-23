@@ -1,8 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, Copy, Download, ExternalLink, FileCode2, ShieldCheck } from 'lucide-react';
-import { EASE_APPLE } from '../lib/motion';
-import { useTheme } from '../lib/theme';
 import { BrandLogo } from './BrandLogo';
 
 interface DocsPageProps {
@@ -35,7 +32,52 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
   const [selectedFile, setSelectedFile] = useState<string>('package.json');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const { theme } = useTheme();
+  const manualScrollLockUntil = useRef<number>(0);
+
+  // Scroll-spy: auto-highlight the sidebar tab matching the section currently in view
+  useEffect(() => {
+    let rafId = 0;
+
+    const updateActive = () => {
+      rafId = 0;
+      if (performance.now() < manualScrollLockUntil.current) return;
+
+      const docEl = document.documentElement;
+      const scrollBottom = window.scrollY + window.innerHeight;
+      if (docEl.scrollHeight - scrollBottom <= 48) {
+        const lastId = SECTIONS[SECTIONS.length - 1].id;
+        setActiveSection((prev) => (prev === lastId ? prev : lastId));
+        return;
+      }
+
+      // Trigger line sits just below the sticky header (56px) + comfortable reading offset
+      const triggerY = 140;
+      let currentId: string = SECTIONS[0].id;
+      for (const s of SECTIONS) {
+        const el = document.getElementById(s.id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= triggerY) {
+          currentId = s.id;
+        } else {
+          break;
+        }
+      }
+      setActiveSection((prev) => (prev === currentId ? prev : currentId));
+    };
+
+    const schedule = () => {
+      if (rafId === 0) rafId = window.requestAnimationFrame(updateActive);
+    };
+
+    updateActive();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [pkgData]);
 
   useEffect(() => {
     if (!standalone) return;
@@ -92,7 +134,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
     <div className="mx-auto flex max-w-[1220px] flex-col gap-10 px-6 py-10 lg:flex-row">
       {/* Sticky Left Sidebar */}
       <aside className="lg:w-56 lg:shrink-0">
-        <div className="lg:sticky lg:top-20 space-y-1">
+        <div className="lg:sticky lg:top-20 lg:transform-gpu space-y-1">
           <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
             Documentation
           </p>
@@ -100,8 +142,12 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
             <a
               key={s.id}
               href={`#${s.id}`}
-              onClick={() => setActiveSection(s.id)}
-              className={`block rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+              aria-current={activeSection === s.id ? 'true' : undefined}
+              onClick={() => {
+                manualScrollLockUntil.current = performance.now() + 700;
+                setActiveSection(s.id);
+              }}
+              className={`block rounded-xl px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
                 activeSection === s.id
                   ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
                   : 'text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -336,7 +382,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
                   {copiedKey === 'live-src' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <pre className="max-h-[460px] overflow-auto bg-[#F5F5F7] p-5 font-mono text-[11px] leading-relaxed text-[#1D1D1F]">
+              <pre data-lenis-prevent-vertical className="max-h-[460px] overflow-auto overscroll-contain bg-[#F5F5F7] p-5 font-mono text-[11px] leading-relaxed text-[#1D1D1F]">
                 <code>{activeSource}</code>
               </pre>
             </div>
@@ -383,23 +429,10 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
-      <motion.header
-        initial={false}
-        animate={{
-          backgroundColor: !scrolled
-            ? 'rgba(255, 255, 255, 0)'
-            : theme === 'dark'
-              ? 'rgba(18, 19, 24, 0.72)'
-              : 'rgba(255, 255, 255, 0.72)',
-          backdropFilter: !scrolled ? 'blur(0px) saturate(1)' : 'blur(20px) saturate(1.6)',
-          borderBottomColor: !scrolled
-            ? 'rgba(0, 0, 0, 0)'
-            : theme === 'dark'
-              ? 'rgba(255, 255, 255, 0.1)'
-              : 'rgba(0, 0, 0, 0.08)',
-        }}
-        transition={{ duration: 0.3, ease: EASE_APPLE }}
-        className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
+      <header
+        data-scrolled={scrolled ? 'true' : 'false'}
+        data-surface={scrolled ? 'frosted' : 'transparent'}
+        className="glass-header-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
       >
         <button
           type="button"
@@ -414,7 +447,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           next-watch Docs
         </span>
         <div className="w-16" aria-hidden="true" />
-      </motion.header>
+      </header>
       <main>{content}</main>
     </div>
   );

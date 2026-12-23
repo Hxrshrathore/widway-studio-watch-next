@@ -1,7 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Response } from 'express';
 import type {
   HubAlertSettings,
   HubApiKeyPublic,
@@ -11,8 +10,7 @@ import type {
 } from '../src/shared/types.ts';
 import {
   DEFAULT_BILLING_CYCLE,
-  DEFAULT_PLAN_TIER,
-  DEFAULT_REPORTING_MODE,
+  getPlanDefinition,
   normalizeBillingCycle,
   normalizePlanTier,
   normalizeReportingMode,
@@ -20,11 +18,85 @@ import {
   type PlanTier,
   type ReportingMode,
 } from '../src/shared/plans.ts';
+import {
+  deriveProjectId,
+  deriveProjectKey,
+  getDefaultPlanForDeployment,
+  getDefaultReportingModeForDeployment,
+  isNeonConfigured,
+  isPreviewAuthAllowed,
+  isSelfHostMode,
+  isUpstashConfigured,
+  sha256Hex,
+  timingSafeHexEqual,
+  todayUtcKey,
+} from './config.ts';
+import {
+  neonDeleteProject,
+  neonEnsureUser,
+  neonFindApiKeyByHash,
+  neonFindUserByIdentity,
+  neonFindUserByVerifiedEmail,
+  neonGetAlertSettings,
+  neonGetDailyUsage,
+  neonGetSnapshotById,
+  neonGetSubscription,
+  neonHasProject,
+  neonIncrementDailyUsage,
+  neonInsertApiKey,
+  neonInsertNotification,
+  neonListApiKeys,
+  neonListNotifications,
+  neonListProjects,
+  neonListSnapshots,
+  neonMarkNotificationsRead,
+  neonRevokeApiKey,
+  neonSaveAlertSettings,
+  neonTouchApiKey,
+  neonUpsertIdentity,
+  neonUpsertProjectAndSnapshot,
+  neonUpsertSubscription,
+  type NeonSubscriptionRecord,
+} from './storage/neon.ts';
+import {
+  redisDel,
+  redisFindApiKeyByHash,
+  redisGetAlertSettings,
+  redisGetDailyUsage,
+  redisGetDelJson,
+  redisGetIdentityUser,
+  redisGetJson,
+  redisGetPlan,
+  redisGetSnapshotById,
+  redisGetUserByVerifiedEmail,
+  redisHasProject,
+  redisIncrementDailyUsage,
+  redisInsertNotification,
+  redisLinkIdentity,
+  redisListApiKeys,
+  redisListNotifications,
+  redisListProjects,
+  redisListRawApiKeys,
+  redisListSnapshots,
+  redisMarkNotificationsRead,
+  redisRevokeApiKey,
+  redisSaveAlertSettings,
+  redisSaveApiKey,
+  redisSetJson,
+  redisSetPlan,
+  redisTouchApiKey,
+  redisUpsertProjectAndSnapshot,
+  redisDeleteProject,
+} from './storage/upstash.ts';
 
 export interface StoredUserPlan {
   tier: PlanTier;
   billingCycle: BillingCycle;
   reportingMode: ReportingMode;
+  status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired';
+  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual';
+  currentPeriodEnd: string | null;
+  storageBackend: 'selfhost-local' | 'upstash' | 'neon';
   updatedAt: string;
 }
 
@@ -52,35 +124,52 @@ interface StoredDeviceSession {
   issuedKeyPrefix: string | null;
 }
 
-interface HubStore {
+interface LocalHubStore {
   apiKeys: StoredApiKey[];
   notifications: HubNotification[];
   settingsByOwner: Record<string, HubAlertSettings>;
   projectsByOwner: Record<string, HubConnectedProject[]>;
-  snapshotsById: Record<string, { ownerId: string; snapshot: ScanSnapshot }>;
+  projectKeyById: Record<string, string>;
+  snapshotsById: Record<string, { ownerId: string; projectId: string; scannedAt: string; snapshot: ScanSnapshot }>;
   planByOwner: Record<string, StoredUserPlan>;
   aiUsageByOwner: Record<string, { date: string; count: number }>;
+  identities: Record<string, string>;
+  verifiedEmailOwners: Record<string, string>;
 }
 
 const STORE_DIR = path.resolve(process.cwd(), '.cache');
 const STORE_PATH = path.join(STORE_DIR, 'widway_hub.json');
-const DEVICE_TTL_MS = 10 * 60 * 1000;
+const DEVICE_TTL_SECONDS = 10 * 60;
+const SSE_TICKET_TTL_SECONDS = 60;
+const FB_TOKEN_CACHE_TTL_SECONDS = 300;
+const MAX_LOCAL_KEYS_PER_OWNER = 100;
+const MAX_LOCAL_NOTIFS_PER_OWNER = 60;
+const MAX_LOCAL_SNAPSHOTS_PER_OWNER = 40;
 
 const deviceSessions = new Map<string, StoredDeviceSession>();
-const sseClients = new Map<string, Set<Response>>();
+const deviceUserCodes = new Map<string, string>(); // userCode -> deviceCode
+const sseTickets = new Map<string, { uid: string; email: string; authType: VerifiedCaller['authType']; expiresAt: number }>();
+const fbTokenCache = new Map<string, { uid: string; email: string; emailVerified: boolean; expiresAt: number }>();
+type SseListener = (event: string, payload: unknown) => void;
 
-function loadStore(): HubStore {
+const sseListeners = new Map<string, Set<SseListener>>();
+
+function loadLocalStore(): LocalHubStore {
   try {
     if (fs.existsSync(STORE_PATH)) {
-      const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8')) as Partial<HubStore>;
+      const parsed = JSON.parse(fs.readFileSync(STORE_PATH, 'utf8')) as Partial<LocalHubStore>;
       return {
         apiKeys: Array.isArray(parsed.apiKeys) ? parsed.apiKeys : [],
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
         settingsByOwner: parsed.settingsByOwner && typeof parsed.settingsByOwner === 'object' ? parsed.settingsByOwner : {},
         projectsByOwner: parsed.projectsByOwner && typeof parsed.projectsByOwner === 'object' ? parsed.projectsByOwner : {},
+        projectKeyById: parsed.projectKeyById && typeof parsed.projectKeyById === 'object' ? parsed.projectKeyById : {},
         snapshotsById: parsed.snapshotsById && typeof parsed.snapshotsById === 'object' ? parsed.snapshotsById : {},
         planByOwner: parsed.planByOwner && typeof parsed.planByOwner === 'object' ? parsed.planByOwner : {},
         aiUsageByOwner: parsed.aiUsageByOwner && typeof parsed.aiUsageByOwner === 'object' ? parsed.aiUsageByOwner : {},
+        identities: parsed.identities && typeof parsed.identities === 'object' ? parsed.identities : {},
+        verifiedEmailOwners:
+          parsed.verifiedEmailOwners && typeof parsed.verifiedEmailOwners === 'object' ? parsed.verifiedEmailOwners : {},
       };
     }
   } catch {
@@ -91,15 +180,18 @@ function loadStore(): HubStore {
     notifications: [],
     settingsByOwner: {},
     projectsByOwner: {},
+    projectKeyById: {},
     snapshotsById: {},
     planByOwner: {},
     aiUsageByOwner: {},
+    identities: {},
+    verifiedEmailOwners: {},
   };
 }
 
-let store: HubStore = loadStore();
+let store: LocalHubStore = loadLocalStore();
 
-function persistStore() {
+function persistLocalStore() {
   try {
     fs.mkdirSync(STORE_DIR, { recursive: true });
     fs.writeFileSync(STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
@@ -109,17 +201,13 @@ function persistStore() {
 }
 
 function hashKey(rawKey: string): string {
-  return crypto.createHash('sha256').update(rawKey).digest('hex');
-}
-
-function timingSafeHexEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'hex');
-  const bufB = Buffer.from(b, 'hex');
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  return sha256Hex(rawKey);
 }
 
 export function getFirebaseWebApiKey(): string | null {
+  if (process.env.FIREBASE_WEB_API_KEY?.trim()) {
+    return process.env.FIREBASE_WEB_API_KEY.trim();
+  }
   try {
     const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
     if (!fs.existsSync(cfgPath)) return null;
@@ -130,17 +218,162 @@ export function getFirebaseWebApiKey(): string | null {
   }
 }
 
+function useCloudStorage(): boolean {
+  return !isSelfHostMode();
+}
+
+function shouldUseNeonForTier(tier: PlanTier): boolean {
+  return useCloudStorage() && tier === 'pro' && isNeonConfigured();
+}
+
+function shouldUseUpstashForTier(tier: PlanTier): boolean {
+  return useCloudStorage() && tier === 'free' && isUpstashConfigured();
+}
+
+function resolveStorageBackendForTier(tier: PlanTier): StoredUserPlan['storageBackend'] {
+  if (shouldUseNeonForTier(tier)) return 'neon';
+  if (shouldUseUpstashForTier(tier)) return 'upstash';
+  return 'selfhost-local';
+}
+
 export interface VerifiedCaller {
   uid: string;
   email: string;
+  emailVerified?: boolean;
   authType: 'firebase' | 'apikey' | 'preview' | 'github';
 }
 
 /**
+ * Links Firebase Auth and GitHub OAuth accounts that share the same verified email
+ * into one unified user ID across NeonDB, Upstash, and local self-host mode.
+ */
+export async function resolveUnifiedUserId(input: {
+  provider: 'firebase' | 'github';
+  providerUid: string;
+  fallbackUid: string;
+  email: string;
+  emailVerified: boolean;
+  metadata?: Record<string, unknown>;
+}): Promise<string> {
+  const identKey = `${input.provider}:${input.providerUid}`;
+  const cleanEmail = input.email.trim().toLowerCase();
+
+  // 1. Check NeonDB identity map if available
+  if (useCloudStorage() && isNeonConfigured()) {
+    try {
+      const existing = await neonFindUserByIdentity(input.provider, input.providerUid);
+      if (existing) {
+        return existing;
+      }
+      if (input.emailVerified && cleanEmail) {
+        const matchedOwner = await neonFindUserByVerifiedEmail(cleanEmail);
+        const userId = matchedOwner || input.fallbackUid;
+        await neonUpsertIdentity({
+          provider: input.provider,
+          providerUid: input.providerUid,
+          userId,
+          email: cleanEmail,
+          emailVerified: true,
+          metadata: input.metadata,
+        });
+        await redisLinkIdentity({
+          provider: input.provider,
+          providerUid: input.providerUid,
+          userId,
+          email: cleanEmail,
+          emailVerified: true,
+        });
+        return userId;
+      }
+    } catch {
+      // Fall through to Upstash/local lookup on transient DB issues
+    }
+  }
+
+  // 2. Check Upstash identity map if available
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      const existing = await redisGetIdentityUser(input.provider, input.providerUid);
+      if (existing) return existing;
+      let userId = input.fallbackUid;
+      if (input.emailVerified && cleanEmail) {
+        const matched = await redisGetUserByVerifiedEmail(cleanEmail);
+        if (matched) userId = matched;
+      }
+      await redisLinkIdentity({
+        provider: input.provider,
+        providerUid: input.providerUid,
+        userId,
+        email: cleanEmail,
+        emailVerified: input.emailVerified,
+      });
+      return userId;
+    } catch {
+      // Fall through to local store
+    }
+  }
+
+  // 3. Local store fallback
+  if (store.identities[identKey]) return store.identities[identKey];
+  let userId = input.fallbackUid;
+  if (input.emailVerified && cleanEmail && store.verifiedEmailOwners[cleanEmail]) {
+    userId = store.verifiedEmailOwners[cleanEmail];
+  }
+  store.identities[identKey] = userId;
+  if (input.emailVerified && cleanEmail && !store.verifiedEmailOwners[cleanEmail]) {
+    store.verifiedEmailOwners[cleanEmail] = userId;
+  }
+  persistLocalStore();
+  return userId;
+}
+
+async function verifyFirebaseIdToken(token: string): Promise<{ uid: string; email: string; emailVerified: boolean } | null> {
+  const cacheKey = `nw:fb:${sha256Hex(token)}`;
+  const cachedRedis = await redisGetJson<{ uid: string; email: string; emailVerified: boolean }>(cacheKey);
+  if (cachedRedis?.uid) return cachedRedis;
+
+  const now = Date.now();
+  const cachedMem = fbTokenCache.get(cacheKey);
+  if (cachedMem && cachedMem.expiresAt > now) {
+    return { uid: cachedMem.uid, email: cachedMem.email, emailVerified: cachedMem.emailVerified };
+  }
+
+  const fbKey = getFirebaseWebApiKey();
+  if (!fbKey || token.length < 40) return null;
+
+  try {
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: token }),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
+    };
+    const u = data.users?.[0];
+    if (!u?.localId || !u?.email) return null;
+    const payload = { uid: u.localId, email: u.email, emailVerified: Boolean(u.emailVerified) };
+
+    const stored = await redisSetJson(cacheKey, payload, FB_TOKEN_CACHE_TTL_SECONDS);
+    if (!stored) {
+      if (fbTokenCache.size > 1000) fbTokenCache.clear();
+      fbTokenCache.set(cacheKey, { ...payload, expiresAt: now + FB_TOKEN_CACHE_TTL_SECONDS * 1000 });
+    }
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Verifies Authorization Bearer tokens strictly:
- * 1. API keys starting with "wdw_live_" checked against SHA-256 hashes with timingSafeEqual
- * 2. Firebase ID tokens verified directly with Google Identity Toolkit (no IAM required)
- * 3. Explicit X-Widway-Preview-User header allowed strictly for isolated "preview-local" workspace
+ * 1. API keys starting with "wdw_live_" checked against SHA-256 hashes (NeonDB -> Upstash -> local)
+ * 2. Firebase ID tokens verified via Google Identity Toolkit with 5-minute hash cache
+ * 3. Explicit X-Widway-Preview-User: preview-local allowed ONLY in self-host mode or ALLOW_PREVIEW_AUTH=true
  */
 export async function verifyCaller(
   authHeader: string | undefined,
@@ -150,53 +383,284 @@ export async function verifyCaller(
     const token = authHeader.slice(7).trim();
     if (token.startsWith('wdw_live_')) {
       const incomingHash = hashKey(token);
+
+      if (useCloudStorage() && isNeonConfigured()) {
+        try {
+          const neonKey = await neonFindApiKeyByHash(incomingHash);
+          if (neonKey) {
+            void neonTouchApiKey(neonKey.id).catch(() => {});
+            return { uid: neonKey.ownerId, email: neonKey.ownerEmail, authType: 'apikey', emailVerified: true };
+          }
+        } catch {
+          // Check next store
+        }
+      }
+
+      if (useCloudStorage() && isUpstashConfigured()) {
+        try {
+          const redisKey = await redisFindApiKeyByHash(incomingHash);
+          if (redisKey) {
+            void redisTouchApiKey(redisKey).catch(() => {});
+            return { uid: redisKey.ownerId, email: redisKey.ownerEmail, authType: 'apikey', emailVerified: true };
+          }
+        } catch {
+          // Check local fallback
+        }
+      }
+
       const found = store.apiKeys.find((k) => !k.revoked && timingSafeHexEqual(k.hash, incomingHash));
       if (found) {
         found.lastUsedAt = new Date().toISOString();
-        persistStore();
-        return { uid: found.ownerId, email: found.ownerEmail, authType: 'apikey' };
+        persistLocalStore();
+        return { uid: found.ownerId, email: found.ownerEmail, authType: 'apikey', emailVerified: true };
       }
       return null;
     }
 
-    const fbKey = getFirebaseWebApiKey();
-    if (fbKey && token.length > 40) {
-      try {
-        const res = await fetch(
-          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(fbKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ idToken: token }),
-          }
-        );
-        if (res.ok) {
-          const data = (await res.json()) as {
-            users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
-          };
-          const u = data.users?.[0];
-          if (u?.localId && u?.email) {
-            return { uid: u.localId, email: u.email, authType: 'firebase' };
-          }
-        }
-      } catch {
-        return null;
-      }
+    const fb = await verifyFirebaseIdToken(token);
+    if (fb) {
+      const unifiedUid = await resolveUnifiedUserId({
+        provider: 'firebase',
+        providerUid: fb.uid,
+        fallbackUid: fb.uid,
+        email: fb.email,
+        emailVerified: fb.emailVerified,
+      });
+      return { uid: unifiedUid, email: fb.email, emailVerified: fb.emailVerified, authType: 'firebase' };
     }
     return null;
   }
 
-  if (previewHeader === 'preview-local') {
-    return { uid: 'preview-local', email: 'preview@local.wid-way.dev', authType: 'preview' };
+  if (previewHeader === 'preview-local' && isPreviewAuthAllowed()) {
+    return { uid: 'preview-local', email: 'preview@local.wid-way.dev', emailVerified: true, authType: 'preview' };
   }
 
   return null;
 }
 
-export function createApiKey(ownerId: string, ownerEmail: string, label: string): {
+// =========================================================
+// Plan & Subscription Routing (Free -> Upstash, Pro -> NeonDB, Self-Host -> Local)
+// =========================================================
+function buildDefaultPlan(): StoredUserPlan {
+  const defaultTier = getDefaultPlanForDeployment();
+  const defaultMode = getDefaultReportingModeForDeployment();
+  return {
+    tier: defaultTier,
+    billingCycle: DEFAULT_BILLING_CYCLE,
+    reportingMode: defaultMode,
+    status: 'active',
+    billingProvider: 'none',
+    currentPeriodEnd: null,
+    storageBackend: resolveStorageBackendForTier(defaultTier),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function mapNeonSubToPlan(sub: NeonSubscriptionRecord): StoredUserPlan {
+  const tier = normalizePlanTier(sub.tier, getDefaultPlanForDeployment());
+  return {
+    tier,
+    billingCycle: normalizeBillingCycle(sub.billingCycle),
+    reportingMode: normalizeReportingMode(sub.reportingMode, tier),
+    status: sub.status,
+    billingProvider: sub.billingProvider,
+    currentPeriodEnd: sub.currentPeriodEnd,
+    storageBackend: resolveStorageBackendForTier(tier),
+    updatedAt: sub.updatedAt,
+  };
+}
+
+export async function getUserPlan(ownerId: string): Promise<StoredUserPlan> {
+  if (isSelfHostMode()) {
+    const existing = store.planByOwner[ownerId];
+    if (existing) return { ...existing, storageBackend: 'selfhost-local' };
+    return buildDefaultPlan();
+  }
+
+  if (isNeonConfigured()) {
+    try {
+      const sub = await neonGetSubscription(ownerId);
+      if (sub) return mapNeonSubToPlan(sub);
+    } catch {
+      // Fall through to Upstash/local
+    }
+  }
+
+  if (isUpstashConfigured()) {
+    try {
+      const cached = await redisGetPlan(ownerId);
+      if (cached) {
+        const tier = normalizePlanTier(cached.tier, 'free');
+        return {
+          tier,
+          billingCycle: normalizeBillingCycle(cached.billingCycle),
+          reportingMode: normalizeReportingMode(cached.reportingMode, tier),
+          status: cached.status || 'active',
+          billingProvider: cached.billingProvider || 'none',
+          currentPeriodEnd: null,
+          storageBackend: resolveStorageBackendForTier(tier),
+          updatedAt: cached.updatedAt || new Date().toISOString(),
+        };
+      }
+    } catch {
+      // Fall through to local
+    }
+  }
+
+  const local = store.planByOwner[ownerId];
+  if (local) {
+    const tier = normalizePlanTier(local.tier, 'free');
+    return {
+      ...local,
+      tier,
+      reportingMode: normalizeReportingMode(local.reportingMode, tier),
+      storageBackend: resolveStorageBackendForTier(tier),
+    };
+  }
+  return buildDefaultPlan();
+}
+
+export async function updateUserPlan(
+  ownerId: string,
+  patch: {
+    tier?: unknown;
+    billingCycle?: unknown;
+    status?: StoredUserPlan['status'];
+    billingProvider?: StoredUserPlan['billingProvider'];
+    providerCustomerId?: string | null;
+    providerSubscriptionId?: string | null;
+    currentPeriodEnd?: string | null;
+    email?: string;
+  }
+): Promise<StoredUserPlan> {
+  const curr = await getUserPlan(ownerId);
+  const nextTier = patch.tier !== undefined ? normalizePlanTier(patch.tier, curr.tier) : curr.tier;
+  const nextCycle = patch.billingCycle !== undefined ? normalizeBillingCycle(patch.billingCycle) : curr.billingCycle;
+  const nextMode = getPlanDefinition(nextTier).defaultReportingMode;
+  const nextStatus = patch.status || curr.status || 'active';
+  const nextProvider = patch.billingProvider || curr.billingProvider || 'none';
+  const now = new Date().toISOString();
+
+  const updated: StoredUserPlan = {
+    tier: nextTier,
+    billingCycle: nextCycle,
+    reportingMode: nextMode,
+    status: nextStatus,
+    billingProvider: nextProvider,
+    currentPeriodEnd: patch.currentPeriodEnd !== undefined ? patch.currentPeriodEnd : curr.currentPeriodEnd,
+    storageBackend: resolveStorageBackendForTier(nextTier),
+    updatedAt: now,
+  };
+
+  // Automatic data migration when upgrading from Free (Upstash) -> Pro (NeonDB)
+  if (curr.tier === 'free' && nextTier === 'pro' && useCloudStorage() && isNeonConfigured()) {
+    await migrateUserFromUpstashToNeon(ownerId, patch.email || `${ownerId}@next-watch.local`).catch((err) => {
+      console.error('Upstash -> NeonDB migration warning:', err instanceof Error ? err.message : err);
+    });
+  }
+
+  if (useCloudStorage() && isNeonConfigured()) {
+    try {
+      await neonUpsertSubscription({
+        userId: ownerId,
+        email: patch.email,
+        tier: nextTier,
+        billingCycle: nextCycle,
+        status: nextStatus,
+        reportingMode: nextMode,
+        billingProvider: nextProvider,
+        providerCustomerId: patch.providerCustomerId,
+        providerSubscriptionId: patch.providerSubscriptionId,
+        currentPeriodEnd: updated.currentPeriodEnd,
+      });
+    } catch (err) {
+      console.error('Failed to persist subscription to NeonDB:', err instanceof Error ? err.message : err);
+    }
+  }
+
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      await redisSetPlan(ownerId, {
+        tier: nextTier,
+        billingCycle: nextCycle,
+        reportingMode: nextMode,
+        status: nextStatus,
+        billingProvider: nextProvider,
+        updatedAt: now,
+      });
+    } catch {
+      // Non-fatal cache update
+    }
+  }
+
+  store.planByOwner[ownerId] = updated;
+  persistLocalStore();
+  return updated;
+}
+
+/**
+ * Copies a Free user's Upstash Redis workspace (keys, settings, projects, snapshots, alerts)
+ * into NeonDB Postgres when upgrading to Pro so zero data is lost.
+ */
+export async function migrateUserFromUpstashToNeon(ownerId: string, ownerEmail: string): Promise<{
+  projectsMigrated: number;
+  snapshotsMigrated: number;
+  keysMigrated: number;
+  notificationsMigrated: number;
+}> {
+  if (!isUpstashConfigured() || !isNeonConfigured()) {
+    return { projectsMigrated: 0, snapshotsMigrated: 0, keysMigrated: 0, notificationsMigrated: 0 };
+  }
+  await neonEnsureUser({ userId: ownerId, email: ownerEmail });
+
+  const [keys, settings, projects, snapshots, notifications] = await Promise.all([
+    redisListRawApiKeys(ownerId),
+    redisGetAlertSettings(ownerId, ownerEmail),
+    redisListProjects(ownerId),
+    redisListSnapshots(ownerId, 15),
+    redisListNotifications(ownerId),
+  ]);
+
+  for (const k of keys) {
+    await neonInsertApiKey(k);
+  }
+  await neonSaveAlertSettings(ownerId, settings, ownerEmail);
+
+  const snapMap = new Map(snapshots.map((s) => [s.id, s]));
+  let snapshotsMigrated = 0;
+  for (const p of projects) {
+    const snap = snapMap.get(p.snapshotId);
+    if (!snap) continue;
+    await neonUpsertProjectAndSnapshot({
+      ownerId,
+      ownerEmail,
+      projectKey: deriveProjectKey({ projectName: p.projectName }),
+      project: p,
+      snapshot: snap,
+      retentionDays: 90,
+    });
+    snapshotsMigrated++;
+  }
+
+  for (const n of notifications) {
+    await neonInsertNotification(n);
+  }
+
+  return {
+    projectsMigrated: projects.length,
+    snapshotsMigrated,
+    keysMigrated: keys.length,
+    notificationsMigrated: notifications.length,
+  };
+}
+
+// =========================================================
+// API Keys (Per-owner, SHA-256 hashed, NO global eviction)
+// =========================================================
+export async function createApiKey(ownerId: string, ownerEmail: string, label: string): Promise<{
   rawKey: string;
   publicRecord: HubApiKeyPublic;
-} {
+}> {
   const random = crypto.randomBytes(24).toString('base64url');
   const rawKey = `wdw_live_${random}`;
   const prefix = `${rawKey.slice(0, 14)}…${rawKey.slice(-4)}`;
@@ -213,9 +677,23 @@ export function createApiKey(ownerId: string, ownerEmail: string, label: string)
     lastUsedAt: null,
     revoked: false,
   };
-  store.apiKeys.unshift(record);
-  if (store.apiKeys.length > 200) store.apiKeys = store.apiKeys.slice(0, 200);
-  persistStore();
+
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) {
+    await neonInsertApiKey(record);
+  } else if (shouldUseUpstashForTier(plan.tier)) {
+    await redisSaveApiKey(record);
+  } else {
+    store.apiKeys.unshift(record);
+    // Prune strictly per owner instead of globally across all users
+    const ownerKeys = store.apiKeys.filter((k) => k.ownerId === ownerId);
+    if (ownerKeys.length > MAX_LOCAL_KEYS_PER_OWNER) {
+      const keepIds = new Set(ownerKeys.slice(0, MAX_LOCAL_KEYS_PER_OWNER).map((k) => k.id));
+      store.apiKeys = store.apiKeys.filter((k) => k.ownerId !== ownerId || keepIds.has(k.id));
+    }
+    persistLocalStore();
+  }
+
   return {
     rawKey,
     publicRecord: {
@@ -229,7 +707,10 @@ export function createApiKey(ownerId: string, ownerEmail: string, label: string)
   };
 }
 
-export function listApiKeys(ownerId: string): HubApiKeyPublic[] {
+export async function listApiKeys(ownerId: string): Promise<HubApiKeyPublic[]> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonListApiKeys(ownerId);
+  if (shouldUseUpstashForTier(plan.tier)) return redisListApiKeys(ownerId);
   return store.apiKeys
     .filter((k) => k.ownerId === ownerId)
     .map((k) => ({
@@ -242,15 +723,31 @@ export function listApiKeys(ownerId: string): HubApiKeyPublic[] {
     }));
 }
 
-export function revokeApiKey(ownerId: string, keyId: string): boolean {
+export async function revokeApiKey(ownerId: string, keyId: string): Promise<boolean> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonRevokeApiKey(ownerId, keyId);
+  if (shouldUseUpstashForTier(plan.tier)) return redisRevokeApiKey(ownerId, keyId);
   const found = store.apiKeys.find((k) => k.id === keyId && k.ownerId === ownerId);
   if (!found) return false;
   found.revoked = true;
-  persistStore();
+  persistLocalStore();
   return true;
 }
 
-export function startDeviceLogin() {
+// =========================================================
+// CLI Device Login Flow (Upstash Redis TTL + Memory Fallback)
+// =========================================================
+function pruneExpiredDeviceSessions() {
+  const now = Date.now();
+  for (const [code, session] of deviceSessions.entries()) {
+    if (now > session.expiresAt) {
+      deviceSessions.delete(code);
+      deviceUserCodes.delete(session.userCode);
+    }
+  }
+}
+
+export async function startDeviceLogin() {
   const deviceCode = crypto.randomBytes(18).toString('hex');
   const userCode = `WDW-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
   const now = Date.now();
@@ -261,71 +758,149 @@ export function startDeviceLogin() {
     ownerEmail: null,
     status: 'pending',
     createdAt: now,
-    expiresAt: now + DEVICE_TTL_MS,
+    expiresAt: now + DEVICE_TTL_SECONDS * 1000,
     issuedKeyOnce: null,
     issuedKeyPrefix: null,
   };
-  deviceSessions.set(deviceCode, session);
+
+  const saved =
+    (await redisSetJson(`nw:dev:${deviceCode}`, session, DEVICE_TTL_SECONDS)) &&
+    (await redisSetJson(`nw:devcode:${userCode}`, { deviceCode }, DEVICE_TTL_SECONDS));
+
+  if (!saved) {
+    pruneExpiredDeviceSessions();
+    deviceSessions.set(deviceCode, session);
+    deviceUserCodes.set(userCode, deviceCode);
+  }
+
   return {
     deviceCode,
     userCode,
-    expiresInSeconds: Math.floor(DEVICE_TTL_MS / 1000),
+    expiresInSeconds: DEVICE_TTL_SECONDS,
     intervalSeconds: 3,
   };
 }
 
-export function approveDeviceLogin(userCode: string, ownerId: string, ownerEmail: string): { ok: boolean; prefix?: string; error?: string } {
+export async function approveDeviceLogin(
+  userCode: string,
+  ownerId: string,
+  ownerEmail: string
+): Promise<{ ok: boolean; prefix?: string; error?: string }> {
   const normalized = userCode.trim().toUpperCase();
   const now = Date.now();
-  for (const s of deviceSessions.values()) {
-    if (s.userCode === normalized) {
-      if (now > s.expiresAt) {
-        s.status = 'expired';
-        return { ok: false, error: 'This CLI device code has expired. Re-run `widway login`.' };
-      }
-      if (s.status !== 'pending') {
-        return { ok: false, error: 'This device code has already been authorized.' };
-      }
-      const { rawKey, publicRecord } = createApiKey(ownerId, ownerEmail, `CLI Login (${normalized})`);
-      s.ownerId = ownerId;
-      s.ownerEmail = ownerEmail;
-      s.status = 'approved';
-      s.issuedKeyOnce = rawKey;
-      s.issuedKeyPrefix = publicRecord.prefix;
-      return { ok: true, prefix: publicRecord.prefix };
-    }
+
+  let session: StoredDeviceSession | null = null;
+  let fromRedis = false;
+
+  const codeRef = await redisGetJson<{ deviceCode: string }>(`nw:devcode:${normalized}`);
+  if (codeRef?.deviceCode) {
+    session = await redisGetJson<StoredDeviceSession>(`nw:dev:${codeRef.deviceCode}`);
+    fromRedis = Boolean(session);
   }
-  return { ok: false, error: 'Device code not found. Double-check the code printed by `widway login`.' };
+
+  if (!session) {
+    pruneExpiredDeviceSessions();
+    const mappedCode = deviceUserCodes.get(normalized);
+    if (mappedCode) session = deviceSessions.get(mappedCode) || null;
+  }
+
+  if (!session) {
+    return { ok: false, error: 'Device code not found. Double-check the code printed by `next-watch login`.' };
+  }
+  if (now > session.expiresAt) {
+    return { ok: false, error: 'This CLI device code has expired. Re-run `next-watch login`.' };
+  }
+  if (session.status !== 'pending') {
+    return { ok: false, error: 'This device code has already been authorized.' };
+  }
+
+  const { rawKey, publicRecord } = await createApiKey(ownerId, ownerEmail, `CLI Login (${normalized})`);
+  session.ownerId = ownerId;
+  session.ownerEmail = ownerEmail;
+  session.status = 'approved';
+  session.issuedKeyOnce = rawKey;
+  session.issuedKeyPrefix = publicRecord.prefix;
+
+  if (fromRedis) {
+    const remainingSec = Math.max(30, Math.ceil((session.expiresAt - now) / 1000));
+    await redisSetJson(`nw:dev:${session.deviceCode}`, session, remainingSec);
+    await redisDel(`nw:devcode:${normalized}`);
+  }
+
+  return { ok: true, prefix: publicRecord.prefix };
 }
 
-export function pollDeviceLogin(deviceCode: string): {
+export async function pollDeviceLogin(deviceCode: string): Promise<{
   status: 'pending' | 'approved' | 'expired' | 'not_found';
   apiKey?: string;
   email?: string;
   prefix?: string;
-} {
-  const s = deviceSessions.get(deviceCode);
+}> {
+  let s = await redisGetJson<StoredDeviceSession>(`nw:dev:${deviceCode}`);
+  const fromRedis = Boolean(s);
+  if (!s) {
+    pruneExpiredDeviceSessions();
+    s = deviceSessions.get(deviceCode) || null;
+  }
   if (!s) return { status: 'not_found' };
   if (Date.now() > s.expiresAt) {
-    s.status = 'expired';
-    s.issuedKeyOnce = null;
+    if (fromRedis) await redisDel(`nw:dev:${deviceCode}`);
+    deviceSessions.delete(deviceCode);
+    deviceUserCodes.delete(s.userCode);
     return { status: 'expired' };
   }
   if (s.status === 'approved' && s.issuedKeyOnce) {
     const apiKey = s.issuedKeyOnce;
-    s.issuedKeyOnce = null;
-    s.status = 'consumed';
-    return {
-      status: 'approved',
-      apiKey,
-      email: s.ownerEmail || undefined,
-      prefix: s.issuedKeyPrefix || undefined,
-    };
+    const email = s.ownerEmail || undefined;
+    const prefix = s.issuedKeyPrefix || undefined;
+    if (fromRedis) {
+      await redisDel(`nw:dev:${deviceCode}`);
+    } else {
+      deviceSessions.delete(deviceCode);
+      deviceUserCodes.delete(s.userCode);
+    }
+    return { status: 'approved', apiKey, email, prefix };
   }
   return { status: s.status === 'consumed' ? 'expired' : 'pending' };
 }
 
-export function getAlertSettings(ownerId: string, fallbackEmail: string): HubAlertSettings {
+// =========================================================
+// Short-lived Single-Use SSE Tickets (No ID Tokens in Query Strings)
+// =========================================================
+export async function issueSseTicket(caller: VerifiedCaller): Promise<string> {
+  const ticket = crypto.randomBytes(24).toString('base64url');
+  const payload = { uid: caller.uid, email: caller.email, authType: caller.authType };
+  const saved = await redisSetJson(`nw:sse:${ticket}`, payload, SSE_TICKET_TTL_SECONDS);
+  if (!saved) {
+    const now = Date.now();
+    for (const [k, v] of sseTickets.entries()) {
+      if (v.expiresAt <= now) sseTickets.delete(k);
+    }
+    sseTickets.set(ticket, { ...payload, expiresAt: now + SSE_TICKET_TTL_SECONDS * 1000 });
+  }
+  return ticket;
+}
+
+export async function consumeSseTicket(ticket: string | undefined): Promise<VerifiedCaller | null> {
+  if (!ticket || ticket.length < 16) return null;
+  const fromRedis = await redisGetDelJson<{ uid: string; email: string; authType: VerifiedCaller['authType'] }>(`nw:sse:${ticket}`);
+  if (fromRedis?.uid) {
+    return { uid: fromRedis.uid, email: fromRedis.email, authType: fromRedis.authType, emailVerified: true };
+  }
+  const entry = sseTickets.get(ticket);
+  if (!entry) return null;
+  sseTickets.delete(ticket);
+  if (Date.now() > entry.expiresAt) return null;
+  return { uid: entry.uid, email: entry.email, authType: entry.authType, emailVerified: true };
+}
+
+// =========================================================
+// Alert Settings, SSE Broadcast & Email Dispatch
+// =========================================================
+export async function getAlertSettings(ownerId: string, fallbackEmail: string): Promise<HubAlertSettings> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonGetAlertSettings(ownerId, fallbackEmail);
+  if (shouldUseUpstashForTier(plan.tier)) return redisGetAlertSettings(ownerId, fallbackEmail);
   return (
     store.settingsByOwner[ownerId] || {
       alertEmail: fallbackEmail,
@@ -336,8 +911,12 @@ export function getAlertSettings(ownerId: string, fallbackEmail: string): HubAle
   );
 }
 
-export function updateAlertSettings(ownerId: string, patch: Partial<HubAlertSettings>, fallbackEmail: string): HubAlertSettings {
-  const curr = getAlertSettings(ownerId, fallbackEmail);
+export async function updateAlertSettings(
+  ownerId: string,
+  patch: Partial<HubAlertSettings>,
+  fallbackEmail: string
+): Promise<HubAlertSettings> {
+  const curr = await getAlertSettings(ownerId, fallbackEmail);
   const next: HubAlertSettings = {
     alertEmail: typeof patch.alertEmail === 'string' ? patch.alertEmail.trim().slice(0, 254) : curr.alertEmail,
     emailAlertsEnabled: typeof patch.emailAlertsEnabled === 'boolean' ? patch.emailAlertsEnabled : curr.emailAlertsEnabled,
@@ -350,30 +929,37 @@ export function updateAlertSettings(ownerId: string, patch: Partial<HubAlertSett
         ? patch.minAlertSeverity
         : curr.minAlertSeverity,
   };
-  store.settingsByOwner[ownerId] = next;
-  persistStore();
+
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) {
+    await neonSaveAlertSettings(ownerId, next, fallbackEmail);
+  } else if (shouldUseUpstashForTier(plan.tier)) {
+    await redisSaveAlertSettings(ownerId, next);
+  } else {
+    store.settingsByOwner[ownerId] = next;
+    persistLocalStore();
+  }
   return next;
 }
 
-export function registerSseClient(ownerId: string, res: Response) {
-  const set = sseClients.get(ownerId) || new Set<Response>();
-  set.add(res);
-  sseClients.set(ownerId, set);
-  res.on('close', () => {
-    set.delete(res);
-    if (set.size === 0) sseClients.delete(ownerId);
-  });
+export function registerSseListener(ownerId: string, listener: SseListener): () => void {
+  const set = sseListeners.get(ownerId) || new Set<SseListener>();
+  set.add(listener);
+  sseListeners.set(ownerId, set);
+  return () => {
+    set.delete(listener);
+    if (set.size === 0) sseListeners.delete(ownerId);
+  };
 }
 
 export function broadcastEvent(ownerId: string, event: string, payload: unknown) {
-  const set = sseClients.get(ownerId);
+  const set = sseListeners.get(ownerId);
   if (!set) return;
-  const msg = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
-  for (const res of set) {
+  for (const listener of set) {
     try {
-      res.write(msg);
+      listener(event, payload);
     } catch {
-      set.delete(res);
+      set.delete(listener);
     }
   }
 }
@@ -416,14 +1002,22 @@ function severityRank(s: string): number {
   return 0;
 }
 
-export async function recordIngestedSnapshot(ownerId: string, ownerEmail: string, snapshot: ScanSnapshot): Promise<{
+// =========================================================
+// Projects, Snapshots & Notifications
+// =========================================================
+export async function recordIngestedSnapshot(
+  ownerId: string,
+  ownerEmail: string,
+  snapshot: ScanSnapshot,
+  options?: { repoFullName?: string | null }
+): Promise<{
   project: HubConnectedProject;
   notification: HubNotification;
 }> {
   const now = new Date().toISOString();
   const hiddenCount = snapshot.hiddenDependencies?.length ?? 0;
-  const projectKey = snapshot.projectName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 60) || 'project';
-  const projectId = `proj_${projectKey}`;
+  const projectKey = deriveProjectKey({ repoFullName: options?.repoFullName, projectName: snapshot.projectName });
+  const projectId = deriveProjectId({ repoFullName: options?.repoFullName, projectName: snapshot.projectName });
 
   const project: HubConnectedProject = {
     id: projectId,
@@ -439,17 +1033,42 @@ export async function recordIngestedSnapshot(ownerId: string, ownerEmail: string
     snapshotId: snapshot.id,
   };
 
-  const existingList = store.projectsByOwner[ownerId] || [];
-  store.projectsByOwner[ownerId] = [project, ...existingList.filter((p) => p.id !== projectId)].slice(0, 40);
-  store.snapshotsById[snapshot.id] = { ownerId, snapshot };
+  const plan = await getUserPlan(ownerId);
+  const planDef = getPlanDefinition(plan.tier);
 
-  // Keep snapshot cache bounded
-  const snapKeys = Object.keys(store.snapshotsById);
-  if (snapKeys.length > 60) {
-    delete store.snapshotsById[snapKeys[0]];
+  if (shouldUseNeonForTier(plan.tier)) {
+    await neonUpsertProjectAndSnapshot({
+      ownerId,
+      ownerEmail,
+      projectKey,
+      repoFullName: options?.repoFullName,
+      project,
+      snapshot,
+      retentionDays: planDef.limits.retentionDays,
+    });
+  } else if (shouldUseUpstashForTier(plan.tier)) {
+    await redisUpsertProjectAndSnapshot({ ownerId, projectKey, project, snapshot });
+  } else {
+    const existingList = store.projectsByOwner[ownerId] || [];
+    store.projectsByOwner[ownerId] = [project, ...existingList.filter((p) => p.id !== projectId)].slice(0, 100);
+    store.projectKeyById[projectId] = projectKey;
+    store.snapshotsById[snapshot.id] = { ownerId, projectId, scannedAt: snapshot.scannedAt || now, snapshot };
+
+    // Per-owner retention & snapshot cap (never evict another user's snapshots!)
+    const cutoffMs = Date.now() - planDef.limits.retentionDays * 86400 * 1000;
+    const ownerEntries = Object.entries(store.snapshotsById)
+      .filter(([, entry]) => entry.ownerId === ownerId)
+      .sort((a, b) => b[1].scannedAt.localeCompare(a[1].scannedAt));
+
+    for (let i = 0; i < ownerEntries.length; i++) {
+      const [sid, entry] = ownerEntries[i];
+      const ts = Date.parse(entry.scannedAt) || 0;
+      if (i >= MAX_LOCAL_SNAPSHOTS_PER_OWNER || (ts > 0 && ts < cutoffMs)) {
+        delete store.snapshotsById[sid];
+      }
+    }
   }
 
-  // Build notification alert
   const highest: HubNotification['severity'] =
     snapshot.summary.bySeverity.CRITICAL > 0
       ? 'CRITICAL'
@@ -472,7 +1091,7 @@ export async function recordIngestedSnapshot(ownerId: string, ownerEmail: string
     `Source: ${snapshot.sourceType} · ${snapshot.summary.totalDependencies} deps · Risk ${snapshot.summary.projectRiskScore}/100` +
     (hiddenCount > 0 ? ` · ${hiddenCount} hidden/phantom or script findings detected.` : '.');
 
-  const settings = getAlertSettings(ownerId, ownerEmail);
+  const settings = await getAlertSettings(ownerId, ownerEmail);
   const thresholdRank =
     settings.minAlertSeverity === 'CRITICAL'
       ? 4
@@ -513,17 +1132,31 @@ export async function recordIngestedSnapshot(ownerId: string, ownerEmail: string
     createdAt: now,
   };
 
-  store.notifications.unshift(notification);
-  if (store.notifications.length > 250) store.notifications = store.notifications.slice(0, 250);
-  persistStore();
+  if (shouldUseNeonForTier(plan.tier)) {
+    await neonInsertNotification(notification);
+  } else if (shouldUseUpstashForTier(plan.tier)) {
+    await redisInsertNotification(notification);
+  } else {
+    store.notifications.unshift(notification);
+    const ownerNotifs = store.notifications.filter((n) => n.ownerId === ownerId);
+    if (ownerNotifs.length > MAX_LOCAL_NOTIFS_PER_OWNER) {
+      const keepIds = new Set(ownerNotifs.slice(0, MAX_LOCAL_NOTIFS_PER_OWNER).map((n) => n.id));
+      store.notifications = store.notifications.filter((n) => n.ownerId !== ownerId || keepIds.has(n.id));
+    }
+    persistLocalStore();
+  }
 
-  // Push real-time SSE alert to open dashboard sessions
   broadcastEvent(ownerId, 'scan_ingested', { project, notification, snapshot });
-
   return { project, notification };
 }
 
-export async function sendManualAlertEmail(ownerId: string, ownerEmail: string, toEmail: string, subject: string, body: string) {
+export async function sendManualAlertEmail(
+  ownerId: string,
+  _ownerEmail: string,
+  toEmail: string,
+  subject: string,
+  body: string
+) {
   const status = await dispatchAlertEmail(toEmail, subject, body);
   const notification: HubNotification = {
     id: `ntf_${crypto.randomBytes(8).toString('hex')}`,
@@ -543,126 +1176,173 @@ export async function sendManualAlertEmail(ownerId: string, ownerEmail: string, 
     read: false,
     createdAt: new Date().toISOString(),
   };
-  store.notifications.unshift(notification);
-  persistStore();
+
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) {
+    await neonInsertNotification(notification);
+  } else if (shouldUseUpstashForTier(plan.tier)) {
+    await redisInsertNotification(notification);
+  } else {
+    store.notifications.unshift(notification);
+    persistLocalStore();
+  }
+
   broadcastEvent(ownerId, 'notification', { notification });
   return notification;
 }
 
-function todayUtcKey(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-export function getDailyAiCount(ownerId: string): number {
+// =========================================================
+// Daily AI Usage Counters (Upstash / NeonDB / Local)
+// =========================================================
+export async function getDailyAiCount(ownerId: string): Promise<number> {
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      const val = await redisGetDailyUsage(ownerId, 'ai_calls');
+      if (val !== null) return val;
+    } catch {
+      // fall through
+    }
+  }
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) {
+    try {
+      return await neonGetDailyUsage(ownerId, 'ai_calls');
+    } catch {
+      // fall through
+    }
+  }
   const rec = store.aiUsageByOwner[ownerId];
   if (!rec || rec.date !== todayUtcKey()) return 0;
   return rec.count;
 }
 
-export function incrementDailyAiCount(ownerId: string): number {
+export async function incrementDailyAiCount(ownerId: string): Promise<number> {
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      const val = await redisIncrementDailyUsage(ownerId, 'ai_calls');
+      if (val !== null) return val;
+    } catch {
+      // fall through
+    }
+  }
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) {
+    try {
+      return await neonIncrementDailyUsage(ownerId, 'ai_calls');
+    } catch {
+      // fall through
+    }
+  }
   const date = todayUtcKey();
   const prev = store.aiUsageByOwner[ownerId];
   const nextCount = prev && prev.date === date ? prev.count + 1 : 1;
   store.aiUsageByOwner[ownerId] = { date, count: nextCount };
-  persistStore();
+  persistLocalStore();
   return nextCount;
 }
 
-export function getOwnerProjects(ownerId: string): HubConnectedProject[] {
-  return store.projectsByOwner[ownerId] || [];
+// =========================================================
+// Read / Delete Queries (Always Newest-First)
+// =========================================================
+export async function getOwnerProjects(ownerId: string): Promise<HubConnectedProject[]> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonListProjects(ownerId);
+  if (shouldUseUpstashForTier(plan.tier)) return redisListProjects(ownerId);
+  return [...(store.projectsByOwner[ownerId] || [])].sort((a, b) => b.lastSyncedAt.localeCompare(a.lastSyncedAt));
 }
 
-export function getOwnerSnapshots(ownerId: string): ScanSnapshot[] {
+export async function deleteOwnerProject(ownerId: string, projectId: string): Promise<boolean> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonDeleteProject(ownerId, projectId);
+  if (shouldUseUpstashForTier(plan.tier)) return redisDeleteProject(ownerId, projectId);
+
+  const list = store.projectsByOwner[ownerId] || [];
+  const next = list.filter((p) => p.id !== projectId);
+  if (next.length === list.length) return false;
+  store.projectsByOwner[ownerId] = next;
+  delete store.projectKeyById[projectId];
+  for (const [sid, entry] of Object.entries(store.snapshotsById)) {
+    if (entry.ownerId === ownerId && entry.projectId === projectId) {
+      delete store.snapshotsById[sid];
+    }
+  }
+  persistLocalStore();
+  return true;
+}
+
+export async function getOwnerSnapshots(ownerId: string, limit = 40): Promise<ScanSnapshot[]> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonListSnapshots(ownerId, limit);
+  if (shouldUseUpstashForTier(plan.tier)) return redisListSnapshots(ownerId, limit);
   return Object.values(store.snapshotsById)
     .filter((entry) => entry.ownerId === ownerId)
-    .map((entry) => entry.snapshot)
-    .slice(0, 40);
+    .sort((a, b) => (b.scannedAt || b.snapshot.scannedAt).localeCompare(a.scannedAt || a.snapshot.scannedAt))
+    .slice(0, limit)
+    .map((entry) => entry.snapshot);
 }
 
-export function getOwnerSnapshotById(ownerId: string, snapshotId: string): ScanSnapshot | null {
+export async function getOwnerSnapshotById(ownerId: string, snapshotId: string): Promise<ScanSnapshot | null> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonGetSnapshotById(ownerId, snapshotId);
+  if (shouldUseUpstashForTier(plan.tier)) return redisGetSnapshotById(ownerId, snapshotId);
   const entry = store.snapshotsById[snapshotId];
   if (!entry || entry.ownerId !== ownerId) return null;
   return entry.snapshot;
 }
 
-export function getOwnerNotifications(ownerId: string): HubNotification[] {
+export async function getOwnerNotifications(ownerId: string): Promise<HubNotification[]> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonListNotifications(ownerId, 50);
+  if (shouldUseUpstashForTier(plan.tier)) return redisListNotifications(ownerId);
   return store.notifications.filter((n) => n.ownerId === ownerId).slice(0, 50);
 }
 
-export function hasOwnerProject(ownerId: string, projectName: string): boolean {
-  const projectKey = projectName.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').slice(0, 60) || 'project';
-  const projectId = `proj_${projectKey}`;
+export async function hasOwnerProject(
+  ownerId: string,
+  projectNameOrRepo: string,
+  repoFullName?: string | null
+): Promise<boolean> {
+  const projectKey = deriveProjectKey({ repoFullName, projectName: projectNameOrRepo });
+  const projectId = deriveProjectId({ repoFullName, projectName: projectNameOrRepo });
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonHasProject(ownerId, projectKey);
+  if (shouldUseUpstashForTier(plan.tier)) return redisHasProject(ownerId, projectKey);
   return (store.projectsByOwner[ownerId] || []).some((p) => p.id === projectId);
 }
 
-export function getUserPlan(ownerId: string): StoredUserPlan {
-  const existing = store.planByOwner[ownerId];
-  if (existing) {
-    const tier = normalizePlanTier(existing.tier);
-    return {
-      tier,
-      billingCycle: normalizeBillingCycle(existing.billingCycle),
-      reportingMode: normalizeReportingMode(existing.reportingMode, tier),
-      updatedAt: existing.updatedAt || new Date().toISOString(),
-    };
-  }
-  return {
-    tier: DEFAULT_PLAN_TIER,
-    billingCycle: DEFAULT_BILLING_CYCLE,
-    reportingMode: DEFAULT_REPORTING_MODE,
-    updatedAt: new Date().toISOString(),
-  };
-}
-
-export function updateUserPlan(
-  ownerId: string,
-  patch: { tier?: unknown; billingCycle?: unknown; reportingMode?: unknown }
-): StoredUserPlan {
-  const curr = getUserPlan(ownerId);
-  const nextTier = patch.tier !== undefined ? normalizePlanTier(patch.tier) : curr.tier;
-  const nextCycle = patch.billingCycle !== undefined ? normalizeBillingCycle(patch.billingCycle) : curr.billingCycle;
-  const nextMode =
-    patch.reportingMode !== undefined
-      ? normalizeReportingMode(patch.reportingMode, nextTier)
-      : patch.tier !== undefined
-        ? normalizeReportingMode(undefined, nextTier)
-        : curr.reportingMode;
-  const updated: StoredUserPlan = {
-    tier: nextTier,
-    billingCycle: nextCycle,
-    reportingMode: nextMode,
-    updatedAt: new Date().toISOString(),
-  };
-  store.planByOwner[ownerId] = updated;
-  persistStore();
-  return updated;
-}
-
-export function getHubState(ownerId: string, ownerEmail: string) {
-  const notifications = store.notifications.filter((n) => n.ownerId === ownerId).slice(0, 50);
-  const projects = store.projectsByOwner[ownerId] || [];
-  const snapshots = Object.values(store.snapshotsById)
-    .filter((entry) => entry.ownerId === ownerId)
-    .map((entry) => entry.snapshot)
-    .slice(0, 12);
+export async function getHubState(ownerId: string, ownerEmail: string) {
+  const [projects, snapshots, notifications, apiKeys, settings, plan] = await Promise.all([
+    getOwnerProjects(ownerId),
+    getOwnerSnapshots(ownerId, 12),
+    getOwnerNotifications(ownerId),
+    listApiKeys(ownerId),
+    getAlertSettings(ownerId, ownerEmail),
+    getUserPlan(ownerId),
+  ]);
 
   return {
     projects,
     snapshots,
     notifications,
-    apiKeys: listApiKeys(ownerId),
-    settings: getAlertSettings(ownerId, ownerEmail),
-    plan: getUserPlan(ownerId),
+    apiKeys,
+    settings,
+    plan,
     emailProviderConfigured: isEmailProviderConfigured(),
   };
 }
 
-export function markNotificationRead(ownerId: string, notificationId: string | 'all'): void {
+export async function markNotificationRead(ownerId: string, notificationId: string | 'all'): Promise<number> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) return neonMarkNotificationsRead(ownerId, notificationId);
+  if (shouldUseUpstashForTier(plan.tier)) return redisMarkNotificationsRead(ownerId, notificationId);
+  let changed = 0;
   for (const n of store.notifications) {
     if (n.ownerId !== ownerId) continue;
-    if (notificationId === 'all' || n.id === notificationId) {
+    if ((notificationId === 'all' || n.id === notificationId) && !n.read) {
       n.read = true;
+      changed++;
     }
   }
-  persistStore();
+  if (changed > 0) persistLocalStore();
+  return changed;
 }

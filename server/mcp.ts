@@ -256,12 +256,12 @@ export interface McpExecutionContext {
   ownerEmail: string;
   tier: PlanTier;
   billingCycle: BillingCycle;
-  getProjects: () => HubConnectedProject[];
-  getSnapshots: () => ScanSnapshot[];
-  getNotifications: () => HubNotification[];
-  markAlertRead: (notificationId: string | 'all') => void;
-  getDailyAiCount: () => number;
-  incrementDailyAiCount: () => number;
+  getProjects: () => HubConnectedProject[] | Promise<HubConnectedProject[]>;
+  getSnapshots: () => ScanSnapshot[] | Promise<ScanSnapshot[]>;
+  getNotifications: () => HubNotification[] | Promise<HubNotification[]>;
+  markAlertRead: (notificationId: string | 'all') => void | number | Promise<void | number>;
+  getDailyAiCount: () => number | Promise<number>;
+  incrementDailyAiCount: () => number | Promise<number>;
   explainPackage: (node: DependencyNode) => Promise<AIExplanationResult>;
   askAdvisor: (question: string, snapshots: ScanSnapshot[]) => Promise<AIAskResult>;
   buildBatchPlan: (snapshot: ScanSnapshot) => Promise<AIBatchUpgradePlan>;
@@ -322,11 +322,11 @@ function computeDeterministicFixCommand(node: DependencyNode): string {
   return `# Add to package.json "overrides":\n"${node.name}": "${node.suggestedFixVersion}"\n# Then run: npm install`;
 }
 
-function checkAiQuotaOrError(ctx: McpExecutionContext) {
+async function checkAiQuotaOrError(ctx: McpExecutionContext) {
   const quota = checkQuota({
     tier: ctx.tier,
     resource: 'dailyAiCalls',
-    currentCount: ctx.getDailyAiCount(),
+    currentCount: await ctx.getDailyAiCount(),
   });
   if (!quota.allowed) {
     return {
@@ -417,7 +417,7 @@ export async function handleMcpRpcRequest(
           {
             uri,
             mimeType: 'application/json',
-            text: JSON.stringify({ projects: ctx.getProjects() }, null, 2),
+            text: JSON.stringify({ projects: await ctx.getProjects() }, null, 2),
           },
         ],
       });
@@ -428,7 +428,7 @@ export async function handleMcpRpcRequest(
           {
             uri,
             mimeType: 'application/json',
-            text: JSON.stringify({ alerts: ctx.getNotifications() }, null, 2),
+            text: JSON.stringify({ alerts: await ctx.getNotifications() }, null, 2),
           },
         ],
       });
@@ -447,8 +447,8 @@ export async function handleMcpRpcRequest(
                 name: plan.name,
                 pricing,
                 limits: plan.limits,
-                dailyAiUsed: ctx.getDailyAiCount(),
-                connectedProjects: ctx.getProjects().length,
+                dailyAiUsed: await ctx.getDailyAiCount(),
+                connectedProjects: (await ctx.getProjects()).length,
               },
               null,
               2
@@ -544,7 +544,7 @@ export async function handleMcpRpcRequest(
     }
 
     if (toolName === 'widway_list_projects') {
-      const projects = ctx.getProjects();
+      const projects = await ctx.getProjects();
       const repoQuota = checkQuota({
         tier: ctx.tier,
         resource: 'projects',
@@ -563,7 +563,7 @@ export async function handleMcpRpcRequest(
 
     if (toolName === 'widway_list_alerts') {
       const unreadOnly = args.unreadOnly === true;
-      const all = ctx.getNotifications();
+      const all = await ctx.getNotifications();
       const filtered = unreadOnly ? all.filter((n) => !n.read) : all;
       return okResult(id, toolText({ count: filtered.length, alerts: filtered.slice(0, 25) }));
     }
@@ -573,7 +573,7 @@ export async function handleMcpRpcRequest(
       if (!notificationId) {
         return errResult(id, -32602, 'Parameter "notificationId" is required.');
       }
-      ctx.markAlertRead(notificationId === 'all' ? 'all' : notificationId);
+      await ctx.markAlertRead(notificationId === 'all' ? 'all' : notificationId);
       return okResult(id, toolText({ ok: true, marked: notificationId }));
     }
 
@@ -581,7 +581,7 @@ export async function handleMcpRpcRequest(
       const projectQuery = typeof args.project === 'string' ? args.project : '';
       const minSev = typeof args.minSeverity === 'string' ? args.minSeverity.toUpperCase() : 'ALL';
       const minRank = SEVERITY_ORDER[minSev] ?? 0;
-      const snap = findSnapshot(ctx.getSnapshots(), projectQuery);
+      const snap = findSnapshot(await ctx.getSnapshots(), projectQuery);
       if (!snap) {
         return okResult(id, toolText({ error: `No connected snapshot found matching "${projectQuery}". Call widway_list_projects first.` }, true));
       }
@@ -630,7 +630,7 @@ export async function handleMcpRpcRequest(
       if (!packageName) {
         return errResult(id, -32602, 'Parameter "packageName" is required.');
       }
-      const snap = findSnapshot(ctx.getSnapshots(), projectQuery);
+      const snap = findSnapshot(await ctx.getSnapshots(), projectQuery);
       if (!snap) {
         return okResult(id, toolText({ error: `Project "${projectQuery}" not found.` }, true));
       }
@@ -657,17 +657,17 @@ export async function handleMcpRpcRequest(
     if (toolName === 'widway_explain_vulnerability') {
       const projectQuery = typeof args.project === 'string' ? args.project : '';
       const packageName = typeof args.packageName === 'string' ? args.packageName.trim() : '';
-      const snap = findSnapshot(ctx.getSnapshots(), projectQuery);
+      const snap = findSnapshot(await ctx.getSnapshots(), projectQuery);
       if (!snap) return okResult(id, toolText({ error: `Project "${projectQuery}" not found.` }, true));
       const node = snap.nodes.find((n) => n.name.toLowerCase() === packageName.toLowerCase());
       if (!node) return okResult(id, toolText({ error: `Package "${packageName}" not found in "${snap.projectName}".` }, true));
 
-      const aiCheck = checkAiQuotaOrError(ctx);
+      const aiCheck = await checkAiQuotaOrError(ctx);
       if (!aiCheck.allowed) return okResult(id, aiCheck.response);
 
       try {
         const advice = await ctx.explainPackage(node);
-        ctx.incrementDailyAiCount();
+        await ctx.incrementDailyAiCount();
         return okResult(id, toolText(advice));
       } catch (err) {
         return okResult(
@@ -685,15 +685,15 @@ export async function handleMcpRpcRequest(
 
     if (toolName === 'widway_generate_batch_upgrade_plan') {
       const projectQuery = typeof args.project === 'string' ? args.project : '';
-      const snap = findSnapshot(ctx.getSnapshots(), projectQuery);
+      const snap = findSnapshot(await ctx.getSnapshots(), projectQuery);
       if (!snap) return okResult(id, toolText({ error: `Project "${projectQuery}" not found.` }, true));
 
-      const aiCheck = checkAiQuotaOrError(ctx);
+      const aiCheck = await checkAiQuotaOrError(ctx);
       if (!aiCheck.allowed) return okResult(id, aiCheck.response);
 
       try {
         const plan = await ctx.buildBatchPlan(snap);
-        ctx.incrementDailyAiCount();
+        await ctx.incrementDailyAiCount();
         return okResult(id, toolText(plan));
       } catch (err) {
         return okResult(
@@ -708,16 +708,16 @@ export async function handleMcpRpcRequest(
       if (!question) {
         return errResult(id, -32602, 'Parameter "question" is required.');
       }
-      const snaps = ctx.getSnapshots();
+      const snaps = await ctx.getSnapshots();
       if (snaps.length === 0) {
         return okResult(id, toolText({ error: 'No connected repository snapshots found yet. Run `npx widway scan` or sync from GitHub first.' }, true));
       }
-      const aiCheck = checkAiQuotaOrError(ctx);
+      const aiCheck = await checkAiQuotaOrError(ctx);
       if (!aiCheck.allowed) return okResult(id, aiCheck.response);
 
       try {
         const answer = await ctx.askAdvisor(question, snaps);
-        ctx.incrementDailyAiCount();
+        await ctx.incrementDailyAiCount();
         return okResult(id, toolText(answer));
       } catch (err) {
         return okResult(

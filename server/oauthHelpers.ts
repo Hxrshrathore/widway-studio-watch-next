@@ -1,8 +1,15 @@
 import crypto from 'node:crypto';
+import {
+  getAppUrl,
+  isAllowedRequestOrigin as configIsAllowedOrigin,
+  sha256Hex,
+  timingSafeStringEqual,
+} from './config.ts';
+import { redisDel, redisGetDelJson, redisGetJson, redisSetJson } from './storage/upstash.ts';
 
-const STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const STATE_TTL_SECONDS = 10 * 60; // 10 minutes
 const MAX_PENDING_STATES = 1000;
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 const MAX_SESSIONS = 5000;
 
 export interface GitHubSessionUser {
@@ -10,6 +17,7 @@ export interface GitHubSessionUser {
   login: string;
   name: string;
   email: string | null;
+  emailVerified?: boolean;
   avatarUrl: string;
 }
 
@@ -35,95 +43,103 @@ const sessions = (globalStore.__widwayOauthSessions ??= new Map());
 export const STATE_COOKIE_NAME = 'oauth_state_nonce';
 export const SESSION_COOKIE_NAME = 'oauth_session';
 
-export function getAppUrl(): string {
-  const raw = process.env['APP_URL'] || 'http://localhost:3000';
-  return raw.replace(/\/+$/, '');
+export { getAppUrl };
+
+export function isAllowedRequestOrigin(originHeader: string | null | undefined, req?: Request): boolean {
+  return configIsAllowedOrigin(originHeader, req);
 }
 
-export function getExpectedOrigin(): string {
-  return new URL(getAppUrl()).origin;
+export function getRedirectUri(callbackPath = '/auth/callback', req?: Request): string {
+  return `${getAppUrl(req)}${callbackPath}`;
 }
 
-export function isAllowedRequestOrigin(originHeader: string | undefined): boolean {
-  if (!originHeader) return false;
-  return originHeader === getExpectedOrigin();
-}
-
-export function getRedirectUri(callbackPath = '/auth/callback'): string {
-  return `${getAppUrl()}${callbackPath}`;
-}
-
-function sha256Hex(value: string): string {
-  return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
-}
-
-export function createOAuthState(): { state: string; nonce: string } {
+export async function createOAuthState(): Promise<{ state: string; nonce: string }> {
   const now = Date.now();
-  for (const [key, entry] of pendingStates.entries()) {
-    if (entry.expiresAt <= now) pendingStates.delete(key);
-  }
-  while (pendingStates.size >= MAX_PENDING_STATES) {
-    const oldestKey = pendingStates.keys().next().value;
-    if (!oldestKey) break;
-    pendingStates.delete(oldestKey);
-  }
   const state = crypto.randomBytes(32).toString('hex');
   const nonce = crypto.randomBytes(32).toString('hex');
-  pendingStates.set(state, {
+  const entry: PendingStateEntry = {
     nonceHash: sha256Hex(nonce),
-    expiresAt: now + STATE_TTL_MS,
-  });
+    expiresAt: now + STATE_TTL_SECONDS * 1000,
+  };
+
+  const storedInRedis = await redisSetJson(`nw:oauth:state:${state}`, entry, STATE_TTL_SECONDS);
+  if (!storedInRedis) {
+    for (const [key, e] of pendingStates.entries()) {
+      if (e.expiresAt <= now) pendingStates.delete(key);
+    }
+    while (pendingStates.size >= MAX_PENDING_STATES) {
+      const oldestKey = pendingStates.keys().next().value;
+      if (!oldestKey) break;
+      pendingStates.delete(oldestKey);
+    }
+    pendingStates.set(state, entry);
+  }
   return { state, nonce };
 }
 
-export function consumeOAuthState(
+export async function consumeOAuthState(
   incomingState: string | undefined,
   cookieNonce: string | undefined
-): boolean {
+): Promise<boolean> {
   if (!incomingState || !cookieNonce) return false;
-  const entry = pendingStates.get(incomingState);
+
+  let entry = await redisGetDelJson<PendingStateEntry>(`nw:oauth:state:${incomingState}`);
+  if (!entry) {
+    entry = pendingStates.get(incomingState) || null;
+    if (entry) pendingStates.delete(incomingState);
+  }
   if (!entry) return false;
-  pendingStates.delete(incomingState); // Single-use
   if (entry.expiresAt <= Date.now()) return false;
 
-  const expectedBuf = Buffer.from(entry.nonceHash, 'utf8');
-  const actualBuf = Buffer.from(sha256Hex(cookieNonce), 'utf8');
-  return (
-    expectedBuf.length === actualBuf.length &&
-    crypto.timingSafeEqual(expectedBuf, actualBuf)
-  );
+  return timingSafeStringEqual(entry.nonceHash, sha256Hex(cookieNonce));
 }
 
-export function saveSession(
+export async function saveSession(
   sessionId: string,
   accessToken: string,
   user: GitHubSessionUser
-): void {
+): Promise<void> {
   const now = Date.now();
-  for (const [key, entry] of sessions.entries()) {
-    if (entry.expiresAt <= now) sessions.delete(key);
+  const entry: SessionEntry = {
+    accessToken,
+    user,
+    expiresAt: now + SESSION_TTL_SECONDS * 1000,
+  };
+  const storedInRedis = await redisSetJson(`nw:oauth:sess:${sessionId}`, entry, SESSION_TTL_SECONDS);
+  if (!storedInRedis) {
+    for (const [key, e] of sessions.entries()) {
+      if (e.expiresAt <= now) sessions.delete(key);
+    }
+    while (sessions.size >= MAX_SESSIONS) {
+      const oldestKey = sessions.keys().next().value;
+      if (!oldestKey) break;
+      sessions.delete(oldestKey);
+    }
+    sessions.set(sessionId, entry);
   }
-  while (sessions.size >= MAX_SESSIONS) {
-    const oldestKey = sessions.keys().next().value;
-    if (!oldestKey) break;
-    sessions.delete(oldestKey);
-  }
-  sessions.set(sessionId, { accessToken, user, expiresAt: now + SESSION_TTL_MS });
 }
 
-export function getSession(sessionId: string | undefined): { accessToken: string; user: GitHubSessionUser } | null {
+export async function getSession(
+  sessionId: string | undefined
+): Promise<{ accessToken: string; user: GitHubSessionUser } | null> {
   if (!sessionId) return null;
-  const entry = sessions.get(sessionId);
+
+  let entry = await redisGetJson<SessionEntry>(`nw:oauth:sess:${sessionId}`);
+  if (!entry) {
+    entry = sessions.get(sessionId) || null;
+  }
   if (!entry) return null;
   if (entry.expiresAt <= Date.now()) {
-    sessions.delete(sessionId);
+    await deleteSession(sessionId);
     return null;
   }
   return { accessToken: entry.accessToken, user: entry.user };
 }
 
-export function deleteSession(sessionId: string | undefined): void {
-  if (sessionId) sessions.delete(sessionId);
+export async function deleteSession(sessionId: string | undefined): Promise<void> {
+  if (!sessionId) return;
+  await redisDel(`nw:oauth:sess:${sessionId}`);
+  sessions.delete(sessionId);
 }
 
 export function renderOAuthCallbackHtml(

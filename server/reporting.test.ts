@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ingestDummyReport, validateReportPayload } from './reporting.ts';
+import { ingestReport, validateReportPayload } from './reporting.ts';
 
 test('validateReportPayload strips invalid inputs and clamps numeric ranges', () => {
   const bad = validateReportPayload({});
@@ -24,29 +24,29 @@ test('validateReportPayload strips invalid inputs and clamps numeric ranges', ()
   }
 });
 
-test('ingestDummyReport tags adapters accurately and returns dummy: true', () => {
-  const neon = ingestDummyReport({
+test('ingestReport derives storage mode strictly from tier and enforces Free daily quota of 25', async () => {
+  const neon = await ingestReport({
     ownerId: 'test-owner-neon',
     tier: 'pro',
-    reportingMode: 'dummy-neon',
     rawPayload: { projectName: 'pro-app', totalDeps: 120, vulnCount: 2, hiddenDepCount: 1, riskScore: 34 },
   });
   assert.equal(neon.ok, true);
   if (neon.ok) {
-    assert.equal(neon.response.dummy, true);
-    assert.equal(neon.response.report.adapter, 'neondb-postgres-dummy');
+    assert.equal(neon.response.report.reportingMode, 'neon');
+    assert.match(neon.response.report.adapter, /^neondb-postgres/);
     assert.deepEqual(neon.response.requiredEnvVars, ['NEON_DATABASE_URL']);
   }
 
-  const upstash = ingestDummyReport({
+  const upstash = await ingestReport({
     ownerId: 'test-owner-upstash',
     tier: 'free',
-    reportingMode: 'dummy-upstash',
-    rawPayload: { projectName: 'free-app', totalDeps: 35, vulnCount: 0, hiddenDepCount: 0, riskScore: 10 },
+    // Even if a client attempts to inject reportingMode: 'neon', tier overrides it
+    rawPayload: { projectName: 'free-app', reportingMode: 'neon', totalDeps: 35, vulnCount: 0, hiddenDepCount: 0, riskScore: 10 },
   });
   assert.equal(upstash.ok, true);
   if (upstash.ok) {
-    assert.equal(upstash.response.report.adapter, 'upstash-redis-dummy');
-    assert.equal(upstash.response.quota.limit, 100);
+    assert.equal(upstash.response.report.reportingMode, 'upstash');
+    assert.match(upstash.response.report.adapter, /^upstash-redis/);
+    assert.equal(upstash.response.quota.limit, 25);
   }
 });

@@ -1,7 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import type { AIExplanationResult, DependencyNode } from '../src/shared/types.ts';
-
-const MODEL_NAME = 'gemini-helium';
+import { getGeminiModelName } from './config.ts';
 
 function sanitizeUntrusted(text: string, maxLen = 800): string {
   // Remove control characters and escape closing delimiter tags to prevent prompt injection breakout
@@ -87,8 +86,9 @@ export async function generateFixAdvice(node: DependencyNode): Promise<AIExplana
     '5. mitigationIfUnpatched: optional workaround if no fix exists or upgrade is blocked.',
   ].join('\n');
 
+  const modelName = getGeminiModelName();
   const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
+    model: modelName,
     input: prompt,
     system_instruction: systemInstruction,
     store: false,
@@ -146,7 +146,7 @@ export async function generateFixAdvice(node: DependencyNode): Promise<AIExplana
     cliCommand: factualCommand,
     mitigationIfUnpatched: parsed.mitigationIfUnpatched ? String(parsed.mitigationIfUnpatched) : null,
     factsVerified: true,
-    modelUsed: MODEL_NAME,
+    modelUsed: getGeminiModelName(),
   };
 }
 
@@ -265,8 +265,9 @@ export async function askWidwayAi(
     '- followUps: 2 concise follow-up questions.',
   ].join('\n');
 
+  const modelName = getGeminiModelName();
   const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
+    model: modelName,
     input: prompt,
     system_instruction: systemInstruction,
     store: false,
@@ -339,7 +340,7 @@ export async function askWidwayAi(
     suggestedView: parsed.suggestedView || null,
     followUps: Array.isArray(parsed.followUps) ? parsed.followUps.map(String).slice(0, 2) : [],
     factsVerified: true,
-    modelUsed: MODEL_NAME,
+    modelUsed: getGeminiModelName(),
   };
 }
 
@@ -447,8 +448,9 @@ export async function generateBatchUpgradePlan(
     '- verificationSteps: 3 concrete test/check steps to run before merging.',
   ].join('\n');
 
+  const modelName = getGeminiModelName();
   const interaction = await ai.interactions.create({
-    model: MODEL_NAME,
+    model: modelName,
     input: prompt,
     system_instruction: systemInstruction,
     store: false,
@@ -496,7 +498,7 @@ export async function generateBatchUpgradePlan(
     batchRationale: String(parsed.batchRationale || ''),
     prTitle: String(parsed.prTitle || `chore(deps): apply ${safeBatch.length} safe security upgrades`),
     factsVerified: true,
-    modelUsed: MODEL_NAME,
+    modelUsed: getGeminiModelName(),
   };
 }
 

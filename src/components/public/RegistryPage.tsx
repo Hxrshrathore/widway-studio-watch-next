@@ -142,7 +142,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
   };
 
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+    typeof window !== 'undefined' ? window.location.origin : 'https://widway-studio-watch-next.vercel.app';
   const registryUrl = info?.registryUrl || `${origin}/registry/`;
   const serverOrigin = registryUrl.replace(/\/registry\/?$/, '');
   const installSnippet = `@wideway-studio:registry=${registryUrl}`;

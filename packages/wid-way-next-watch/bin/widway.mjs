@@ -72,7 +72,7 @@ function findNextConfig(rootDir) {
 }
 
 async function cmdLogin(args) {
-  const serverUrl = (getFlag(args, '--server') || process.env.WIDWAY_SERVER_URL || readConfig().serverUrl || 'http://localhost:3000').replace(/\/$/, '');
+  const serverUrl = (getFlag(args, '--server') || process.env.WIDWAY_SERVER_URL || readConfig().serverUrl || 'https://widway-studio-watch-next.vercel.app').replace(/\/$/, '');
   const startRes = await fetch(`${serverUrl}/api/cli/device/start`, { method: 'POST' });
   if (!startRes.ok) throw new Error(`Could not start CLI login (${startRes.status})`);
   const { deviceCode, userCode, intervalSeconds } = await startRes.json();
@@ -101,7 +101,7 @@ async function cmdLogin(args) {
 async function cmdScan(args) {
   const cfg = readConfig();
   const quiet = args.includes('--quiet');
-  const serverUrl = (getFlag(args, '--server') || process.env.WIDWAY_SERVER_URL || cfg.serverUrl || 'http://localhost:3000').replace(/\/$/, '');
+  const serverUrl = (getFlag(args, '--server') || process.env.WIDWAY_SERVER_URL || cfg.serverUrl || 'https://widway-studio-watch-next.vercel.app').replace(/\/$/, '');
   const apiKey = getFlag(args, '--key') || process.env.WIDWAY_API_KEY || cfg.apiKey;
   const label = getFlag(args, '--label') || undefined;
 
