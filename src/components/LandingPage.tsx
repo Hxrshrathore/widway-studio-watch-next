@@ -17,6 +17,7 @@ import {
 import { LandingHero3D } from './LandingHero3D';
 import { ScrollSection } from './ScrollSection';
 import { Counter } from './Counter';
+import { McpCardBackdrop } from './McpClientLogos';
 import Topography from './Topography';
 import { useTheme } from '../lib/theme';
 import {
@@ -444,52 +445,55 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         sectionKey="mcp-server"
         className="mx-auto max-w-[1120px] px-6 py-10"
       >
-        <div className="apple-card space-y-6 rounded-[28px] p-8 sm:p-10">
-          <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <div className="max-w-xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
-                <PlugZap className="h-3.5 w-3.5" />
-                Model Context Protocol · Pro Plan Exclusive
-              </p>
-              <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white sm:text-3xl">
-                Let Claude Code, Cursor &amp; VS Code fix bugs for you.
-              </h2>
-              <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-                Connect your AI coding agent directly to next-watch&apos;s{' '}
-                <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
-                inspect advisories, trace phantom imports, and apply exact package fixes. Available
-                on Pro ($14.97/mo · 20% off annual) and Self-Host.
-              </p>
+        <div className="apple-card group relative overflow-hidden rounded-[28px] p-8 sm:p-10">
+          <McpCardBackdrop />
+          <div className="relative z-10 space-y-6">
+            <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+              <div className="max-w-xl">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
+                  <PlugZap className="h-3.5 w-3.5" />
+                  Model Context Protocol · Pro Plan Exclusive
+                </p>
+                <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white sm:text-3xl">
+                  Let Claude Code, Cursor &amp; VS Code fix bugs for you.
+                </h2>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                  Connect your AI coding agent directly to next-watch&apos;s{' '}
+                  <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
+                  inspect advisories, trace phantom imports, and apply exact package fixes. Available
+                  on Pro ($14.97/mo · 20% off annual) and Self-Host.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('mcp')}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-6 py-3 text-[13px] font-medium text-white transition-colors hover:bg-[#0077ED]"
+                >
+                  Explore MCP Page
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onGetStarted}
+                  className="rounded-full border border-black/[0.12] bg-white px-5 py-3 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
+                >
+                  Unlock on Pro
+                </button>
+              </div>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate?.('mcp')}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-6 py-3 text-[13px] font-medium text-white transition-colors hover:bg-[#0077ED]"
-              >
-                Explore MCP Page
-                <ArrowRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onGetStarted}
-                className="rounded-full border border-black/[0.12] bg-white px-5 py-3 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
-              >
-                Unlock on Pro
-              </button>
-            </div>
-          </div>
 
-          <div className="flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#16181D] px-4 py-3 font-mono text-[11.5px] text-slate-100 dark:border-white/[0.1]">
-            <span className="truncate">{mcpCmd}</span>
-            <button
-              type="button"
-              onClick={copyMcp}
-              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-sans font-medium text-[#7AA2FF] hover:text-white"
-            >
-              {mcpCopied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              {mcpCopied ? 'Copied' : 'Copy'}
-            </button>
+            <div className="flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#16181D] px-4 py-3 font-mono text-[11.5px] text-slate-100 dark:border-white/[0.1]">
+              <span className="truncate">{mcpCmd}</span>
+              <button
+                type="button"
+                onClick={copyMcp}
+                className="inline-flex shrink-0 items-center gap-1.5 text-xs font-sans font-medium text-[#7AA2FF] hover:text-white"
+              >
+                {mcpCopied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {mcpCopied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
           </div>
         </div>
       </ScrollSection>

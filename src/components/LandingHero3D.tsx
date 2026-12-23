@@ -169,8 +169,37 @@ function makeOrbGradientTexture(): THREE.CanvasTexture {
   return t;
 }
 
-function makeCenterSparkleTexture(): THREE.CanvasTexture {
-  const s = 256;
+const CENTER_BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 1400 1400">
+  <g fill="none" stroke="#111827">
+    <circle cx="800" cy="800" r="671" stroke-width="53"/>
+    <g stroke-width="24">
+      <path d="M409 349 A597 597 0 0 1 1191 349 M1251 409 A597 597 0 0 1 1251 1191 M1191 1251 A597 597 0 0 1 409 1251 M349 1191 A597 597 0 0 1 349 409"/>
+      <path d="M429 488 A485 485 0 0 1 1171 488 M1266 665 A485 485 0 1 1 334 665"/>
+    </g>
+  </g>
+  <g fill="#111827">
+    <path d="M468 668 A357 357 0 0 1 1132 668 L1118 703 A333 333 0 0 0 482 703 Z"/>
+    <path d="M948 1125 A357 357 0 0 1 652 1125 L662 1103 A333 333 0 0 0 938 1103 Z"/>
+    <path d="M619 923 A219 219 0 1 1 981 923 L965 904 A195 195 0 1 0 635 904 Z"/>
+    <path d="M897 996 A219 219 0 0 1 703 996 L720 978 A195 195 0 0 0 880 978 Z"/>
+  </g>
+  <g fill="#111827">
+    <path d="M788 202 H812 V697 H788 Z M788 903 H812 V1398 H788 Z"/>
+    <path d="M202 788 H397 L405 812 H202 Z M514 788 H697 V812 H523 Z M903 788 H1086 L1077 812 H903 Z M1203 788 H1398 V812 H1195 Z"/>
+    <path d="M327 344 L344 327 L394 377 L377 394 Z M1273 344 L1256 327 L1206 377 L1223 394 Z M327 1256 L344 1273 L394 1223 L377 1206 Z M1273 1256 L1256 1273 L1206 1223 L1223 1206 Z"/>
+  </g>
+  <g fill="#111827">
+    <path d="M373 571 L566 1069 L800 800 L1034 1069 L1227 571" fill="none" stroke="#111827" stroke-width="49" stroke-linejoin="round"/>
+    <circle cx="373" cy="571" r="72"/>
+    <circle cx="566" cy="1069" r="72"/>
+    <circle cx="800" cy="800" r="72"/>
+    <circle cx="1034" cy="1069" r="72"/>
+    <circle cx="1227" cy="571" r="72"/>
+  </g>
+</svg>`;
+
+function makeCenterLogoTexture(): THREE.CanvasTexture {
+  const s = 512;
   const c = document.createElement('canvas');
   c.width = s;
   c.height = s;
@@ -178,36 +207,34 @@ function makeCenterSparkleTexture(): THREE.CanvasTexture {
   const cx = s / 2;
   const cy = s / 2;
 
-  // Soft white-blue halo
-  const glow = ctx.createRadialGradient(cx, cy, 8, cx, cy, 108);
-  glow.addColorStop(0, 'rgba(255,255,255,0.92)');
-  glow.addColorStop(0.5, 'rgba(255,255,255,0.3)');
-  glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, s, s);
-
-  // Crisp 4-point AI star
-  const drawStar = (ox: number, oy: number, r: number, inner: number) => {
-    ctx.beginPath();
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4 - Math.PI / 2;
-      const rad = i % 2 === 0 ? r : inner;
-      const x = ox + Math.cos(a) * rad;
-      const y = oy + Math.sin(a) * rad;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fill();
+  const drawBackdrop = () => {
+    ctx.clearRect(0, 0, s, s);
+    // Soft luminous porcelain halo behind the circular W emblem
+    const glow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 232);
+    glow.addColorStop(0, 'rgba(255,255,255,0.96)');
+    glow.addColorStop(0.58, 'rgba(255,255,255,0.82)');
+    glow.addColorStop(0.8, 'rgba(220,236,255,0.28)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, s, s);
   };
 
-  ctx.fillStyle = '#0056b3';
-  drawStar(cx - 6, cy + 4, 52, 16);
-  ctx.fillStyle = '#0ea5e9';
-  drawStar(cx + 46, cy - 42, 20, 6);
+  drawBackdrop();
 
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+
+  // Rasterize the exact circular W SVG logo cleanly onto the canvas texture
+  const img = new Image();
+  img.onload = () => {
+    drawBackdrop();
+    const logoSize = 316;
+    ctx.drawImage(img, (s - logoSize) / 2, (s - logoSize) / 2, logoSize, logoSize);
+    t.needsUpdate = true;
+  };
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(CENTER_BRAND_LOGO_SVG)}`;
+
   return t;
 }
 
@@ -487,7 +514,7 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
 
     const shadowTex = trackTex(makeSoftShadow());
     const orbTex = trackTex(makeOrbGradientTexture());
-    const centerSparkleTex = trackTex(makeCenterSparkleTexture());
+    const centerLogoTex = trackTex(makeCenterLogoTexture());
 
     // Soft floating ground shadow
     const shadowPlane = new THREE.Mesh(
@@ -526,18 +553,18 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     );
     sculpture.add(innerCore);
 
-    // 2. Central glowing AI Sparkle emblem inside the optical glass shell
+    // 2. Central circular W next-watch logo inside the optical glass shell
     const centerIcon = new THREE.Sprite(
       trackMat(
         new THREE.SpriteMaterial({
-          map: centerSparkleTex,
+          map: centerLogoTex,
           transparent: true,
           depthTest: false,
           depthWrite: false,
         })
       )
     );
-    centerIcon.scale.set(0.92, 0.92, 1);
+    centerIcon.scale.set(1.22, 1.22, 1);
     centerIcon.renderOrder = 3;
     sculpture.add(centerIcon);
 

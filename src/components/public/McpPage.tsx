@@ -12,6 +12,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { Counter } from '../Counter';
+import { McpClientLogos } from '../McpClientLogos';
 import { ANNUAL_DISCOUNT_PERCENT, computePlanPrice } from '../../shared/plans';
 import {
   EASE_APPLE,
@@ -237,7 +238,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
           Connect your AI coding agent to every connected repo.
         </h1>
         <p className="mx-auto max-w-2xl text-[15px] leading-relaxed text-[#6E6E73] sm:text-[16px]">
-          next-watch (by Wideway Studio, Ranchi) exposes a Streamable HTTP MCP server so Claude Code, Cursor, VS Code, and Windsurf
+          next-watch (by Wideway Studio, Ranchi) exposes a Streamable HTTP MCP server so Claude Code, Google Antigravity, Codex, Cursor, VS Code, Windsurf, Ollama, Cline, and Zed
           can inspect vulnerabilities, trace phantom imports, and apply exact package fixes straight
           from your workspace. Available exclusively on{' '}
           <strong className="font-semibold text-[#1D1D1F]">
@@ -275,6 +276,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
           <span aria-hidden="true">·</span>
           <span>Not included on Free plan</span>
         </div>
+        <McpClientLogos variant="centered" className="mx-auto max-w-3xl pt-4" />
       </header>
 
       {/* Setup Workbench */}
