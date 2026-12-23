@@ -169,7 +169,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
           </div>
           <div className="flex shrink-0 flex-wrap gap-2.5">
             <a
-              href="/registry/@wideway-studio/next-watch/-/next-watch-1.0.0.tgz"
+              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
               className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ED]"
             >
               <Download className="h-3.5 w-3.5" />

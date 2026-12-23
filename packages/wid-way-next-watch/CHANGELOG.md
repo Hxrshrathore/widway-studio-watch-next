@@ -4,7 +4,30 @@ All notable changes to `@wideway-studio/next-watch` are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — Next Release (`1.1.0` candidate)
+## [Unreleased]
+
+_Changes added after v1.1.0 will appear here automatically on the next release._
+
+---
+
+## [1.1.0] — 2026-12-23
+
+### Added
+- migrate to Next.js 16, wire Upstash/NeonDB/Polar backend, fix scroll jitter, update package docs (`c5d5793`)
+- **auth:** replace Google Auth with email/password authentication (`c81f275`)
+- **mcp:** add MCP client logos and brand visual updates (`e1fb58c`)
+- **cli:** add next-watch binary alias and update branding assets (`2b89af3`)
+- **app:** add public pages, theme toggler, and MCP support (`01ce08c`)
+
+### Refactored & Styling
+- **branding:** rebrand application from Wid-way to next-watch (`4d4ec9b`)
+
+### Maintenance & Tooling
+- clean up and reorder environment variables in .env.example (`aa54ff0`)
+
+### Other Changes
+- Optimize all pages, Studio views, and modals for mobile devices (`7ab6d91`)
+- first commit (`7262a95`)
 
 ### Changed
 - Default CLI server URL updated from `http://localhost:3000` to `https://widway-studio-watch-next.vercel.app` for `login`, `scan`, and `watch` (still overridable via `--server` or `WIDWAY_SERVER_URL`).

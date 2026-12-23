@@ -10,6 +10,7 @@ import type {
 } from '../src/shared/types.ts';
 
 import { getGeminiModelName } from './config.ts';
+import { getPackageMeta } from './tarball.ts';
 
 const GITHUB_API = 'https://api.github.com';
 const ALLOWED_INSTALL_FILES = new Set([
@@ -268,7 +269,8 @@ function ensurePackageJsonHasWatcher(existing: string | null, repoName: string):
     obj['devDependencies'] && typeof obj['devDependencies'] === 'object' && !Array.isArray(obj['devDependencies'])
       ? { ...(obj['devDependencies'] as Record<string, string>) }
       : {};
-  devDeps['@wideway-studio/next-watch'] = '^1.0.0';
+  const pkgVersion = getPackageMeta().version;
+  devDeps['@wideway-studio/next-watch'] = `^${pkgVersion}`;
   obj['devDependencies'] = devDeps;
   return `${JSON.stringify(obj, null, 2)}\n`;
 }
@@ -404,7 +406,7 @@ export async function generateAiInstallPlan(
       path: 'package.json',
       action: pkgFile ? 'update' : 'create',
       content: guaranteedPkgJson,
-      summary: 'Adds @wideway-studio/next-watch (^1.0.0) to devDependencies without modifying other packages.',
+      summary: `Adds @wideway-studio/next-watch (^${getPackageMeta().version}) to devDependencies without modifying other packages.`,
       existingSha: pkgFile?.sha || null,
     },
   ];

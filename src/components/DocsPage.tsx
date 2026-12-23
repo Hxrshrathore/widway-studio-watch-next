@@ -178,7 +178,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
 
           <div className="hidden px-3 pt-5 lg:block">
             <a
-              href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
+              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
               className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-3.5 py-2 text-xs font-medium text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#FBFBFD]"
             >
               <Download className="h-3.5 w-3.5 text-[#0071E3]" />
@@ -364,7 +364,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
               </h2>
             </div>
             <a
-              href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
+              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
               className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#0077ED]"
             >
               <Download className="h-3.5 w-3.5" />

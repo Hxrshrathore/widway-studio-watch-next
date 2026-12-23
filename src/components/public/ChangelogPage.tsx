@@ -112,7 +112,7 @@ export const ChangelogPage: React.FC<ChangelogPageProps> = ({ onNavigate }) => {
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <a
-                href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
+                href="/registry/@wideway-studio/next-watch/-/latest.tgz"
                 className="font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
               >
                 Download v{rel.version} tarball

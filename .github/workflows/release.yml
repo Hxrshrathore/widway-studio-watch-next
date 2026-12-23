@@ -1,0 +1,130 @@
+name: Automated Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'SemVer bump type (auto detects from Conventional Commits)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - patch
+          - minor
+          - major
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version Sync, Changelog & GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!startsWith(github.event.head_commit.message, 'chore(release):') &&
+       !contains(github.event.head_commit.message, '[skip release]'))
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify package syntax, types, and tests
+        run: |
+          node --check packages/wid-way-next-watch/index.mjs
+          node --check packages/wid-way-next-watch/bin/widway.mjs
+          npm run lint
+          npm test
+
+      - name: Bump versions & generate changelogs
+        id: rel
+        env:
+          APP_URL: 'https://widway-studio-watch-next.vercel.app'
+        run: |
+          node scripts/release.mjs \
+            --ci \
+            --bump "${{ github.event.inputs.bump || 'auto' }}" \
+            --github-output "$GITHUB_OUTPUT"
+
+      - name: Pack npm package tarball & refresh release notes with checksums
+        if: steps.rel.outputs.should_release == 'true'
+        id: pack
+        env:
+          APP_URL: 'https://widway-studio-watch-next.vercel.app'
+        run: |
+          mkdir -p release-assets
+          npm pack ./packages/wid-way-next-watch --pack-destination release-assets
+          TARBALL="$(ls release-assets/*.tgz | head -n 1)"
+          sha256sum "$TARBALL" > "${TARBALL}.sha256"
+          node scripts/release.mjs \
+            --notes-only \
+            --version "${{ steps.rel.outputs.version }}" \
+            --tarball "$TARBALL"
+          echo "tarball=${TARBALL}" >> "$GITHUB_OUTPUT"
+          echo "sha256file=${TARBALL}.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Commit synchronized versions, changelogs & push tag
+        if: steps.rel.outputs.should_release == 'true'
+        run: |
+          TAG="${{ steps.rel.outputs.tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json packages/wid-way-next-watch/package.json CHANGELOG.md packages/wid-way-next-watch/CHANGELOG.md RELEASE_NOTES.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): ${TAG} [skip ci]"
+            git push origin HEAD:main
+          fi
+          if ! git rev-parse "${TAG}" >/dev/null 2>&1; then
+            git tag -a "${TAG}" -m "Release ${TAG}"
+            git push origin "${TAG}"
+          fi
+
+      - name: Create or update GitHub Release with .tgz asset
+        if: steps.rel.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.rel.outputs.tag }}"
+          TARBALL="${{ steps.pack.outputs.tarball }}"
+          SHA_FILE="${{ steps.pack.outputs.sha256file }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${TARBALL}" "${SHA_FILE}" --clobber
+            gh release edit "${TAG}" --title "next-watch ${TAG}" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "${TAG}" "${TARBALL}" "${SHA_FILE}" \
+              --title "next-watch ${TAG}" \
+              --notes-file RELEASE_NOTES.md \
+              --latest
+          fi
+
+      - name: Publish @wideway-studio/next-watch to npmjs.com (if NPM_TOKEN is set)
+        if: steps.rel.outputs.should_release == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "${NODE_AUTH_TOKEN}" ]; then
+            echo "NPM_TOKEN secret not configured; skipping npmjs.com publish."
+            exit 0
+          fi
+          npm publish ./packages/wid-way-next-watch --access public --provenance

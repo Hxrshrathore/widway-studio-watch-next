@@ -271,11 +271,11 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                 , a digital &amp; AI agency based in Ranchi, Jharkhand.
               </p>
               <a
-                href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
+                href="/registry/@wideway-studio/next-watch/-/latest.tgz"
                 className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#FBFBFD] px-3.5 py-1.5 text-[11px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.12] dark:bg-[#1C1F26] dark:text-[#F2F3F5] dark:hover:bg-[#252932]"
               >
                 <Download className="h-3 w-3 text-[#0071E3] dark:text-[#7AA2FF]" />
-                Download v1.0.0 (.tgz)
+                Download latest (.tgz)
               </a>
             </div>
 
@@ -443,7 +443,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               </a>{' '}
               · Ranchi, Jharkhand &amp; Worldwide · Think Wider. Go Further.
             </span>
-            <span className="font-mono">@wideway-studio/next-watch@1.0.0 · MIT</span>
+            <span className="font-mono">@wideway-studio/next-watch · MIT</span>
           </div>
         </div>
       </footer>

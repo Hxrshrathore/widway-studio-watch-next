@@ -398,7 +398,7 @@ export const HubView: React.FC<HubViewProps> = ({
                 </p>
               </div>
               <a
-                href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
+                href="/registry/@wideway-studio/next-watch/-/latest.tgz"
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-1.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.08]"
               >
                 <Download className="h-3.5 w-3.5" />

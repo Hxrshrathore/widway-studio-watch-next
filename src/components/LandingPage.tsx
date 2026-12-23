@@ -766,7 +766,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Start Free Now
             </button>
             <a
-              href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
+              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
               className="rounded-full border border-black/[0.12] bg-white px-5 py-3 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
             >
               Download .tgz

@@ -32,12 +32,13 @@ test('isValidRegistryTarballPath strictly confines hashed tarball files', () => 
 test('searchRegistryPackages and packument builder return npm-compatible metadata', () => {
   const builtin = getBuiltinPackageRecord();
   const packument = buildRegistryPackument(builtin, 'https://example.test');
+  const latestVer = builtin.distTags.latest;
   assert.equal(packument.name, '@wideway-studio/next-watch');
-  assert.equal(packument['dist-tags'].latest, '1.0.0');
-  const v = (packument.versions as Record<string, { dist: { integrity: string; tarball: string } }>)['1.0.0'];
+  assert.equal(packument['dist-tags'].latest, latestVer);
+  const v = (packument.versions as Record<string, { dist: { integrity: string; tarball: string } }>)[latestVer];
   assert.ok(v.dist.integrity.startsWith('sha512-'));
   assert.ok(v.dist.tarball.includes('/registry/@wideway-studio/next-watch/-/'));
-  assert.equal(sanitizeTarballFilename('@wideway-studio/next-watch', '1.0.0'), 'next-watch-1.0.0.tgz');
+  assert.equal(sanitizeTarballFilename('@wideway-studio/next-watch', latestVer), `next-watch-${latestVer}.tgz`);
 
   const found = searchRegistryPackages([builtin], 'next-watch');
   assert.equal(found.length, 1);

@@ -251,7 +251,12 @@ export function getPackageTarballBuffer(
     const tb = buildPackageTarball();
     const expectedShort = sanitizeTarballFilename(pkg.name, tb.version);
     const expectedLegacy = `@wideway-studio/next-watch-${tb.version}.tgz`;
-    if (filename !== expectedShort && filename !== expectedLegacy && filename !== `next-watch-${tb.version}.tgz`) {
+    if (
+      filename !== 'latest.tgz' &&
+      filename !== expectedShort &&
+      filename !== expectedLegacy &&
+      filename !== `next-watch-${tb.version}.tgz`
+    ) {
       return null;
     }
     return {

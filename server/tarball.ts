@@ -4,8 +4,55 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 
 const PKG_DIR = path.resolve(process.cwd(), 'packages/wid-way-next-watch');
-const PKG_VERSION = '1.0.0';
-const PKG_NAME = '@wideway-studio/next-watch';
+const PKG_JSON_PATH = path.join(PKG_DIR, 'package.json');
+
+export interface PackageMeta {
+  name: string;
+  version: string;
+  description: string;
+  license: string;
+  bin: Record<string, string>;
+}
+
+/**
+ * Reads `@wideway-studio/next-watch` metadata directly from its package.json so
+ * the built-in npm registry, tarball downloads, and API routes always stay in sync
+ * after automated version bumps.
+ */
+export function getPackageMeta(): PackageMeta {
+  try {
+    const raw = JSON.parse(fs.readFileSync(PKG_JSON_PATH, 'utf8')) as Partial<PackageMeta>;
+    return {
+      name: typeof raw.name === 'string' && raw.name ? raw.name : '@wideway-studio/next-watch',
+      version: typeof raw.version === 'string' && raw.version ? raw.version : '1.0.0',
+      description:
+        typeof raw.description === 'string' && raw.description
+          ? raw.description
+          : 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+      license: typeof raw.license === 'string' && raw.license ? raw.license : 'MIT',
+      bin:
+        raw.bin && typeof raw.bin === 'object'
+          ? raw.bin
+          : {
+              'next-watch': './bin/widway.mjs',
+              widway: './bin/widway.mjs',
+              'wid-way-watch': './bin/widway.mjs',
+            },
+    };
+  } catch {
+    return {
+      name: '@wideway-studio/next-watch',
+      version: '1.0.0',
+      description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+      license: 'MIT',
+      bin: {
+        'next-watch': './bin/widway.mjs',
+        widway: './bin/widway.mjs',
+        'wid-way-watch': './bin/widway.mjs',
+      },
+    };
+  }
+}
 
 function createTarHeader(entryPath: string, size: number, mode = 0o644): Buffer {
   const header = Buffer.alloc(512, 0);
@@ -64,7 +111,10 @@ export interface BuiltTarball {
 let cachedTarball: BuiltTarball | null = null;
 
 export function buildPackageTarball(): BuiltTarball {
-  if (cachedTarball && process.env.NODE_ENV === 'production') return cachedTarball;
+  const meta = getPackageMeta();
+  if (cachedTarball && process.env.NODE_ENV === 'production' && cachedTarball.version === meta.version) {
+    return cachedTarball;
+  }
   const files = collectFiles(PKG_DIR);
   const chunks: Buffer[] = [];
   for (const f of files) {
@@ -89,33 +139,30 @@ export function buildPackageTarball(): BuiltTarball {
     integrity: `sha512-${sha512}`,
     size: tgzBuffer.length,
     files: files.map((f) => f.relPath),
-    version: PKG_VERSION,
-    name: PKG_NAME,
+    version: meta.version,
+    name: meta.name,
   };
   return cachedTarball;
 }
 
 export function buildPackument(origin: string) {
+  const meta = getPackageMeta();
   const tb = buildPackageTarball();
-  const tarballUrl = `${origin.replace(/\/$/, '')}/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-${PKG_VERSION}.tgz`;
+  const tarballUrl = `${origin.replace(/\/$/, '')}/registry/${meta.name}/-/${meta.name}-${meta.version}.tgz`;
   return {
-    name: PKG_NAME,
-    'dist-tags': { latest: PKG_VERSION },
-    description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+    name: meta.name,
+    'dist-tags': { latest: meta.version },
+    description: meta.description,
     readme: 'Install via `npm i @wideway-studio/next-watch` using your next-watch registry URL (Wideway Studio · https://wideway-studio.vercel.app/).',
     versions: {
-      [PKG_VERSION]: {
-        name: PKG_NAME,
-        version: PKG_VERSION,
-        description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+      [meta.version]: {
+        name: meta.name,
+        version: meta.version,
+        description: meta.description,
         type: 'module',
         main: './index.mjs',
-        bin: {
-          'next-watch': './bin/widway.mjs',
-          widway: './bin/widway.mjs',
-          'wid-way-watch': './bin/widway.mjs',
-        },
-        license: 'MIT',
+        bin: meta.bin,
+        license: meta.license,
         dist: {
           shasum: tb.shasum,
           integrity: tb.integrity,

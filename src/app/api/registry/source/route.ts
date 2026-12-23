@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
 import { getRequestOrigin } from '@/server/http.ts';
+import { getPackageMeta } from '@/server/tarball.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
   const origin = getRequestOrigin(req);
+  const meta = getPackageMeta();
   const pkgRoot = path.resolve(process.cwd(), 'packages/wid-way-next-watch');
   const allowlist = ['package.json', 'index.mjs', 'index.d.ts', 'bin/widway.mjs', 'README.md', 'CHANGELOG.md', 'PUBLISH.md', 'LICENSE'];
   const files: Array<{ path: string; content: string }> = [];
@@ -19,10 +21,10 @@ export async function GET(req: Request) {
     }
   }
   return NextResponse.json({
-    name: '@wideway-studio/next-watch',
-    version: '1.0.0',
+    name: meta.name,
+    version: meta.version,
     registryUrl: `${origin}/registry/`,
-    tarballUrl: `${origin}/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz`,
+    tarballUrl: `${origin}/registry/${meta.name}/-/${meta.name}-${meta.version}.tgz`,
     files,
   });
 }
