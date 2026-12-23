@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fbfbfd;
+  --bg-segmented: rgba(0, 0, 0, 0.05);
+  --border-subtle: rgba(0, 0, 0, 0.06);
+  --border-strong: rgba(0, 0, 0, 0.12);
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-muted: #86868b;
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --sev-critical: #d70015;
+  --sev-high: #c93400;
+  --sev-moderate: #9a6700;
+  --sev-low: #0066cc;
+  --sev-clean: #248a3d;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.apple-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 24px rgba(0, 0, 0, 0.035);
+}
+
+.apple-card-hover {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-card-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04), 0 12px 32px rgba(0, 0, 0, 0.06);
+}
+
+/* Subtle macOS-style scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+@keyframes widway-sheen {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes widway-glow {
+  0%,
+  100% {
+    box-shadow: 0 2px 10px rgba(0, 113, 227, 0.22), 0 0 0 0 rgba(0, 113, 227, 0.16);
+  }
+  50% {
+    box-shadow: 0 4px 18px rgba(0, 113, 227, 0.38), 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+}
+
+@keyframes widway-ring-glow {
+  0%,
+  100% {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 0 rgba(0, 113, 227, 0.14);
+  }
+  50% {
+    box-shadow: 0 2px 12px rgba(0, 113, 227, 0.18), 0 0 0 2.5px rgba(0, 113, 227, 0.12);
+  }
+}
+
+@keyframes widway-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.16) rotate(12deg);
+  }
+}
+
+@keyframes widway-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-18deg);
+  }
+}
+
+.ai-btn-pill {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(120deg, #0071e3 0%, #2563eb 45%, #0ea5e9 75%, #0071e3 100%);
+  background-size: 240% 240%;
+  animation: widway-sheen 5s ease infinite, widway-glow 3s ease-in-out infinite;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease;
+}
+
+.ai-btn-pill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: widway-sweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.ai-btn-pill:hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.03);
+}
+
+.ai-btn-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ai-btn-pill:disabled {
+  animation: none;
+  background-image: none;
+  background-color: #d2d2d7;
+}
+
+.ai-btn-pill:disabled::after {
+  display: none;
+}
+
+.ai-pill-outline {
+  animation: widway-ring-glow 3.2s ease-in-out infinite;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease;
+}
+
+.ai-pill-outline:hover {
+  transform: translateY(-1px) scale(1.02);
+}
+
+.ai-sparkle-twinkle {
+  animation: widway-twinkle 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

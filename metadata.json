@@ -1,0 +1,6 @@
+{
+  "name": "Wid-way",
+  "description": "AI-assisted npm dependency and vulnerability studio with 3D graph inspection, risk scoring, rescan diffs, and benchmark metrics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

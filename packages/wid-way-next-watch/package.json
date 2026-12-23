@@ -1,0 +1,46 @@
+{
+  "name": "@wideway-studio/next-watch",
+  "version": "1.0.0",
+  "description": "Zero-script Next.js & npm hidden dependency watcher synced with Wid-way.",
+  "type": "module",
+  "main": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.mjs"
+    }
+  },
+  "bin": {
+    "widway": "./bin/widway.mjs",
+    "wid-way-watch": "./bin/widway.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "index.d.ts",
+    "bin/widway.mjs",
+    "README.md",
+    "PUBLISH.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "prepublishOnly": "node --check index.mjs && node --check bin/widway.mjs"
+  },
+  "keywords": [
+    "nextjs",
+    "npm",
+    "security",
+    "dependencies",
+    "osv",
+    "hidden-deps",
+    "phantom-dependencies",
+    "wid-way"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}

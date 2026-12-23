@@ -1,0 +1,784 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import { onAuthStateChanged, signOut, type User } from 'firebase/auth';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { Bell, LogOut, Menu, Sparkles, X } from 'lucide-react';
+import { auth, db, handleFirestoreError, OperationType, testFirestoreConnection } from './firebase/config';
+import { SAMPLE_SNAPSHOTS, simulateFixedRescan } from './shared/demoProjects';
+import type {
+  DependencyNode,
+  GitHubUserProfile,
+  HubAlertSettings,
+  HubApiKeyPublic,
+  HubConnectedProject,
+  HubNotification,
+  ScanSnapshot,
+} from './shared/types';
+import { LandingPage } from './components/LandingPage';
+import { LoginPage } from './components/LoginPage';
+import { DocsPage } from './components/DocsPage';
+import { HubView } from './components/HubView';
+import { OverviewView } from './components/OverviewView';
+import { DependencyScene3D } from './components/DependencyScene3D';
+import { FindingsView } from './components/FindingsView';
+import { CompareView } from './components/CompareView';
+import { MetricsView } from './components/MetricsView';
+import { ImportModal } from './components/ImportModal';
+import { NodeInspectorDrawer } from './components/NodeInspectorDrawer';
+import { AskWidwayModal } from './components/AskWidwayModal';
+import { formatDateTime } from './utils/format';
+
+type RouteScreen = 'landing' | 'login' | 'docs' | 'app';
+type ViewId = 'hub' | 'overview' | 'graph' | 'findings' | 'compare' | 'metrics' | 'docs';
+
+const STORAGE_KEY = 'widway_snapshots_v1';
+
+function loadInitialSnapshots(): ScanSnapshot[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as ScanSnapshot[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const existingIds = new Set(parsed.map((p) => p.id));
+        const merged = [...parsed];
+        for (const s of SAMPLE_SNAPSHOTS) {
+          if (!existingIds.has(s.id)) merged.push(s);
+        }
+        return merged.slice(0, 12);
+      }
+    }
+  } catch {
+    // Fall back to deterministic sample fixtures
+  }
+  return SAMPLE_SNAPSHOTS;
+}
+
+const NAV_ITEMS: Array<{ id: ViewId; label: string }> = [
+  { id: 'hub', label: 'Hub' },
+  { id: 'overview', label: 'Overview' },
+  { id: 'graph', label: '3D Graph' },
+  { id: 'findings', label: 'Findings' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'metrics', label: 'Metrics' },
+  { id: 'docs', label: 'Docs' },
+];
+
+export default function App() {
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialViewParam = initialParams.get('view');
+  const initialCliCode = initialParams.get('cli_code');
+
+  const [fbUser, setFbUser] = useState<User | null>(null);
+  const [githubUser, setGithubUser] = useState<GitHubUserProfile | null>(null);
+  const [githubConfigured, setGithubConfigured] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+  const [isPreview, setIsPreview] = useState<boolean>(() => {
+    return (
+      initialViewParam === 'hub' ||
+      initialViewParam === 'overview' ||
+      initialViewParam === 'graph' ||
+      initialViewParam === 'findings' ||
+      initialViewParam === 'compare' ||
+      initialViewParam === 'metrics'
+    );
+  });
+
+  const [screen, setScreen] = useState<RouteScreen>(() => {
+    if (initialCliCode || initialViewParam === 'login') return 'login';
+    if (initialViewParam === 'docs') return 'docs';
+    if (
+      initialViewParam === 'hub' ||
+      initialViewParam === 'overview' ||
+      initialViewParam === 'graph' ||
+      initialViewParam === 'findings' ||
+      initialViewParam === 'compare' ||
+      initialViewParam === 'metrics'
+    ) {
+      return 'app';
+    }
+    return 'landing';
+  });
+
+  const [pendingCliCode, setPendingCliCode] = useState<string | null>(initialCliCode);
+
+  const [snapshots, setSnapshots] = useState<ScanSnapshot[]>(loadInitialSnapshots);
+  const [activeId, setActiveId] = useState<string>(() => loadInitialSnapshots()[0].id);
+  const [view, setView] = useState<ViewId>(() => {
+    if (
+      initialViewParam === 'hub' ||
+      initialViewParam === 'graph' ||
+      initialViewParam === 'findings' ||
+      initialViewParam === 'compare' ||
+      initialViewParam === 'metrics' ||
+      initialViewParam === 'docs'
+    ) {
+      return initialViewParam;
+    }
+    return initialCliCode ? 'hub' : 'overview';
+  });
+  const [selectedNode, setSelectedNode] = useState<DependencyNode | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
+
+  // Connected Hub state (projects, API keys, notifications, alert settings)
+  const [hubProjects, setHubProjects] = useState<HubConnectedProject[]>([]);
+  const [apiKeys, setApiKeys] = useState<HubApiKeyPublic[]>([]);
+  const [notifications, setNotifications] = useState<HubNotification[]>([]);
+  const [alertSettings, setAlertSettings] = useState<HubAlertSettings>({
+    alertEmail: '',
+    emailAlertsEnabled: true,
+    popupAlertsEnabled: true,
+    minAlertSeverity: 'HIGH',
+  });
+  const [emailProviderConfigured, setEmailProviderConfigured] = useState(false);
+  const [toastAlert, setToastAlert] = useState<HubNotification | null>(null);
+
+  const lenisRef = useRef<Lenis | null>(null);
+  const activeSnapshot = snapshots.find((s) => s.id === activeId) || snapshots[0];
+  const userEmail =
+    fbUser?.email ||
+    githubUser?.email ||
+    (githubUser ? `@${githubUser.login}` : '') ||
+    (isPreview ? 'preview@local.wid-way.dev' : '');
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  // Smooth scrolling via Lenis — disabled on the 3D WebGL graph (for OrbitControls wheel zoom)
+  // and whenever the user prefers reduced motion.
+  useEffect(() => {
+    const isGraphView = screen === 'app' && view === 'graph';
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (isGraphView || prefersReduced) {
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+      return;
+    }
+
+    const lenis = new Lenis({
+      autoRaf: true,
+      duration: 1.05,
+      smoothWheel: true,
+      anchors: { offset: -72 },
+      prevent: (node) =>
+        Boolean(node.closest?.('[data-lenis-prevent], pre, [role="dialog"]')),
+    });
+    lenisRef.current = lenis;
+
+    return () => {
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, [screen, view]);
+
+  useEffect(() => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo(0, 0);
+    }
+  }, [screen, view]);
+
+  // Global Cmd+K / Ctrl+K shortcut for Ask Wid-way AI inside Studio
+  useEffect(() => {
+    if (screen !== 'app') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setAskOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [screen]);
+
+  useEffect(() => {
+    testFirestoreConnection();
+    const unsub = onAuthStateChanged(auth, async (u) => {
+      setFbUser(u);
+      setAuthReady(true);
+      if (u) {
+        setIsPreview(false);
+        setAlertSettings((prev) => ({
+          ...prev,
+          alertEmail: prev.alertEmail || u.email || '',
+        }));
+        if (pendingCliCode) {
+          setScreen('app');
+          setView('hub');
+        }
+        // Save minimal private profile in Firestore for verified signed-in users
+        if (u.emailVerified && u.email) {
+          try {
+            await setDoc(
+              doc(db, 'users', u.uid, 'private', 'profile'),
+              {
+                uid: u.uid,
+                email: u.email,
+                displayName: (u.displayName || u.email.split('@')[0] || 'Developer').slice(0, 120),
+                alertEmail: u.email,
+                emailAlertsEnabled: true,
+                popupAlertsEnabled: true,
+                minAlertSeverity: 'HIGH',
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              },
+              { merge: true }
+            );
+          } catch (err) {
+            try {
+              handleFirestoreError(err, OperationType.WRITE, `users/${u.uid}/private/profile`);
+            } catch {
+              // Non-blocking if profile already exists with strict create timestamp rule
+            }
+          }
+        }
+      }
+    });
+    return unsub;
+  }, [pendingCliCode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshots.slice(0, 12)));
+    } catch {
+      // Storage quota full — ignore gracefully
+    }
+  }, [snapshots]);
+
+  const refreshGitHubStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/github/status', { credentials: 'include' });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        connected?: boolean;
+        configured?: boolean;
+        user?: GitHubUserProfile | null;
+      };
+      setGithubConfigured(Boolean(data.configured));
+      setGithubUser(data.connected && data.user ? data.user : null);
+    } catch {
+      // Ignore offline status check
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshGitHubStatus();
+  }, [refreshGitHubStatus]);
+
+  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
+    if (fbUser) {
+      const token = await fbUser.getIdToken();
+      return { Authorization: `Bearer ${token}` };
+    }
+    if (githubUser) {
+      return {};
+    }
+    return { 'X-Widway-Preview-User': 'preview-local' };
+  }, [fbUser, githubUser]);
+
+  const refreshHub = useCallback(async () => {
+    if (!fbUser && !githubUser && !isPreview) return;
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/hub/state', { headers, credentials: 'include' });
+      if (!res.ok) return;
+      const data = await res.json();
+      setHubProjects(data.projects || []);
+      setApiKeys(data.apiKeys || []);
+      setNotifications(data.notifications || []);
+      if (data.settings) setAlertSettings(data.settings);
+      setEmailProviderConfigured(Boolean(data.emailProviderConfigured));
+      if (Array.isArray(data.snapshots) && data.snapshots.length > 0) {
+        setSnapshots((prev) => {
+          const map = new Map(prev.map((s) => [s.id, s]));
+          for (const s of data.snapshots as ScanSnapshot[]) {
+            map.set(s.id, s);
+          }
+          return Array.from(map.values()).slice(0, 16);
+        });
+      }
+    } catch {
+      // Ignore offline fetch
+    }
+  }, [fbUser, githubUser, isPreview, getAuthHeaders]);
+
+  useEffect(() => {
+    if (screen === 'app' && (fbUser || githubUser || isPreview)) {
+      refreshHub();
+    }
+  }, [screen, fbUser, githubUser, isPreview, refreshHub]);
+
+  // Real-time Server-Sent Events (SSE) for live CLI / Next.js watcher pop-up alerts
+  useEffect(() => {
+    if (screen !== 'app' || (!fbUser && !githubUser && !isPreview)) return;
+    let source: EventSource | null = null;
+    let cancelled = false;
+
+    const connect = async () => {
+      let url = '/api/events/stream?preview=preview-local';
+      if (fbUser) {
+        const token = await fbUser.getIdToken();
+        url = `/api/events/stream?token=${encodeURIComponent(token)}`;
+      } else if (githubUser) {
+        url = '/api/events/stream';
+      }
+      if (cancelled) return;
+      source = new EventSource(url, { withCredentials: true });
+
+      const showPopup = (ntf: HubNotification) => {
+        setNotifications((prev) => [ntf, ...prev.filter((n) => n.id !== ntf.id)].slice(0, 50));
+        setToastAlert(ntf);
+        setTimeout(() => {
+          setToastAlert((cur) => (cur?.id === ntf.id ? null : cur));
+        }, 6500);
+        if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(ntf.title, { body: ntf.message });
+          } catch {
+            // ignore notification errors
+          }
+        }
+      };
+
+      source.addEventListener('scan_ingested', (ev) => {
+        try {
+          const data = JSON.parse((ev as MessageEvent).data) as {
+            project: HubConnectedProject;
+            notification: HubNotification;
+            snapshot: ScanSnapshot;
+          };
+          setHubProjects((prev) => [data.project, ...prev.filter((p) => p.id !== data.project.id)].slice(0, 40));
+          setSnapshots((prev) => [data.snapshot, ...prev.filter((s) => s.id !== data.snapshot.id)].slice(0, 16));
+          showPopup(data.notification);
+        } catch {
+          // ignore malformed SSE
+        }
+      });
+
+      source.addEventListener('notification', (ev) => {
+        try {
+          const data = JSON.parse((ev as MessageEvent).data) as { notification: HubNotification };
+          showPopup(data.notification);
+        } catch {
+          // ignore malformed SSE
+        }
+      });
+    };
+
+    connect();
+    return () => {
+      cancelled = true;
+      source?.close();
+    };
+  }, [screen, fbUser, isPreview]);
+
+  const handleScanComplete = (snap: ScanSnapshot) => {
+    setSnapshots((prev) => {
+      const filtered = prev.filter((p) => p.id !== snap.id);
+      return [snap, ...filtered].slice(0, 16);
+    });
+    setActiveId(snap.id);
+    setSelectedNode(null);
+    setView('overview');
+  };
+
+  const handleIngestSnapshot = (
+    snap: ScanSnapshot,
+    notification: HubNotification,
+    project: HubConnectedProject
+  ) => {
+    setSnapshots((prev) => [snap, ...prev.filter((s) => s.id !== snap.id)].slice(0, 16));
+    setHubProjects((prev) => [project, ...prev.filter((p) => p.id !== project.id)].slice(0, 40));
+    setNotifications((prev) => [notification, ...prev.filter((n) => n.id !== notification.id)].slice(0, 50));
+    setActiveId(snap.id);
+    setToastAlert(notification);
+    setTimeout(() => setToastAlert((cur) => (cur?.id === notification.id ? null : cur)), 6500);
+  };
+
+  const handleSimulateRescan = (onlyNonMajor = true) => {
+    const fixed = simulateFixedRescan(activeSnapshot, onlyNonMajor);
+    setSnapshots((prev) => [fixed, ...prev].slice(0, 16));
+    setActiveId(fixed.id);
+    setSelectedNode(null);
+    setView('compare');
+  };
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      const headers = await getAuthHeaders();
+      await fetch('/api/hub/notifications/read', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify({ notificationId: 'all' }),
+      });
+    } catch {
+      // non-fatal
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      if (fbUser) await signOut(auth);
+    } catch {
+      // ignore
+    }
+    setIsPreview(false);
+    setBellOpen(false);
+    setScreen('landing');
+  };
+
+  if (!authReady && screen === 'app' && !isPreview) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#F5F5F7] text-sm text-[#6E6E73]">
+        Loading workspace…
+      </div>
+    );
+  }
+
+  if (screen === 'landing') {
+    return (
+      <LandingPage
+        onGetStarted={() => setScreen('login')}
+        onSignIn={() => setScreen('login')}
+        onOpenDocs={() => setScreen('docs')}
+        onExploreDemo={() => {
+          setIsPreview(true);
+          setScreen('app');
+          setView('overview');
+        }}
+      />
+    );
+  }
+
+  if (screen === 'docs') {
+    return (
+      <DocsPage
+        standalone
+        onBack={() => setScreen('landing')}
+        onOpenHub={() => {
+          setIsPreview(true);
+          setScreen('app');
+          setView('hub');
+        }}
+      />
+    );
+  }
+
+  if (screen === 'login') {
+    return (
+      <LoginPage
+        cliCode={pendingCliCode}
+        onBackToLanding={() => setScreen('landing')}
+        onSignedIn={() => {
+          setScreen('app');
+          setView('hub');
+        }}
+        onGitHubSignedIn={async () => {
+          setIsPreview(false);
+          await refreshGitHubStatus();
+          setScreen('app');
+          setView('hub');
+        }}
+        onEnterPreview={() => {
+          setIsPreview(true);
+          setScreen('app');
+          setView(pendingCliCode ? 'hub' : 'overview');
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#1D1D1F]">
+      {/* Apple-inspired Top Bar: exact 3 zones */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b border-black/[0.06] bg-[#FBFBFD]/94 px-6">
+        {/* Zone 1: Single text element wordmark */}
+        <button
+          type="button"
+          onClick={() => setView('overview')}
+          className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] whitespace-nowrap shrink-0"
+        >
+          Wid-way
+        </button>
+
+        {/* Zone 2: Concise single-line nav links */}
+        <nav aria-label="Primary navigation" className="hidden items-center gap-6 md:flex">
+          {NAV_ITEMS.map((item) => {
+            const active = view === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setView(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`relative py-1 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  active ? 'text-[#1D1D1F]' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {item.label}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-[15px] h-[2px] rounded-full bg-[#1D1D1F]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Ask AI + Alerts bell + Sign out + primary action */}
+        <div className="relative flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setAskOpen(true)}
+            aria-label="Ask Wid-way AI"
+            className="ai-pill-outline hidden items-center gap-1.5 rounded-full border border-[#0071E3]/25 bg-white px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] hover:border-[#0071E3]/55 sm:inline-flex whitespace-nowrap"
+          >
+            <Sparkles className="ai-sparkle-twinkle h-3.5 w-3.5 text-[#0071E3]" />
+            <span>Ask AI</span>
+            <kbd className="ml-0.5 rounded bg-[#F5F5F7] px-1.5 py-0.5 font-mono text-[10px] text-[#86868B]">
+              ⌘K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBellOpen((v) => !v)}
+            aria-label="Open notifications"
+            className="relative rounded-full p-2 text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F]"
+          >
+            <Bell className="h-4 w-4" />
+            {unreadCount > 0 && (
+              <span className="absolute right-1 top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D70015] px-1 text-[10px] font-semibold text-white">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Sign out"
+            title="Sign out / back to Landing"
+            className="hidden rounded-full p-2 text-[#6E6E73] transition-colors hover:bg-black/[0.05] hover:text-[#1D1D1F] sm:inline-flex"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="rounded-full bg-[#0071E3] px-4 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#0077ED] whitespace-nowrap shrink-0"
+          >
+            Import Project
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            className="rounded-lg p-2 text-[#1D1D1F] hover:bg-black/[0.05] md:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+
+          {/* Notification Center Popover */}
+          {bellOpen && (
+            <div className="apple-card absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-[20px] p-0 shadow-[0_18px_50px_rgba(0,0,0,0.16)]">
+              <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3">
+                <span className="text-xs font-semibold text-[#1D1D1F]">Notifications</span>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="text-[11px] font-medium text-[#0071E3] hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
+              <div data-lenis-prevent className="max-h-72 divide-y divide-black/[0.05] overflow-y-auto bg-white">
+                {notifications.length === 0 ? (
+                  <p className="px-4 py-8 text-center text-xs text-[#86868B]">
+                    All quiet. Sync a Next.js repo to receive live alerts here.
+                  </p>
+                ) : (
+                  notifications.slice(0, 10).map((n) => (
+                    <div key={n.id} className={`px-4 py-3 text-xs ${n.read ? '' : 'bg-[#F5F9FF]'}`}>
+                      <p className="font-semibold text-[#1D1D1F]">{n.title}</p>
+                      <p className="mt-0.5 text-[11px] text-[#6E6E73]">{n.message}</p>
+                      <p className="mt-1 font-mono text-[10px] text-[#86868B]">
+                        {formatDateTime(n.createdAt)} · Email: {n.emailStatus}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Mobile Nav Drawer */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Mobile navigation"
+          className="flex flex-wrap items-center gap-1 border-b border-black/[0.06] bg-white px-4 py-2.5 md:hidden"
+        >
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setView(item.id);
+                setMobileMenuOpen(false);
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                view === item.id ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:bg-black/[0.05]'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="ml-auto rounded-full px-3 py-1.5 text-xs font-medium text-[#6E6E73]"
+          >
+            Sign Out
+          </button>
+        </nav>
+      )}
+
+      {/* Main Content */}
+      <main className="flex-1">
+        {view === 'hub' && (
+          <HubView
+            userEmail={userEmail}
+            isPreview={isPreview}
+            projects={hubProjects}
+            apiKeys={apiKeys}
+            notifications={notifications}
+            settings={alertSettings}
+            emailProviderConfigured={emailProviderConfigured}
+            pendingCliCode={pendingCliCode}
+            githubUser={githubUser}
+            githubConfigured={githubConfigured}
+            onGitHubConnected={async () => {
+              await refreshGitHubStatus();
+              await refreshHub();
+            }}
+            onGitHubDisconnected={async () => {
+              setGithubUser(null);
+            }}
+            getAuthHeaders={getAuthHeaders}
+            onOpenProject={(snapId) => {
+              if (snapshots.some((s) => s.id === snapId)) {
+                setActiveId(snapId);
+                setView('overview');
+              }
+            }}
+            onRefreshHub={refreshHub}
+            onIngestSnapshot={handleIngestSnapshot}
+            onClearCliCode={() => setPendingCliCode(null)}
+          />
+        )}
+
+        {view === 'overview' && (
+          <OverviewView
+            snapshot={activeSnapshot}
+            allSnapshots={snapshots}
+            onSelectSnapshot={(s) => {
+              setActiveId(s.id);
+              setSelectedNode(null);
+            }}
+            onSelectNode={setSelectedNode}
+            onNavigate={(next) => setView(next)}
+            onSimulateRescan={() => handleSimulateRescan(true)}
+            onOpenImport={() => setImportOpen(true)}
+          />
+        )}
+
+        {view === 'graph' && (
+          <DependencyScene3D
+            snapshot={activeSnapshot}
+            selectedNodeId={selectedNode?.id ?? null}
+            onSelectNode={setSelectedNode}
+          />
+        )}
+
+        {view === 'findings' && (
+          <FindingsView snapshot={activeSnapshot} onSelectNode={setSelectedNode} />
+        )}
+
+        {view === 'compare' && (
+          <CompareView
+            snapshots={snapshots}
+            activeSnapshot={activeSnapshot}
+            onSimulateRescan={handleSimulateRescan}
+          />
+        )}
+
+        {view === 'metrics' && <MetricsView />}
+
+        {view === 'docs' && <DocsPage onOpenHub={() => setView('hub')} />}
+      </main>
+
+      {/* Live macOS-style Floating Pop-up Alert Banner */}
+      {toastAlert && alertSettings.popupAlertsEnabled && (
+        <div
+          role="status"
+          className="apple-card fixed bottom-5 right-5 z-50 w-80 rounded-[18px] border border-black/[0.1] bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F]">
+              <Bell className="h-3.5 w-3.5 text-[#0071E3]" />
+              <span>{toastAlert.projectName}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToastAlert(null)}
+              aria-label="Dismiss notification"
+              className="rounded-full p-0.5 text-[#86868B] hover:text-[#1D1D1F]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <p className="mt-1.5 text-xs font-medium text-[#1D1D1F]">{toastAlert.title}</p>
+          <p className="mt-0.5 text-[11px] leading-relaxed text-[#6E6E73]">{toastAlert.message}</p>
+        </div>
+      )}
+
+      <NodeInspectorDrawer node={selectedNode} onClose={() => setSelectedNode(null)} />
+
+      <AskWidwayModal
+        open={askOpen}
+        onClose={() => setAskOpen(false)}
+        snapshots={snapshots}
+        activeSnapshot={activeSnapshot}
+        onSelectNode={(node, snapshotId) => {
+          setActiveId(snapshotId);
+          setSelectedNode(node);
+        }}
+        onNavigateView={(next) => setView(next)}
+      />
+
+      <ImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onScanComplete={handleScanComplete}
+      />
+    </div>
+  );
+}

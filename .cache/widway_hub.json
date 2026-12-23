@@ -1,0 +1,1123 @@
+{
+  "apiKeys": [
+    {
+      "id": "key_16ce23b9a23cae16",
+      "ownerId": "preview-local",
+      "ownerEmail": "preview@local.wid-way.dev",
+      "label": "CLI Login (WDW-5BAA-B1A0)",
+      "prefix": "wdw_live_3Xg3M…nnjc",
+      "hash": "aee830a63144255d7317a7a1131a20463b680f9cc8a6f313c94d441153361f96",
+      "createdAt": "2026-12-23T12:09:35.286Z",
+      "lastUsedAt": null,
+      "revoked": false
+    }
+  ],
+  "notifications": [
+    {
+      "id": "ntf_d4c9b8ce617abc08",
+      "ownerId": "preview-local",
+      "projectId": "proj_acme-next-checkout",
+      "projectName": "acme-next-checkout",
+      "severity": "CRITICAL",
+      "title": "2 Critical advisories in acme-next-checkout",
+      "message": "Source: registry-hook · 4 deps · Risk 65/100 · 4 hidden/phantom or script findings detected.",
+      "emailStatus": "queued-local",
+      "emailTarget": "preview@local.wid-way.dev",
+      "emailPreviewSubject": "[Wid-way CRITICAL] 2 Critical advisories in acme-next-checkout",
+      "emailPreviewBody": "Wid-way Dependency Alert\nProject: acme-next-checkout (nextjs)\nRisk Score: 65/100\nVulnerabilities: 14 (Critical: 2, High: 5)\nHidden Dependencies Detected: 4\nScanned At: 2026-12-23T12:11:23.076Z\n\nOpen your Wid-way dashboard to inspect the 3D dependency graph and AI-assisted upgrade path.",
+      "read": false,
+      "createdAt": "2026-12-23T12:11:23.076Z"
+    },
+    {
+      "id": "ntf_982f166f1302a428",
+      "ownerId": "preview-local",
+      "projectId": "proj_acme-next-checkout",
+      "projectName": "acme-next-checkout",
+      "severity": "CRITICAL",
+      "title": "2 Critical advisories in acme-next-checkout",
+      "message": "Source: registry-hook · 4 deps · Risk 65/100 · 4 hidden/phantom or script findings detected.",
+      "emailStatus": "queued-local",
+      "emailTarget": "preview@local.wid-way.dev",
+      "emailPreviewSubject": "[Wid-way CRITICAL] 2 Critical advisories in acme-next-checkout",
+      "emailPreviewBody": "Wid-way Dependency Alert\nProject: acme-next-checkout (nextjs)\nRisk Score: 65/100\nVulnerabilities: 14 (Critical: 2, High: 5)\nHidden Dependencies Detected: 4\nScanned At: 2026-12-23T12:10:12.954Z\n\nOpen your Wid-way dashboard to inspect the 3D dependency graph and AI-assisted upgrade path.",
+      "read": false,
+      "createdAt": "2026-12-23T12:10:12.954Z"
+    }
+  ],
+  "settingsByOwner": {},
+  "projectsByOwner": {
+    "preview-local": [
+      {
+        "id": "proj_acme-next-checkout",
+        "projectName": "acme-next-checkout",
+        "label": "Live @wid-way/next-watch sync",
+        "framework": "nextjs",
+        "sourceType": "registry-hook",
+        "riskScore": 65,
+        "vulnCount": 14,
+        "hiddenDepCount": 4,
+        "totalDeps": 4,
+        "lastSyncedAt": "2026-12-23T12:11:23.076Z",
+        "snapshotId": "scan-1798027883075"
+      }
+    ]
+  },
+  "snapshotsById": {
+    "scan-1798027812952": {
+      "ownerId": "preview-local",
+      "snapshot": {
+        "id": "scan-1798027812952",
+        "label": "Live @wid-way/next-watch sync",
+        "projectName": "acme-next-checkout",
+        "projectVersion": "1.4.2",
+        "lockfileFormat": "package-json-only",
+        "sourceType": "registry-hook",
+        "sourceRef": "@wid-way/next-watch",
+        "dataSource": "live-npm-osv",
+        "scannedAt": "2026-12-23T12:10:12.952Z",
+        "scanDurationMs": 6829,
+        "cacheHits": 0,
+        "networkRequests": 23,
+        "warnings": [
+          "No lockfile provided. Only direct dependencies from package.json are scanned; upload package-lock.json for full transitive depth."
+        ],
+        "nodes": [
+          {
+            "id": "next@14.2.5",
+            "name": "next",
+            "version": "14.2.5",
+            "requestedRange": "14.2.5",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "next"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "16.5.3",
+            "outdatedKind": "major",
+            "deprecated": "This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/security-update-2025-12-11 for more details.",
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "The React Framework",
+            "homepage": "https://nextjs.org",
+            "vulnerabilities": [
+              {
+                "id": "GHSA-2464-fhr4-w9xw",
+                "aliases": [],
+                "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used",
+                "details": "## Impact\n\nA memory-related vulnerability has been discovered in an upstream library used for Image Optimization can lead to possible remote code execution (RCE) when Next.js runs on glibc-based Linux.\n\n## Workaround\n\nEnsure the version of `sharp` used by Next.js is greater than or equal to `0.35.5`. Fresh installs automatically get a fixed version of `sharp`.\nUpgrading Next.js to the patched versions will ensure package managers automatically provide a fixed version of `sharp` to Next.js.",
+                "severity": "CRITICAL",
+                "cvssScore": 9.2,
+                "cvssVector": null,
+                "affectedRange": ">=10.0.0 <15.5.28",
+                "fixedVersion": "15.5.28",
+                "publishedAt": "2026-10-22",
+                "modifiedAt": "2026-10-22",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-2xp9-vwfh-vxw4",
+                "aliases": [],
+                "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used",
+                "details": "A vulnerability in the underlying `libheif` library used by `sharp` which Next.js uses for image optimization can lead to remote code execution when AVIF files are optimized.\n\nUntil a fix has propagated, optimization of AVIF files is disabled.",
+                "severity": "CRITICAL",
+                "cvssScore": 9.2,
+                "cvssVector": null,
+                "affectedRange": ">=10.0.0 <15.5.24",
+                "fixedVersion": "15.5.24",
+                "publishedAt": "2026-09-08",
+                "modifiedAt": "2026-09-08",
+                "referenceUrl": "https://github.com/strukturag/libheif/security/advisories/GHSA-g89c-p67h-r497",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-36qx-fr4f-26g5",
+                "aliases": [
+                  "CVE-2026-44573"
+                ],
+                "summary": "Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n",
+                "details": "### Impact\n\nApplications using the Pages Router with `i18n` configured and middleware/proxy-based authorization can allow unauthorized access to protected page data through locale-less `/_next/data/<buildId>/<page>.json` requests. In affected configurations, middleware does not run for the unprefixed data route, allowing an attacker to retrieve SSR JSON for protected pages without passing the intended authorization checks.\n\n### Fix\nThe matcher logic was updated to perform the same match as it would on a non-i18n data route.\n\n### Workarounds\n\nIf you cannot upgrade immediately, enforce authorization in the page's server-side data path instead of relying solely on middleware.",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                "affectedRange": ">=12.2.0 <15.5.16",
+                "fixedVersion": "15.5.16",
+                "publishedAt": "2026-05-11",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-36qx-fr4f-26g5",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-3g8h-86w9-wvmq",
+                "aliases": [
+                  "CVE-2026-44572"
+                ],
+                "summary": "Next.js's Middleware / Proxy redirects can be cache-poisoned",
+                "details": "### Impact\n\nNext.js uses the `x-nextjs-data` request header for internal data requests. On affected versions, an external client could send this header on a normal request to a path handled by middleware that returns a redirect.\n\nWhen that happened, the middleware/proxy could treat the request as a data request and replace the standard `Location` redirect header with the internal `x-nextjs-redirect` header. Browsers do not follow `x-nextjs-redirect`, so the response became an unusable redirect for normal clients.\n\nIf the application was deployed behind a CDN or reverse proxy that caches 3xx responses without varying on this header, a single attacker request could poison the cached redirect response for the affected path. Subsequent visitors could then receive a cached redirect response without a `Location` header, causing a denial of service for that redirect path until the cache entry expired or was purged.\n\n### Affected scenarios\n\nThis affects applications that:\n- use middleware or proxy redirects\n- are deployed behind a caching CDN or reverse proxy\n- allow 3xx responses on those paths to be cached without differentiating internal data requests from normal requests\n\n### Fix\n\nThe ",
+                "severity": "LOW",
+                "cvssScore": 3.1,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "affectedRange": ">=12.2.0 <15.5.16",
+                "fixedVersion": "15.5.16",
+                "publishedAt": "2026-05-11",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-3g8h-86w9-wvmq",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-3h52-269p-cp9r",
+                "aliases": [
+                  "CVE-2025-48068"
+                ],
+                "summary": "Information exposure in Next.js dev server due to lack of origin verification",
+                "details": "## Summary\n\nA low-severity vulnerability in **Next.js** has been fixed in **version 15.2.2**. This issue may have allowed limited source code exposure when the dev server was running with the App Router enabled. The vulnerability only affects local development environments and requires the user to visit a malicious webpage while `npm run dev` is active.\n\nBecause the mitigation is potentially a breaking change for some development setups, to opt-in to the fix, you must configure `allowedDevOrigins` in your next config after upgrading to a patched version. [Learn more](https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins).\n\nLearn more: https://vercel.com/changelog/cve-2025-48068\n\n## Credit\n\nThanks to [sapphi-red](https://github.com/sapphi-red) and [Radman Siddiki](https://github.com/R4356th) for responsibly disclosing this issue.",
+                "severity": "LOW",
+                "cvssScore": 3.1,
+                "cvssVector": null,
+                "affectedRange": ">=15.0.0 <15.2.2",
+                "fixedVersion": "15.2.2",
+                "publishedAt": "2025-05-28",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-3h52-269p-cp9r",
+                "source": "OSV"
+              }
+            ],
+            "highestSeverity": "CRITICAL",
+            "suggestedFixVersion": "15.5.28",
+            "fixType": "major",
+            "risk": {
+              "baseSeverity": 54,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 4,
+              "outdatedPenalty": 8,
+              "deprecatedPenalty": 10,
+              "licensePenalty": 0,
+              "rawScore": 103,
+              "finalScore": 100,
+              "priorityTier": "P0",
+              "reasons": [
+                "CRITICAL advisory base (40) × 1.25 depth × 1.2 prod",
+                "+14 from 4 additional advisoryies",
+                "+4 fix available via major bump",
+                "+8 major version behind latest",
+                "+10 package marked deprecated"
+              ]
+            }
+          },
+          {
+            "id": "react@18.3.1",
+            "name": "react",
+            "version": "18.3.1",
+            "requestedRange": "18.3.1",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "react"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "19.3.1",
+            "outdatedKind": "major",
+            "deprecated": null,
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "React is a JavaScript library for building user interfaces.",
+            "homepage": "https://reactjs.org/",
+            "vulnerabilities": [],
+            "highestSeverity": "NONE",
+            "suggestedFixVersion": "19.3.1",
+            "fixType": "major",
+            "risk": {
+              "baseSeverity": 0,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 0,
+              "outdatedPenalty": 8,
+              "deprecatedPenalty": 0,
+              "licensePenalty": 0,
+              "rawScore": 8,
+              "finalScore": 8,
+              "priorityTier": "P3",
+              "reasons": [
+                "+8 major version behind latest"
+              ]
+            }
+          },
+          {
+            "id": "axios@0.21.1",
+            "name": "axios",
+            "version": "0.21.1",
+            "requestedRange": "0.21.1",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "axios"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "1.23.0",
+            "outdatedKind": "major",
+            "deprecated": null,
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "Promise based HTTP client for the browser and node.js",
+            "homepage": "https://github.com/axios/axios",
+            "vulnerabilities": [
+              {
+                "id": "GHSA-3g43-6gmg-66jw",
+                "aliases": [
+                  "CVE-2026-44495"
+                ],
+                "summary": "axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge",
+                "details": "## Summary\n\nAxios versions before the fixed releases contain prototype-pollution gadgets in request config processing. If another vulnerability in the same JavaScript process has already polluted `Object.prototype.transformResponse`, affected Axios versions may treat that inherited value as request configuration or as an option validator.\n\nAxios does not itself create the prototype pollution. Exploitability requires a separate prototype-pollution vulnerability or equivalent attacker control over `Object.prototype` before Axios creates a request.\n\n## Impact\nFor ordinary prototype-pollution primitives that can only assign JSON-like values, this issue primarily results in request failures or denial-of-service attacks.\n\nIf the attacker can pollute `Object.prototype.transformResponse` with a function, affected versions of Axios may execute it. In fully affected versions, the function can observe response data and request config, including URL, headers, and `auth`, and can change the response data returned to application code.\n\nThis function-valued condition is important. Most query-string or JSON parser prototype-pollution bugs cannot create JavaScript functions on their own, so credent",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:L",
+                "affectedRange": ">=1.0.0 <1.15.2",
+                "fixedVersion": "1.15.2",
+                "publishedAt": "2026-05-29",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-3g43-6gmg-66jw",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-3p68-rc4w-qgx5",
+                "aliases": [
+                  "CVE-2025-62718"
+                ],
+                "summary": "Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF",
+                "details": "Axios does not correctly handle hostname normalization when checking `NO_PROXY` rules.\nRequests to loopback addresses like `localhost.` (with a trailing dot) or `[::1]` (IPv6 literal) skip `NO_PROXY` matching and go through the configured proxy.\n\nThis goes against what developers expect and lets attackers force requests through a proxy, even if `NO_PROXY` is set up to protect loopback or internal services.\n\nAccording to [RFC 1034 §3.1](https://datatracker.ietf.org/doc/html/rfc1034#section-3.1) and [RFC 3986 §3.2.2](https://datatracker.ietf.org/doc/html/rfc3986#section-3.2.2), a hostname can have a trailing dot to show it is a fully qualified domain name (FQDN). At the DNS level, `localhost.` is the same as `localhost`. \nHowever, Axios does a literal string comparison instead of normalizing hostnames before checking `NO_PROXY`. This causes requests like `http://localhost.:8080/` and `http://[::1]:8080/` to be incorrectly proxied.\n\nThis issue leads to the possibility of proxy bypass and SSRF vulnerabilities allowing attackers to reach sensitive loopback or internal services despite the configured protections.\n\n---\n\n**PoC**\n\n```js\nimport http from \"http\";\nimport axios from \"axios\";\n\nc",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+                "affectedRange": ">=1.0.0 <1.15.0",
+                "fixedVersion": "1.15.0",
+                "publishedAt": "2026-04-09",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-3p68-rc4w-qgx5",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-43fc-jf86-j433",
+                "aliases": [
+                  "CVE-2026-25639"
+                ],
+                "summary": "Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig",
+                "details": "# Denial of Service via **proto** Key in mergeConfig\n\n### Summary\n\nThe `mergeConfig` function in axios crashes with a TypeError when processing configuration objects containing `__proto__` as an own property. An attacker can trigger this by providing a malicious configuration object created via `JSON.parse()`, causing complete denial of service.\n\n### Details\n\nThe vulnerability exists in `lib/core/mergeConfig.js` at lines 98-101:\n\n```javascript\nutils.forEach(Object.keys({ ...config1, ...config2 }), function computeConfigValue(prop) {\n  const merge = mergeMap[prop] || mergeDeepProperties;\n  const configValue = merge(config1[prop], config2[prop], prop);\n  (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);\n});\n```\n\nWhen `prop` is `'__proto__'`:\n\n1. `JSON.parse('{\"__proto__\": {...}}')` creates an object with `__proto__` as an own enumerable property\n2. `Object.keys()` includes `'__proto__'` in the iteration\n3. `mergeMap['__proto__']` performs prototype chain lookup, returning `Object.prototype` (truthy object)\n4. The expression `mergeMap[prop] || mergeDeepProperties` evaluates to `Object.prototype`\n5. `Object.prototype(...)` throws `TypeError:",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "affectedRange": ">=1.0.0 <1.13.5",
+                "fixedVersion": "1.13.5",
+                "publishedAt": "2026-02-09",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-43fc-jf86-j433",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-5c9x-8gcm-mpgx",
+                "aliases": [
+                  "CVE-2026-42034"
+                ],
+                "summary": "Axios' HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0",
+                "details": "### Summary\n\nFor stream request bodies, maxBodyLength is bypassed when maxRedirects is set to 0 (native http/https transport path). Oversized streamed uploads are sent fully even when the caller sets strict body limits.\n\n### Details\n\nRelevant flow in lib/adapters/http.js:\n  - 556-564: maxBodyLength check applies only to buffered/non-stream data.\n  - 681-682: maxRedirects === 0 selects native http/https transport.\n  - 694-699: options.maxBodyLength is set, but native transport does not enforce it.\n  - 925-945: stream is piped directly to socket (data.pipe(req)) with no Axios byte counting.\n\nThis creates a path-specific bypass for streamed uploads.\n\n  ### PoC\n\nEnvironment:\n\n  - Axios main at commit f7a4ee2\n  - Node v24.2.0\n\n  Steps:\n  1. Start an HTTP server that counts uploaded bytes and returns {received}.\n  2. Send a 2 MiB Readable stream with:\n      - adapter: 'http'\n      - maxBodyLength: 1024\n      - maxRedirects: 0\n\n  Observed:\n  - Request succeeds; server reports received: 2097152.\n\n  Control checks:\n  - Same stream with default/nonzero redirects: rejected with ERR_FR_MAX_BODY_LENGTH_EXCEEDED.\n  - Buffered body with maxRedirects: 0: rejected with ERR_BAD_REQUEST.\n\n  ### Impac",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "affectedRange": ">=1.0.0 <1.15.1",
+                "fixedVersion": "1.15.1",
+                "publishedAt": "2026-05-05",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-5c9x-8gcm-mpgx",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-62hf-57xw-28j9",
+                "aliases": [
+                  "CVE-2026-42039"
+                ],
+                "summary": "Axios: unbounded recursion in toFormData causes DoS via deeply nested request data",
+                "details": "### Summary\ntoFormData recursively walks nested objects with no depth limit, so a deeply nested value passed as request data crashes the Node.js process with a RangeError.\n\n### Details\nlib/helpers/toFormData.js:210 defines an inner `build(value, path)` that recurses into every object/array child (line 225: `build(el, path ? path.concat(key) : [key])`). The only safeguard is a `stack` array used to detect circular references; there is no maximum depth and no try/catch around the recursion. Because `build` calls itself once per nesting level, a payload nested roughly 2000+ levels deep exhausts V8's call stack.\n\n`toFormData` is the serializer behind `FormData` request bodies and `AxiosURLSearchParams` (used by `buildURL` when `params` is an object with `URLSearchParams` unavailable, see `lib/helpers/buildURL.js:53` and `lib/helpers/AxiosURLSearchParams.js:36`). Any server-side code that forwards a client-supplied object into `axios({ data, params })` therefore reaches the recursive walker with attacker-controlled depth.\n\nThe RangeError is thrown synchronously from inside `forEach`, escapes `toFormData`, and propagates out of the axios request call. In typical Express/Fastify request h",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "affectedRange": ">=1.0.0 <1.15.1",
+                "fixedVersion": "1.15.1",
+                "publishedAt": "2026-05-05",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-62hf-57xw-28j9",
+                "source": "OSV"
+              }
+            ],
+            "highestSeverity": "HIGH",
+            "suggestedFixVersion": "1.15.2",
+            "fixType": "major",
+            "risk": {
+              "baseSeverity": 42,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 4,
+              "outdatedPenalty": 8,
+              "deprecatedPenalty": 0,
+              "licensePenalty": 0,
+              "rawScore": 75,
+              "finalScore": 75,
+              "priorityTier": "P0",
+              "reasons": [
+                "HIGH advisory base (28) × 1.25 depth × 1.2 prod",
+                "+14 from 4 additional advisoryies",
+                "+4 fix available via major bump",
+                "+8 major version behind latest"
+              ]
+            }
+          },
+          {
+            "id": "lodash@4.17.19",
+            "name": "lodash",
+            "version": "4.17.19",
+            "requestedRange": "4.17.19",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "lodash"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "4.18.1",
+            "outdatedKind": "minor",
+            "deprecated": null,
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "Lodash modular utilities.",
+            "homepage": "https://lodash.com/",
+            "vulnerabilities": [
+              {
+                "id": "GHSA-29mw-wpgm-hmr9",
+                "aliases": [
+                  "CVE-2020-28500"
+                ],
+                "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+                "details": "All versions of package lodash prior to 4.17.21 are vulnerable to Regular Expression Denial of Service (ReDoS) via the `toNumber`, `trim` and `trimEnd` functions. \n\nSteps to reproduce (provided by reporter Liyuan Chen):\n```js\nvar lo = require('lodash');\n\nfunction build_blank(n) {\n    var ret = \"1\"\n    for (var i = 0; i < n; i++) {\n        ret += \" \"\n    }\n    return ret + \"1\";\n}\nvar s = build_blank(50000) var time0 = Date.now();\nlo.trim(s) \nvar time_cost0 = Date.now() - time0;\nconsole.log(\"time_cost0: \" + time_cost0);\nvar time1 = Date.now();\nlo.toNumber(s) var time_cost1 = Date.now() - time1;\nconsole.log(\"time_cost1: \" + time_cost1);\nvar time2 = Date.now();\nlo.trimEnd(s);\nvar time_cost2 = Date.now() - time2;\nconsole.log(\"time_cost2: \" + time_cost2);\n```",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "affectedRange": ">=4.0.0 <4.17.21",
+                "fixedVersion": "4.17.21",
+                "publishedAt": "2022-01-06",
+                "modifiedAt": "2025-09-29",
+                "referenceUrl": "https://nvd.nist.gov/vuln/detail/CVE-2020-28500",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-35jh-r3h4-6jhm",
+                "aliases": [
+                  "CVE-2021-23337"
+                ],
+                "summary": "Command Injection in lodash",
+                "details": "`lodash` versions prior to 4.17.21 are vulnerable to Command Injection via the template function.",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+                "affectedRange": ">=0 <4.17.21",
+                "fixedVersion": "4.17.21",
+                "publishedAt": "2021-05-06",
+                "modifiedAt": "2026-10-17",
+                "referenceUrl": "https://nvd.nist.gov/vuln/detail/CVE-2021-23337",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-r5fr-rjxr-66jc",
+                "aliases": [
+                  "CVE-2026-4800"
+                ],
+                "summary": "lodash vulnerable to Code Injection via `_.template` imports key names",
+                "details": "### Impact\n\nThe fix for [CVE-2021-23337](https://github.com/advisories/GHSA-35jh-r3h4-6jhm) added validation for the `variable` option in `_.template` but did not apply the same validation to `options.imports` key names. Both paths flow into the same `Function()` constructor sink.\n\nWhen an application passes untrusted input as `options.imports` key names, an attacker can inject default-parameter expressions that execute arbitrary code at template compilation time.\n\nAdditionally, `_.template` uses `assignInWith` to merge imports, which enumerates inherited properties via `for..in`. If `Object.prototype` has been polluted by any other vector, the polluted keys are copied into the imports object and passed to `Function()`.\n\n### Patches\n\nUsers should upgrade to version 4.18.0.\n\nThe fix applies two changes:\n1. Validate `importsKeys` against the existing `reForbiddenIdentifierChars` regex (same check already used for the `variable` option)\n2. Replace `assignInWith` with `assignWith` when merging imports, so only own properties are enumerated\n\n### Workarounds\n\nDo not pass untrusted input as key names in `options.imports`. Only use developer-controlled, static key names.",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                "affectedRange": ">=4.0.0 <4.18.0",
+                "fixedVersion": "4.18.0",
+                "publishedAt": "2026-04-01",
+                "modifiedAt": "2026-10-17",
+                "referenceUrl": "https://github.com/lodash/lodash/security/advisories/GHSA-r5fr-rjxr-66jc",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-xxjr-mmjv-4gpg",
+                "aliases": [
+                  "CVE-2025-13465"
+                ],
+                "summary": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+                "details": "### Impact\n\nThe `_.unset`, `_.omit`, and `_.pullAt` functions are vulnerable to prototype pollution. An attacker can pass crafted paths which cause Lodash to delete methods from global prototypes.\n\nThe issue permits deletion of properties but does not allow overwriting their original behavior.\n\n### Patches\n\nThe issue is patched from 4.17.23 to 4.18.0 depending on the package: `lodash`, `lodash-es`, and `lodash-amd` in 4.17.23, and the standalone `lodash.unset` and `lodash.omit` packages in 4.18.0.\n\n### Workarounds\n\nNone. Upgrade to the patched version.",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+                "affectedRange": ">=4.0.0 <4.17.23",
+                "fixedVersion": "4.17.23",
+                "publishedAt": "2026-01-21",
+                "modifiedAt": "2026-11-04",
+                "referenceUrl": "https://github.com/lodash/lodash/security/advisories/GHSA-xxjr-mmjv-4gpg",
+                "source": "OSV"
+              }
+            ],
+            "highestSeverity": "HIGH",
+            "suggestedFixVersion": "4.18.0",
+            "fixType": "minor",
+            "risk": {
+              "baseSeverity": 42,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 12,
+              "outdatedPenalty": 3,
+              "deprecatedPenalty": 0,
+              "licensePenalty": 0,
+              "rawScore": 78,
+              "finalScore": 78,
+              "priorityTier": "P0",
+              "reasons": [
+                "HIGH advisory base (28) × 1.25 depth × 1.2 prod",
+                "+14 from 3 additional advisoryies",
+                "+12 quick-win fix available",
+                "+3 minor version behind latest"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "source": "ROOT",
+            "target": "next@14.2.5",
+            "isDirect": true,
+            "carriesRisk": "CRITICAL"
+          },
+          {
+            "source": "ROOT",
+            "target": "react@18.3.1",
+            "isDirect": true,
+            "carriesRisk": "NONE"
+          },
+          {
+            "source": "ROOT",
+            "target": "axios@0.21.1",
+            "isDirect": true,
+            "carriesRisk": "HIGH"
+          },
+          {
+            "source": "ROOT",
+            "target": "lodash@4.17.19",
+            "isDirect": true,
+            "carriesRisk": "HIGH"
+          }
+        ],
+        "summary": {
+          "totalDependencies": 4,
+          "directCount": 4,
+          "transitiveCount": 0,
+          "maxDepth": 1,
+          "vulnerablePackages": 3,
+          "totalVulnerabilities": 14,
+          "bySeverity": {
+            "CRITICAL": 2,
+            "HIGH": 5,
+            "MODERATE": 5,
+            "LOW": 2,
+            "NONE": 1
+          },
+          "outdatedCount": 4,
+          "majorOutdatedCount": 3,
+          "deprecatedCount": 1,
+          "licenseRiskCount": 0,
+          "avgRiskScore": 65.3,
+          "projectRiskScore": 65,
+          "fixableCount": 3
+        },
+        "framework": "nextjs",
+        "hiddenDependencies": [
+          {
+            "id": "script-postinstall",
+            "packageName": "acme-next-checkout (postinstall)",
+            "kind": "lifecycle-script",
+            "severity": "MODERATE",
+            "detectedIn": "package.json#scripts.postinstall",
+            "summary": "Lifecycle hook \"postinstall\" runs automatically during npm install: node scripts/check-env.cjs",
+            "remediation": "Confirm this lifecycle hook is required and deterministic across developer machines."
+          },
+          {
+            "id": "override-semver",
+            "packageName": "semver",
+            "kind": "override-pin",
+            "severity": "LOW",
+            "detectedIn": "package.json#overrides",
+            "summary": "Forced transitive version pin (7.5.2) overrides upstream dependency ranges.",
+            "remediation": "Verify whether upstream packages have patched this range so the manual pin can be retired."
+          },
+          {
+            "id": "phantom-@next/bundle-analyzer",
+            "packageName": "@next/bundle-analyzer",
+            "kind": "nextjs-plugin",
+            "severity": "MODERATE",
+            "detectedIn": "next.config",
+            "summary": "Build-time plugin or Next.js integration \"@next/bundle-analyzer\" is imported in next.config without being declared directly in package.json.",
+            "remediation": "Declare \"@next/bundle-analyzer\" explicitly in package.json (npm install @next/bundle-analyzer) to prevent breakage under pnpm/strict resolution and keep audits accurate."
+          },
+          {
+            "id": "phantom-qs",
+            "packageName": "qs",
+            "kind": "phantom-import",
+            "severity": "HIGH",
+            "detectedIn": "src/app/api/checkout/route.ts",
+            "summary": "Phantom dependency \"qs\" is imported in src/app/api/checkout/route.ts without a direct package.json declaration (relies on hoisting).",
+            "remediation": "Declare \"qs\" explicitly in package.json (npm install qs) to prevent breakage under pnpm/strict resolution and keep audits accurate."
+          }
+        ]
+      }
+    },
+    "scan-1798027883075": {
+      "ownerId": "preview-local",
+      "snapshot": {
+        "id": "scan-1798027883075",
+        "label": "Live @wid-way/next-watch sync",
+        "projectName": "acme-next-checkout",
+        "projectVersion": "1.4.2",
+        "lockfileFormat": "package-json-only",
+        "sourceType": "registry-hook",
+        "sourceRef": "@wid-way/next-watch",
+        "dataSource": "live-npm-osv",
+        "scannedAt": "2026-12-23T12:11:23.075Z",
+        "scanDurationMs": 3,
+        "cacheHits": 8,
+        "networkRequests": 0,
+        "warnings": [
+          "No lockfile provided. Only direct dependencies from package.json are scanned; upload package-lock.json for full transitive depth."
+        ],
+        "nodes": [
+          {
+            "id": "next@14.2.5",
+            "name": "next",
+            "version": "14.2.5",
+            "requestedRange": "14.2.5",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "next"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "16.5.3",
+            "outdatedKind": "major",
+            "deprecated": "This version has a security vulnerability. Please upgrade to a patched version. See https://nextjs.org/blog/security-update-2025-12-11 for more details.",
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "The React Framework",
+            "homepage": "https://nextjs.org",
+            "vulnerabilities": [
+              {
+                "id": "GHSA-2464-fhr4-w9xw",
+                "aliases": [],
+                "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used",
+                "details": "## Impact\n\nA memory-related vulnerability has been discovered in an upstream library used for Image Optimization can lead to possible remote code execution (RCE) when Next.js runs on glibc-based Linux.\n\n## Workaround\n\nEnsure the version of `sharp` used by Next.js is greater than or equal to `0.35.5`. Fresh installs automatically get a fixed version of `sharp`.\nUpgrading Next.js to the patched versions will ensure package managers automatically provide a fixed version of `sharp` to Next.js.",
+                "severity": "CRITICAL",
+                "cvssScore": 9.2,
+                "cvssVector": null,
+                "affectedRange": ">=10.0.0 <15.5.28",
+                "fixedVersion": "15.5.28",
+                "publishedAt": "2026-10-22",
+                "modifiedAt": "2026-10-22",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-2464-fhr4-w9xw",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-2xp9-vwfh-vxw4",
+                "aliases": [],
+                "summary": "Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used",
+                "details": "A vulnerability in the underlying `libheif` library used by `sharp` which Next.js uses for image optimization can lead to remote code execution when AVIF files are optimized.\n\nUntil a fix has propagated, optimization of AVIF files is disabled.",
+                "severity": "CRITICAL",
+                "cvssScore": 9.2,
+                "cvssVector": null,
+                "affectedRange": ">=10.0.0 <15.5.24",
+                "fixedVersion": "15.5.24",
+                "publishedAt": "2026-09-08",
+                "modifiedAt": "2026-09-08",
+                "referenceUrl": "https://github.com/strukturag/libheif/security/advisories/GHSA-g89c-p67h-r497",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-36qx-fr4f-26g5",
+                "aliases": [
+                  "CVE-2026-44573"
+                ],
+                "summary": "Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n",
+                "details": "### Impact\n\nApplications using the Pages Router with `i18n` configured and middleware/proxy-based authorization can allow unauthorized access to protected page data through locale-less `/_next/data/<buildId>/<page>.json` requests. In affected configurations, middleware does not run for the unprefixed data route, allowing an attacker to retrieve SSR JSON for protected pages without passing the intended authorization checks.\n\n### Fix\nThe matcher logic was updated to perform the same match as it would on a non-i18n data route.\n\n### Workarounds\n\nIf you cannot upgrade immediately, enforce authorization in the page's server-side data path instead of relying solely on middleware.",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+                "affectedRange": ">=12.2.0 <15.5.16",
+                "fixedVersion": "15.5.16",
+                "publishedAt": "2026-05-11",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-36qx-fr4f-26g5",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-3g8h-86w9-wvmq",
+                "aliases": [
+                  "CVE-2026-44572"
+                ],
+                "summary": "Next.js's Middleware / Proxy redirects can be cache-poisoned",
+                "details": "### Impact\n\nNext.js uses the `x-nextjs-data` request header for internal data requests. On affected versions, an external client could send this header on a normal request to a path handled by middleware that returns a redirect.\n\nWhen that happened, the middleware/proxy could treat the request as a data request and replace the standard `Location` redirect header with the internal `x-nextjs-redirect` header. Browsers do not follow `x-nextjs-redirect`, so the response became an unusable redirect for normal clients.\n\nIf the application was deployed behind a CDN or reverse proxy that caches 3xx responses without varying on this header, a single attacker request could poison the cached redirect response for the affected path. Subsequent visitors could then receive a cached redirect response without a `Location` header, causing a denial of service for that redirect path until the cache entry expired or was purged.\n\n### Affected scenarios\n\nThis affects applications that:\n- use middleware or proxy redirects\n- are deployed behind a caching CDN or reverse proxy\n- allow 3xx responses on those paths to be cached without differentiating internal data requests from normal requests\n\n### Fix\n\nThe ",
+                "severity": "LOW",
+                "cvssScore": 3.1,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "affectedRange": ">=12.2.0 <15.5.16",
+                "fixedVersion": "15.5.16",
+                "publishedAt": "2026-05-11",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-3g8h-86w9-wvmq",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-3h52-269p-cp9r",
+                "aliases": [
+                  "CVE-2025-48068"
+                ],
+                "summary": "Information exposure in Next.js dev server due to lack of origin verification",
+                "details": "## Summary\n\nA low-severity vulnerability in **Next.js** has been fixed in **version 15.2.2**. This issue may have allowed limited source code exposure when the dev server was running with the App Router enabled. The vulnerability only affects local development environments and requires the user to visit a malicious webpage while `npm run dev` is active.\n\nBecause the mitigation is potentially a breaking change for some development setups, to opt-in to the fix, you must configure `allowedDevOrigins` in your next config after upgrading to a patched version. [Learn more](https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins).\n\nLearn more: https://vercel.com/changelog/cve-2025-48068\n\n## Credit\n\nThanks to [sapphi-red](https://github.com/sapphi-red) and [Radman Siddiki](https://github.com/R4356th) for responsibly disclosing this issue.",
+                "severity": "LOW",
+                "cvssScore": 3.1,
+                "cvssVector": null,
+                "affectedRange": ">=15.0.0 <15.2.2",
+                "fixedVersion": "15.2.2",
+                "publishedAt": "2025-05-28",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/vercel/next.js/security/advisories/GHSA-3h52-269p-cp9r",
+                "source": "OSV"
+              }
+            ],
+            "highestSeverity": "CRITICAL",
+            "suggestedFixVersion": "15.5.28",
+            "fixType": "major",
+            "risk": {
+              "baseSeverity": 54,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 4,
+              "outdatedPenalty": 8,
+              "deprecatedPenalty": 10,
+              "licensePenalty": 0,
+              "rawScore": 103,
+              "finalScore": 100,
+              "priorityTier": "P0",
+              "reasons": [
+                "CRITICAL advisory base (40) × 1.25 depth × 1.2 prod",
+                "+14 from 4 additional advisoryies",
+                "+4 fix available via major bump",
+                "+8 major version behind latest",
+                "+10 package marked deprecated"
+              ]
+            }
+          },
+          {
+            "id": "react@18.3.1",
+            "name": "react",
+            "version": "18.3.1",
+            "requestedRange": "18.3.1",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "react"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "19.3.1",
+            "outdatedKind": "major",
+            "deprecated": null,
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "React is a JavaScript library for building user interfaces.",
+            "homepage": "https://reactjs.org/",
+            "vulnerabilities": [],
+            "highestSeverity": "NONE",
+            "suggestedFixVersion": "19.3.1",
+            "fixType": "major",
+            "risk": {
+              "baseSeverity": 0,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 0,
+              "outdatedPenalty": 8,
+              "deprecatedPenalty": 0,
+              "licensePenalty": 0,
+              "rawScore": 8,
+              "finalScore": 8,
+              "priorityTier": "P3",
+              "reasons": [
+                "+8 major version behind latest"
+              ]
+            }
+          },
+          {
+            "id": "axios@0.21.1",
+            "name": "axios",
+            "version": "0.21.1",
+            "requestedRange": "0.21.1",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "axios"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "1.23.0",
+            "outdatedKind": "major",
+            "deprecated": null,
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "Promise based HTTP client for the browser and node.js",
+            "homepage": "https://github.com/axios/axios",
+            "vulnerabilities": [
+              {
+                "id": "GHSA-3g43-6gmg-66jw",
+                "aliases": [
+                  "CVE-2026-44495"
+                ],
+                "summary": "axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge",
+                "details": "## Summary\n\nAxios versions before the fixed releases contain prototype-pollution gadgets in request config processing. If another vulnerability in the same JavaScript process has already polluted `Object.prototype.transformResponse`, affected Axios versions may treat that inherited value as request configuration or as an option validator.\n\nAxios does not itself create the prototype pollution. Exploitability requires a separate prototype-pollution vulnerability or equivalent attacker control over `Object.prototype` before Axios creates a request.\n\n## Impact\nFor ordinary prototype-pollution primitives that can only assign JSON-like values, this issue primarily results in request failures or denial-of-service attacks.\n\nIf the attacker can pollute `Object.prototype.transformResponse` with a function, affected versions of Axios may execute it. In fully affected versions, the function can observe response data and request config, including URL, headers, and `auth`, and can change the response data returned to application code.\n\nThis function-valued condition is important. Most query-string or JSON parser prototype-pollution bugs cannot create JavaScript functions on their own, so credent",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:L/A:L",
+                "affectedRange": ">=1.0.0 <1.15.2",
+                "fixedVersion": "1.15.2",
+                "publishedAt": "2026-05-29",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-3g43-6gmg-66jw",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-3p68-rc4w-qgx5",
+                "aliases": [
+                  "CVE-2025-62718"
+                ],
+                "summary": "Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF",
+                "details": "Axios does not correctly handle hostname normalization when checking `NO_PROXY` rules.\nRequests to loopback addresses like `localhost.` (with a trailing dot) or `[::1]` (IPv6 literal) skip `NO_PROXY` matching and go through the configured proxy.\n\nThis goes against what developers expect and lets attackers force requests through a proxy, even if `NO_PROXY` is set up to protect loopback or internal services.\n\nAccording to [RFC 1034 §3.1](https://datatracker.ietf.org/doc/html/rfc1034#section-3.1) and [RFC 3986 §3.2.2](https://datatracker.ietf.org/doc/html/rfc3986#section-3.2.2), a hostname can have a trailing dot to show it is a fully qualified domain name (FQDN). At the DNS level, `localhost.` is the same as `localhost`. \nHowever, Axios does a literal string comparison instead of normalizing hostnames before checking `NO_PROXY`. This causes requests like `http://localhost.:8080/` and `http://[::1]:8080/` to be incorrectly proxied.\n\nThis issue leads to the possibility of proxy bypass and SSRF vulnerabilities allowing attackers to reach sensitive loopback or internal services despite the configured protections.\n\n---\n\n**PoC**\n\n```js\nimport http from \"http\";\nimport axios from \"axios\";\n\nc",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:L/A:N",
+                "affectedRange": ">=1.0.0 <1.15.0",
+                "fixedVersion": "1.15.0",
+                "publishedAt": "2026-04-09",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-3p68-rc4w-qgx5",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-43fc-jf86-j433",
+                "aliases": [
+                  "CVE-2026-25639"
+                ],
+                "summary": "Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig",
+                "details": "# Denial of Service via **proto** Key in mergeConfig\n\n### Summary\n\nThe `mergeConfig` function in axios crashes with a TypeError when processing configuration objects containing `__proto__` as an own property. An attacker can trigger this by providing a malicious configuration object created via `JSON.parse()`, causing complete denial of service.\n\n### Details\n\nThe vulnerability exists in `lib/core/mergeConfig.js` at lines 98-101:\n\n```javascript\nutils.forEach(Object.keys({ ...config1, ...config2 }), function computeConfigValue(prop) {\n  const merge = mergeMap[prop] || mergeDeepProperties;\n  const configValue = merge(config1[prop], config2[prop], prop);\n  (utils.isUndefined(configValue) && merge !== mergeDirectKeys) || (config[prop] = configValue);\n});\n```\n\nWhen `prop` is `'__proto__'`:\n\n1. `JSON.parse('{\"__proto__\": {...}}')` creates an object with `__proto__` as an own enumerable property\n2. `Object.keys()` includes `'__proto__'` in the iteration\n3. `mergeMap['__proto__']` performs prototype chain lookup, returning `Object.prototype` (truthy object)\n4. The expression `mergeMap[prop] || mergeDeepProperties` evaluates to `Object.prototype`\n5. `Object.prototype(...)` throws `TypeError:",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "affectedRange": ">=1.0.0 <1.13.5",
+                "fixedVersion": "1.13.5",
+                "publishedAt": "2026-02-09",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-43fc-jf86-j433",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-5c9x-8gcm-mpgx",
+                "aliases": [
+                  "CVE-2026-42034"
+                ],
+                "summary": "Axios' HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0",
+                "details": "### Summary\n\nFor stream request bodies, maxBodyLength is bypassed when maxRedirects is set to 0 (native http/https transport path). Oversized streamed uploads are sent fully even when the caller sets strict body limits.\n\n### Details\n\nRelevant flow in lib/adapters/http.js:\n  - 556-564: maxBodyLength check applies only to buffered/non-stream data.\n  - 681-682: maxRedirects === 0 selects native http/https transport.\n  - 694-699: options.maxBodyLength is set, but native transport does not enforce it.\n  - 925-945: stream is piped directly to socket (data.pipe(req)) with no Axios byte counting.\n\nThis creates a path-specific bypass for streamed uploads.\n\n  ### PoC\n\nEnvironment:\n\n  - Axios main at commit f7a4ee2\n  - Node v24.2.0\n\n  Steps:\n  1. Start an HTTP server that counts uploaded bytes and returns {received}.\n  2. Send a 2 MiB Readable stream with:\n      - adapter: 'http'\n      - maxBodyLength: 1024\n      - maxRedirects: 0\n\n  Observed:\n  - Request succeeds; server reports received: 2097152.\n\n  Control checks:\n  - Same stream with default/nonzero redirects: rejected with ERR_FR_MAX_BODY_LENGTH_EXCEEDED.\n  - Buffered body with maxRedirects: 0: rejected with ERR_BAD_REQUEST.\n\n  ### Impac",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "affectedRange": ">=1.0.0 <1.15.1",
+                "fixedVersion": "1.15.1",
+                "publishedAt": "2026-05-05",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-5c9x-8gcm-mpgx",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-62hf-57xw-28j9",
+                "aliases": [
+                  "CVE-2026-42039"
+                ],
+                "summary": "Axios: unbounded recursion in toFormData causes DoS via deeply nested request data",
+                "details": "### Summary\ntoFormData recursively walks nested objects with no depth limit, so a deeply nested value passed as request data crashes the Node.js process with a RangeError.\n\n### Details\nlib/helpers/toFormData.js:210 defines an inner `build(value, path)` that recurses into every object/array child (line 225: `build(el, path ? path.concat(key) : [key])`). The only safeguard is a `stack` array used to detect circular references; there is no maximum depth and no try/catch around the recursion. Because `build` calls itself once per nesting level, a payload nested roughly 2000+ levels deep exhausts V8's call stack.\n\n`toFormData` is the serializer behind `FormData` request bodies and `AxiosURLSearchParams` (used by `buildURL` when `params` is an object with `URLSearchParams` unavailable, see `lib/helpers/buildURL.js:53` and `lib/helpers/AxiosURLSearchParams.js:36`). Any server-side code that forwards a client-supplied object into `axios({ data, params })` therefore reaches the recursive walker with attacker-controlled depth.\n\nThe RangeError is thrown synchronously from inside `forEach`, escapes `toFormData`, and propagates out of the axios request call. In typical Express/Fastify request h",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+                "affectedRange": ">=1.0.0 <1.15.1",
+                "fixedVersion": "1.15.1",
+                "publishedAt": "2026-05-05",
+                "modifiedAt": "2026-09-10",
+                "referenceUrl": "https://github.com/axios/axios/security/advisories/GHSA-62hf-57xw-28j9",
+                "source": "OSV"
+              }
+            ],
+            "highestSeverity": "HIGH",
+            "suggestedFixVersion": "1.15.2",
+            "fixType": "major",
+            "risk": {
+              "baseSeverity": 42,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 4,
+              "outdatedPenalty": 8,
+              "deprecatedPenalty": 0,
+              "licensePenalty": 0,
+              "rawScore": 75,
+              "finalScore": 75,
+              "priorityTier": "P0",
+              "reasons": [
+                "HIGH advisory base (28) × 1.25 depth × 1.2 prod",
+                "+14 from 4 additional advisoryies",
+                "+4 fix available via major bump",
+                "+8 major version behind latest"
+              ]
+            }
+          },
+          {
+            "id": "lodash@4.17.19",
+            "name": "lodash",
+            "version": "4.17.19",
+            "requestedRange": "4.17.19",
+            "scope": "prod",
+            "direct": true,
+            "depth": 1,
+            "paths": [
+              [
+                "acme-next-checkout",
+                "lodash"
+              ]
+            ],
+            "dependencies": [],
+            "dependents": [],
+            "latestVersion": "4.18.1",
+            "outdatedKind": "minor",
+            "deprecated": null,
+            "license": "MIT",
+            "licenseCategory": "permissive",
+            "description": "Lodash modular utilities.",
+            "homepage": "https://lodash.com/",
+            "vulnerabilities": [
+              {
+                "id": "GHSA-29mw-wpgm-hmr9",
+                "aliases": [
+                  "CVE-2020-28500"
+                ],
+                "summary": "Regular Expression Denial of Service (ReDoS) in lodash",
+                "details": "All versions of package lodash prior to 4.17.21 are vulnerable to Regular Expression Denial of Service (ReDoS) via the `toNumber`, `trim` and `trimEnd` functions. \n\nSteps to reproduce (provided by reporter Liyuan Chen):\n```js\nvar lo = require('lodash');\n\nfunction build_blank(n) {\n    var ret = \"1\"\n    for (var i = 0; i < n; i++) {\n        ret += \" \"\n    }\n    return ret + \"1\";\n}\nvar s = build_blank(50000) var time0 = Date.now();\nlo.trim(s) \nvar time_cost0 = Date.now() - time0;\nconsole.log(\"time_cost0: \" + time_cost0);\nvar time1 = Date.now();\nlo.toNumber(s) var time_cost1 = Date.now() - time1;\nconsole.log(\"time_cost1: \" + time_cost1);\nvar time2 = Date.now();\nlo.trimEnd(s);\nvar time_cost2 = Date.now() - time2;\nconsole.log(\"time_cost2: \" + time_cost2);\n```",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
+                "affectedRange": ">=4.0.0 <4.17.21",
+                "fixedVersion": "4.17.21",
+                "publishedAt": "2022-01-06",
+                "modifiedAt": "2025-09-29",
+                "referenceUrl": "https://nvd.nist.gov/vuln/detail/CVE-2020-28500",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-35jh-r3h4-6jhm",
+                "aliases": [
+                  "CVE-2021-23337"
+                ],
+                "summary": "Command Injection in lodash",
+                "details": "`lodash` versions prior to 4.17.21 are vulnerable to Command Injection via the template function.",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
+                "affectedRange": ">=0 <4.17.21",
+                "fixedVersion": "4.17.21",
+                "publishedAt": "2021-05-06",
+                "modifiedAt": "2026-10-17",
+                "referenceUrl": "https://nvd.nist.gov/vuln/detail/CVE-2021-23337",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-r5fr-rjxr-66jc",
+                "aliases": [
+                  "CVE-2026-4800"
+                ],
+                "summary": "lodash vulnerable to Code Injection via `_.template` imports key names",
+                "details": "### Impact\n\nThe fix for [CVE-2021-23337](https://github.com/advisories/GHSA-35jh-r3h4-6jhm) added validation for the `variable` option in `_.template` but did not apply the same validation to `options.imports` key names. Both paths flow into the same `Function()` constructor sink.\n\nWhen an application passes untrusted input as `options.imports` key names, an attacker can inject default-parameter expressions that execute arbitrary code at template compilation time.\n\nAdditionally, `_.template` uses `assignInWith` to merge imports, which enumerates inherited properties via `for..in`. If `Object.prototype` has been polluted by any other vector, the polluted keys are copied into the imports object and passed to `Function()`.\n\n### Patches\n\nUsers should upgrade to version 4.18.0.\n\nThe fix applies two changes:\n1. Validate `importsKeys` against the existing `reForbiddenIdentifierChars` regex (same check already used for the `variable` option)\n2. Replace `assignInWith` with `assignWith` when merging imports, so only own properties are enumerated\n\n### Workarounds\n\nDo not pass untrusted input as key names in `options.imports`. Only use developer-controlled, static key names.",
+                "severity": "HIGH",
+                "cvssScore": 7.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
+                "affectedRange": ">=4.0.0 <4.18.0",
+                "fixedVersion": "4.18.0",
+                "publishedAt": "2026-04-01",
+                "modifiedAt": "2026-10-17",
+                "referenceUrl": "https://github.com/lodash/lodash/security/advisories/GHSA-r5fr-rjxr-66jc",
+                "source": "OSV"
+              },
+              {
+                "id": "GHSA-xxjr-mmjv-4gpg",
+                "aliases": [
+                  "CVE-2025-13465"
+                ],
+                "summary": "Lodash has Prototype Pollution Vulnerability in `_.unset`, `_.omit`, and `_.pullAt` functions",
+                "details": "### Impact\n\nThe `_.unset`, `_.omit`, and `_.pullAt` functions are vulnerable to prototype pollution. An attacker can pass crafted paths which cause Lodash to delete methods from global prototypes.\n\nThe issue permits deletion of properties but does not allow overwriting their original behavior.\n\n### Patches\n\nThe issue is patched from 4.17.23 to 4.18.0 depending on the package: `lodash`, `lodash-es`, and `lodash-amd` in 4.17.23, and the standalone `lodash.unset` and `lodash.omit` packages in 4.18.0.\n\n### Workarounds\n\nNone. Upgrade to the patched version.",
+                "severity": "MODERATE",
+                "cvssScore": 5.5,
+                "cvssVector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:L",
+                "affectedRange": ">=4.0.0 <4.17.23",
+                "fixedVersion": "4.17.23",
+                "publishedAt": "2026-01-21",
+                "modifiedAt": "2026-11-04",
+                "referenceUrl": "https://github.com/lodash/lodash/security/advisories/GHSA-xxjr-mmjv-4gpg",
+                "source": "OSV"
+              }
+            ],
+            "highestSeverity": "HIGH",
+            "suggestedFixVersion": "4.18.0",
+            "fixType": "minor",
+            "risk": {
+              "baseSeverity": 42,
+              "exposureMultiplier": 1.25,
+              "scopeMultiplier": 1.2,
+              "fixabilityBoost": 12,
+              "outdatedPenalty": 3,
+              "deprecatedPenalty": 0,
+              "licensePenalty": 0,
+              "rawScore": 78,
+              "finalScore": 78,
+              "priorityTier": "P0",
+              "reasons": [
+                "HIGH advisory base (28) × 1.25 depth × 1.2 prod",
+                "+14 from 3 additional advisoryies",
+                "+12 quick-win fix available",
+                "+3 minor version behind latest"
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {
+            "source": "ROOT",
+            "target": "next@14.2.5",
+            "isDirect": true,
+            "carriesRisk": "CRITICAL"
+          },
+          {
+            "source": "ROOT",
+            "target": "react@18.3.1",
+            "isDirect": true,
+            "carriesRisk": "NONE"
+          },
+          {
+            "source": "ROOT",
+            "target": "axios@0.21.1",
+            "isDirect": true,
+            "carriesRisk": "HIGH"
+          },
+          {
+            "source": "ROOT",
+            "target": "lodash@4.17.19",
+            "isDirect": true,
+            "carriesRisk": "HIGH"
+          }
+        ],
+        "summary": {
+          "totalDependencies": 4,
+          "directCount": 4,
+          "transitiveCount": 0,
+          "maxDepth": 1,
+          "vulnerablePackages": 3,
+          "totalVulnerabilities": 14,
+          "bySeverity": {
+            "CRITICAL": 2,
+            "HIGH": 5,
+            "MODERATE": 5,
+            "LOW": 2,
+            "NONE": 1
+          },
+          "outdatedCount": 4,
+          "majorOutdatedCount": 3,
+          "deprecatedCount": 1,
+          "licenseRiskCount": 0,
+          "avgRiskScore": 65.3,
+          "projectRiskScore": 65,
+          "fixableCount": 3
+        },
+        "framework": "nextjs",
+        "hiddenDependencies": [
+          {
+            "id": "script-postinstall",
+            "packageName": "acme-next-checkout (postinstall)",
+            "kind": "lifecycle-script",
+            "severity": "MODERATE",
+            "detectedIn": "package.json#scripts.postinstall",
+            "summary": "Lifecycle hook \"postinstall\" runs automatically during npm install: node scripts/check-env.cjs",
+            "remediation": "Confirm this lifecycle hook is required and deterministic across developer machines."
+          },
+          {
+            "id": "override-semver",
+            "packageName": "semver",
+            "kind": "override-pin",
+            "severity": "LOW",
+            "detectedIn": "package.json#overrides",
+            "summary": "Forced transitive version pin (7.5.2) overrides upstream dependency ranges.",
+            "remediation": "Verify whether upstream packages have patched this range so the manual pin can be retired."
+          },
+          {
+            "id": "phantom-@next/bundle-analyzer",
+            "packageName": "@next/bundle-analyzer",
+            "kind": "nextjs-plugin",
+            "severity": "MODERATE",
+            "detectedIn": "next.config",
+            "summary": "Build-time plugin or Next.js integration \"@next/bundle-analyzer\" is imported in next.config without being declared directly in package.json.",
+            "remediation": "Declare \"@next/bundle-analyzer\" explicitly in package.json (npm install @next/bundle-analyzer) to prevent breakage under pnpm/strict resolution and keep audits accurate."
+          },
+          {
+            "id": "phantom-qs",
+            "packageName": "qs",
+            "kind": "phantom-import",
+            "severity": "HIGH",
+            "detectedIn": "src/app/api/checkout/route.ts",
+            "summary": "Phantom dependency \"qs\" is imported in src/app/api/checkout/route.ts without a direct package.json declaration (relies on hoisting).",
+            "remediation": "Declare \"qs\" explicitly in package.json (npm install qs) to prevent breakage under pnpm/strict resolution and keep audits accurate."
+          }
+        ]
+      }
+    }
+  }
+}
