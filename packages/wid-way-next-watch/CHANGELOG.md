@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+_Changes added after v1.1.2 will appear here automatically on the next release._
+
+---
+
+## [1.1.2] — 2026-12-23
+
+### Maintenance & Tooling
+- publish next-watch to GitHub Packages on release (`49e83cf`)
+
 _Changes added after v1.1.1 will appear here automatically on the next release._
 
 ---

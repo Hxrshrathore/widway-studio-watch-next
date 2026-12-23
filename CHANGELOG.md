@@ -4,6 +4,13 @@ All notable changes to **next-watch** (the Next.js 16 observatory web app) and *
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and is automatically updated on every release via `scripts/release.mjs` and GitHub Actions.
 
+## [1.1.2] — 2026-12-23
+
+### Maintenance & Tooling
+- publish next-watch to GitHub Packages on release (`49e83cf`)
+
+---
+
 ## [1.1.1] — 2026-12-23
 
 ### Maintenance & Tooling

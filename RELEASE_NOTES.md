@@ -1,16 +1,16 @@
-# next-watch v1.1.1
+# next-watch v1.1.2
 
-**Released:** 2026-12-23 · **Bump:** `explicit` · **Previous tag:** `v1.1.0`
+**Released:** 2026-12-23 · **Bump:** `explicit` · **Previous tag:** `v1.1.1`
 
 | Artifact | Version |
 | --- | --- |
-| Web App (`next-watch`) | `1.1.1` |
-| npm Package (`@wideway-studio/next-watch`) | `1.1.1` |
+| Web App (`next-watch`) | `1.1.2` |
+| npm Package (`@wideway-studio/next-watch`) | `1.1.2` |
 
 ## Highlights & Changes
 
 ### Maintenance & Tooling
-- remove unused deps, leftover AI Studio assets, and stale Firestore copy (`31e262c`)
+- publish next-watch to GitHub Packages on release (`49e83cf`)
 
 ## Install `@wideway-studio/next-watch`
 
@@ -20,7 +20,7 @@
 @wideway-studio:registry=https://widway-studio-watch-next.vercel.app/registry/
 ```
 ```bash
-npm install -D @wideway-studio/next-watch@1.1.1
+npm install -D @wideway-studio/next-watch@1.1.2
 ```
 
 ### Local CLI usage
@@ -31,9 +31,9 @@ npx next-watch watch
 
 ## Release Artifact Integrity
 
-- **File:** `wideway-studio-next-watch-1.1.1.tgz` (10.4 KB / 10626 bytes)
-- **SHA-256:** `8f94612cc13920b313771eeeff51d8c2ff735d5812612696564b6e924e41f18f`
-- **SRI (SHA-512):** `sha512-skOefigt53t1wnKUeQ3wyITCEoyrXdV77ldykZEMFw/ArlzSKfaAI+7z0m9XyW+JntJQzOmYg7CLAks54rUAWA==`
+- **File:** `wideway-studio-next-watch-1.1.2.tgz` (10.4 KB / 10670 bytes)
+- **SHA-256:** `c8ab8f7b7d39ce07c4ddaa0d155eacad67b6fca75ba332c9d5862863563af593`
+- **SRI (SHA-512):** `sha512-E5JzBoUz9rklWcwmnwxGUStQcuV33WavZYOWEHxFhn/UMHWoKO19ugby8iKOJbhMh60f9I23wHpDg4JaPaB3Sw==`
 
 ## Verification Checklist
 - [x] Root `package.json` and `packages/wid-way-next-watch/package.json` versions synchronized
