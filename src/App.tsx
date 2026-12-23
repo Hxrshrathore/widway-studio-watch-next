@@ -652,12 +652,12 @@ export default function App() {
   const studioHeaderTransparent = !studioScrolled && !mobileMenuOpen;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#1D1D1F]">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-[#1D1D1F]">
       {/* Apple-inspired Top Bar: compositor-only frosted surface transition */}
       <header
         data-scrolled={studioScrolled ? 'true' : 'false'}
         data-surface={studioHeaderTransparent ? 'transparent' : 'frosted'}
-        className="glass-header-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
+        className="glass-header-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b px-3 sm:gap-6 sm:px-6"
       >
         {/* Zone 1: Single text element wordmark */}
         <button
@@ -755,9 +755,10 @@ export default function App() {
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="rounded-full bg-[#0071E3] px-4 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#0077ED] whitespace-nowrap shrink-0"
+            className="rounded-full bg-[#0071E3] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#0077ED] sm:px-4 whitespace-nowrap shrink-0"
           >
-            Import Project
+            <span className="sm:hidden">Import</span>
+            <span className="hidden sm:inline">Import Project</span>
           </button>
 
           <button
@@ -779,7 +780,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.97 }}
                 transition={{ duration: 0.18, ease: EASE_APPLE }}
-                className="apple-card absolute right-0 top-12 z-50 w-80 overflow-hidden rounded-[20px] p-0 shadow-[0_18px_50px_rgba(0,0,0,0.16)]"
+                className="apple-card fixed inset-x-3 top-16 z-50 overflow-hidden rounded-[20px] p-0 shadow-[0_18px_50px_rgba(0,0,0,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-80"
               >
                 <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3">
                   <span className="text-xs font-semibold text-[#1D1D1F]">Notifications</span>
@@ -828,7 +829,7 @@ export default function App() {
             transition={{ duration: 0.22, ease: EASE_APPLE }}
             className="overflow-hidden border-b border-black/[0.06] bg-white md:hidden"
           >
-            <div className="flex flex-wrap items-center gap-1 px-4 py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 px-3 py-3 sm:px-4">
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}
@@ -837,20 +838,34 @@ export default function App() {
                     setView(item.id);
                     setMobileMenuOpen(false);
                   }}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                  className={`rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap ${
                     view === item.id ? 'bg-[#1D1D1F] text-white' : 'text-[#6E6E73] hover:bg-black/[0.05]'
                   }`}
                 >
                   {item.label}
                 </button>
               ))}
-              <button
-                type="button"
-                onClick={handleSignOut}
-                className="ml-auto rounded-full px-3 py-1.5 text-xs font-medium text-[#6E6E73]"
-              >
-                Sign Out
-              </button>
+              <div className="mt-1.5 flex w-full items-center justify-between border-t border-black/[0.06] pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setAskOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0071E3]/25 bg-white px-3.5 py-1.5 text-xs font-medium text-[#0071E3]"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Ask AI
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+              </div>
             </div>
           </motion.nav>
         )}
@@ -951,7 +966,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.96 }}
             transition={SPRING_SNAPPY}
-            className="apple-card fixed bottom-5 right-5 z-50 w-80 rounded-[18px] border border-black/[0.1] bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)]"
+            className="apple-card fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 rounded-[18px] border border-black/[0.1] bg-white p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-80"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F]">

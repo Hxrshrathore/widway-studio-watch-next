@@ -102,7 +102,7 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({
             className="fixed inset-y-0 right-0 z-40 flex w-full max-w-lg flex-col border-l border-black/[0.08] bg-[#FBFBFD] shadow-[0_20px_60px_rgba(0,0,0,0.16)]"
           >
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 border-b border-black/[0.07] bg-white px-6 py-5">
+      <div className="flex items-start justify-between gap-3 border-b border-black/[0.07] bg-white px-4 py-4 sm:gap-4 sm:px-6 sm:py-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
             <span>{node.direct ? 'Direct dependency' : `Transitive · depth ${node.depth}`}</span>
@@ -129,7 +129,7 @@ export const NodeInspectorDrawer: React.FC<NodeInspectorDrawerProps> = ({
       </div>
 
       {/* Scrollable Body */}
-      <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+      <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
         {/* Verified Source Facts Grid */}
         <section className="apple-card rounded-[18px] p-5">
           <h3 className="text-xs font-semibold text-[#1D1D1F]">Verified Registry Facts</h3>

@@ -43,6 +43,16 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
   const hoverRef = useRef(false);
 
   const [minimized, setMinimized] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompact(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const [hovered, setHovered] = useState(false);
   const [cardHovered, setCardHovered] = useState(false);
   const [mood, setMood] = useState<MascotMood>('idle');
@@ -246,7 +256,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
         transition={SPRING_SNAPPY}
         aria-label="Show Wideway mascot"
         title="Show mascot"
-        className="fixed bottom-5 right-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#1D53E6]/30 bg-[#1D53E6] text-white shadow-[0_8px_24px_rgba(29,83,230,0.35)] transition-transform"
+        className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#1D53E6]/30 bg-[#1D53E6] text-white shadow-[0_8px_24px_rgba(29,83,230,0.35)] transition-transform sm:bottom-5 sm:right-5"
       >
         <Eye className="h-4 w-4" />
       </motion.button>
@@ -267,7 +277,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
         setHovered(false);
         setMood((cur) => (cur === 'curious' ? 'idle' : cur));
       }}
-      className="pointer-events-none fixed bottom-4 right-4 z-40 flex flex-col items-end select-none sm:bottom-5 sm:right-5"
+      className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex flex-col items-end select-none sm:bottom-5 sm:right-5"
     >
       {/* Interactive promo & tip speech card */}
       <AnimatePresence mode="wait">
@@ -375,9 +385,9 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
         }}
         className="pointer-events-auto relative rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0071E3] focus-visible:ring-offset-2"
       >
-        {/* Hover-revealed tuck-away button */}
+        {/* Hover-revealed (or always subtly reachable on mobile touch) tuck-away button */}
         <AnimatePresence>
-          {hovered && (
+          {(hovered || isCompact) && (
             <motion.button
               type="button"
               onPointerDown={(e) => e.stopPropagation()}
@@ -403,7 +413,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
 
         <GooeyMascot
           mood={mood}
-          size={84}
+          size={isCompact ? 58 : 84}
           interactive
           pokeToken={pokeToken}
           perkToken={perkToken}

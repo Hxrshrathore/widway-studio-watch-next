@@ -227,14 +227,14 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
   };
 
   return (
-    <div className="mx-auto max-w-[1120px] space-y-16 px-6 py-14 sm:py-16">
+    <div className="mx-auto max-w-[1120px] space-y-10 px-4 py-8 sm:space-y-16 sm:px-6 sm:py-16">
       {/* Hero */}
-      <header className="space-y-5 border-b border-black/[0.07] pb-12 text-center">
+      <header className="space-y-4 border-b border-black/[0.07] pb-8 text-center sm:space-y-5 sm:pb-12">
         <p className="inline-flex items-center gap-2 text-xs font-medium text-[#0071E3]">
           <PlugZap className="h-4 w-4" />
           <span>Model Context Protocol · Pro Plan</span>
         </p>
-        <h1 className="mx-auto max-w-3xl font-display text-4xl font-semibold leading-[1.06] tracking-[-0.032em] text-[#1D1D1F] sm:text-5xl">
+        <h1 className="mx-auto max-w-3xl font-display text-3xl font-semibold leading-[1.06] tracking-[-0.032em] text-[#1D1D1F] sm:text-5xl">
           Connect your AI coding agent to every connected repo.
         </h1>
         <p className="mx-auto max-w-2xl text-[15px] leading-relaxed text-[#6E6E73] sm:text-[16px]">
@@ -291,12 +291,12 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
               One endpoint, every editor.
             </h2>
           </div>
-          <p className="font-mono text-xs text-[#6E6E73]">{endpoint}</p>
+          <p className="break-all font-mono text-xs text-[#6E6E73]">{endpoint}</p>
         </div>
 
-        <div className="apple-card overflow-hidden rounded-[24px]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3 sm:px-5">
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="MCP client config">
+        <div className="apple-card overflow-hidden rounded-[22px] sm:rounded-[24px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#FBFBFD] px-3.5 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
+            <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="tablist" aria-label="MCP client config">
               {(
                 [
                   { id: 'claude', label: 'Claude Code' },
@@ -314,7 +314,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
                     role="tab"
                     aria-selected={active}
                     onClick={() => setClient(opt.id)}
-                    className={`relative whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                       active ? 'text-white' : 'text-[#6E6E73] hover:text-[#1D1D1F]'
                     }`}
                   >
@@ -345,7 +345,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
             </button>
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div className="p-3.5 sm:p-6">
             <AnimatePresence mode="wait" initial={false}>
               <motion.pre
                 key={client}
@@ -353,7 +353,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                className="overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#1D1D1F] p-4 font-mono text-[12px] leading-relaxed text-slate-100"
+                className="overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#1D1D1F] p-3 font-mono text-[11px] leading-relaxed text-slate-100 sm:p-4 sm:text-[12px]"
               >
                 {snippetByClient[client]}
               </motion.pre>
@@ -457,10 +457,10 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
             <motion.div
               key={tool.name}
               variants={staggerItem}
-              className="apple-card rounded-[20px] p-5"
+              className="apple-card min-w-0 rounded-[20px] p-4 sm:p-5"
             >
-              <div className="flex items-start justify-between gap-3">
-                <code className="font-mono text-[12px] font-semibold text-[#1D1D1F]">
+              <div className="flex flex-wrap items-start justify-between gap-1.5 sm:gap-3">
+                <code className="break-all font-mono text-[12px] font-semibold text-[#1D1D1F]">
                   {tool.name}
                 </code>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#6E6E73]">
@@ -522,7 +522,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.2 }}
         transition={{ duration: 0.4, ease: EASE_APPLE }}
-        className="apple-card overflow-hidden rounded-[28px] p-7 sm:p-9"
+        className="apple-card overflow-hidden rounded-[22px] p-5 sm:rounded-[28px] sm:p-9"
       >
         <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
           <div className="space-y-3">

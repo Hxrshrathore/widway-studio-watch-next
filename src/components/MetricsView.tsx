@@ -104,12 +104,12 @@ export const MetricsView: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-[1280px] space-y-10 px-6 py-10">
+    <div className="mx-auto max-w-[1280px] space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-10">
       <section className="pb-1">
         <p className="text-xs font-medium tracking-[0.02em] text-[#6E6E73]">
           Methodology & Validation
         </p>
-        <h1 className="mt-1.5 font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-4xl">
+        <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-4xl">
           Risk Scoring Rules & Audit Benchmarks
         </h1>
         <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-[#6E6E73]">
@@ -120,10 +120,10 @@ export const MetricsView: React.FC = () => {
       {/* Benchmark KPIs vs npm audit */}
       {bench && (
         <section className="space-y-6">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="apple-card rounded-[20px] p-5 sm:p-6">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <div className="apple-card rounded-[20px] p-4 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Match Rate vs npm audit</p>
-              <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#248A3D] sm:text-4xl">
+              <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#248A3D] sm:mt-3 sm:text-4xl">
                 <Counter value={bench.summary.recall} suffix="%" duration={0.75} bounce={0.2} motionBlur tabular />
               </p>
               <p className="mt-2 font-mono text-[11px] tabular-nums text-[#86868B]">
@@ -132,9 +132,9 @@ export const MetricsView: React.FC = () => {
                 <Counter value={bench.summary.extras} duration={0.55} intro={false} /> extras
               </p>
             </div>
-            <div className="apple-card rounded-[20px] p-5 sm:p-6">
+            <div className="apple-card rounded-[20px] p-4 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Mean Scan Time</p>
-              <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] sm:text-4xl">
+              <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] sm:mt-3 sm:text-4xl">
                 <Counter value={bench.summary.avgScanTimeMs} duration={0.75} bounce={0.2} motionBlur tabular />
                 <span className="ml-1 text-sm font-normal text-[#86868B]">ms</span>
               </p>
@@ -142,9 +142,9 @@ export const MetricsView: React.FC = () => {
                 npm audit baseline <Counter value={bench.summary.avgNpmAuditTimeMs} suffix=" ms" duration={0.6} intro={false} />
               </p>
             </div>
-            <div className="apple-card rounded-[20px] p-5 sm:p-6">
+            <div className="apple-card rounded-[20px] p-4 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Upgrade Install & Test Pass</p>
-              <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#0071E3] sm:text-4xl">
+              <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#0071E3] sm:mt-3 sm:text-4xl">
                 <Counter value={bench.summary.upgradePassRate} suffix="%" duration={0.75} bounce={0.2} motionBlur tabular />
               </p>
               <p className="mt-2 font-mono text-[11px] tabular-nums text-[#86868B]">
@@ -152,9 +152,9 @@ export const MetricsView: React.FC = () => {
                 <Counter value={bench.summary.suggestedUpgradesTotal} duration={0.55} intro={false} /> fixes passed tests
               </p>
             </div>
-            <div className="apple-card rounded-[20px] p-5 sm:p-6">
+            <div className="apple-card rounded-[20px] p-4 sm:p-6">
               <p className="text-xs font-medium text-[#6E6E73]">Precision Across Fixtures</p>
-              <p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] sm:text-4xl">
+              <p className="mt-2.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[#1D1D1F] sm:mt-3 sm:text-4xl">
                 <Counter value={bench.summary.precision} suffix="%" duration={0.75} bounce={0.2} motionBlur tabular />
               </p>
               <p className="mt-2 text-[11px] text-[#86868B]">
@@ -166,7 +166,7 @@ export const MetricsView: React.FC = () => {
 
           <div className="apple-card overflow-hidden rounded-[22px]">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[680px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-black/[0.06] bg-[#FBFBFD] text-[#6E6E73]">
                     <th className="py-3.5 pl-6 pr-4 font-medium">Test Project</th>
@@ -217,7 +217,7 @@ export const MetricsView: React.FC = () => {
 
       {/* Risk Formula + Interactive Calculator */}
       <section className="grid gap-6 border-t border-black/[0.07] pt-10 lg:grid-cols-2">
-        <div className="apple-card flex flex-col justify-between rounded-[22px] p-6 sm:p-7">
+        <div className="apple-card flex flex-col justify-between rounded-[22px] p-4 sm:p-7">
           <div className="space-y-5">
             <div>
               <h2 className="font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
@@ -237,7 +237,7 @@ export const MetricsView: React.FC = () => {
 ))`}
             </pre>
           </div>
-          <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-black/[0.06] pt-5 text-xs text-[#6E6E73]">
+          <dl className="mt-6 grid grid-cols-1 gap-x-6 gap-y-3 border-t border-black/[0.06] pt-5 text-xs text-[#6E6E73] sm:grid-cols-2 sm:gap-y-4">
             <div>
               <dt className="font-medium text-[#1D1D1F]">Severity Base</dt>
               <dd className="mt-1 font-mono tabular-nums">CRITICAL 40 · HIGH 28 · MOD 16 · LOW 7</dd>
@@ -258,7 +258,7 @@ export const MetricsView: React.FC = () => {
         </div>
 
         {/* Interactive calculator */}
-        <div className="apple-card rounded-[22px] p-6 sm:p-7">
+        <div className="apple-card rounded-[22px] p-4 sm:p-7">
           <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] pb-5">
             <div>
               <h3 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
@@ -285,7 +285,7 @@ export const MetricsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-4 text-xs">
+          <div className="mt-5 grid grid-cols-1 gap-3.5 text-xs sm:grid-cols-2 sm:gap-4">
             <label className="block">
               <span className="font-medium text-[#6E6E73]">Severity</span>
               <select

@@ -342,6 +342,11 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('radial');
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter3D>('ALL');
   const [dockOpen, setDockOpen] = useState(true);
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setDockOpen(false);
+    }
+  }, []);
   const [hoveredInfo, setHoveredInfo] = useState<{
     node: DependencyNode;
     x: number;
@@ -864,7 +869,7 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
 
   if (webglError) {
     return (
-      <div className="flex h-[calc(100vh-3.5rem)] w-full flex-col items-center justify-center bg-[#EEF0F4] px-6 text-center">
+      <div className="flex h-[calc(100dvh-3.5rem)] w-full flex-col items-center justify-center bg-[#EEF0F4] px-4 text-center sm:px-6">
         <p className="font-display text-xl font-semibold text-[#1D1D1F]">3D Graph Unavailable</p>
         <p className="mt-2 max-w-md text-sm text-[#6E6E73]">{webglError}</p>
       </div>
@@ -873,7 +878,7 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
 
   return (
     <div
-      className="relative h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-[#EEF0F4]"
+      className="relative h-[calc(100dvh-3.5rem)] w-full overflow-hidden bg-[#EEF0F4]"
       data-testid="dependency-3d-viewport"
       data-node-count={snapshot.nodes.length}
       data-layout={layoutMode}
@@ -882,11 +887,11 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
       <div ref={mountRef} className="h-full w-full" data-testid="three-canvas-container" />
 
       {/* Minimal top-left alabaster readout (solid rgba surface, no backdrop-filter over WebGL) */}
-      <div className="pointer-events-none absolute top-5 left-5 rounded-2xl border border-black/[0.06] bg-white/94 px-4 py-3 shadow-[0_4px_20px_rgba(0,0,0,0.06)]">
-        <h1 className="font-display text-sm font-semibold tracking-tight text-[#1D1D1F]">
+      <div className="pointer-events-none absolute top-3 left-3 right-3 rounded-2xl border border-black/[0.06] bg-white/94 px-3.5 py-2.5 shadow-[0_4px_20px_rgba(0,0,0,0.06)] sm:top-5 sm:left-5 sm:right-auto sm:px-4 sm:py-3">
+        <h1 className="truncate font-display text-sm font-semibold tracking-tight text-[#1D1D1F]">
           {snapshot.projectName}
         </h1>
-        <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#6E6E73]">
+        <p className="mt-0.5 font-mono text-[10.5px] tabular-nums text-[#6E6E73] sm:text-[11px]">
           {snapshot.summary.directCount} direct · {snapshot.summary.transitiveCount} transitive · depth {snapshot.summary.maxDepth}
         </p>
       </div>
@@ -896,7 +901,7 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
         <div
           className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-xl border border-black/[0.08] bg-white/98 px-3.5 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.12)]"
           style={{
-            left: Math.min(Math.max(hoveredInfo.x, 120), 1280),
+            left: Math.min(Math.max(hoveredInfo.x, 110), (typeof window !== 'undefined' ? window.innerWidth : 1280) - 110),
             top: Math.max(hoveredInfo.y - 10, 68),
           }}
         >
@@ -927,7 +932,7 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
       </div>
 
       {/* Collapsible Apple Floating Bottom Control Dock (solid rgba, zero backdrop-filter over WebGL) */}
-      <div className="absolute bottom-5 left-1/2 z-10 flex w-fit max-w-[94vw] -translate-x-1/2 flex-col items-center">
+      <div className="absolute bottom-[calc(0.85rem+env(safe-area-inset-bottom))] left-1/2 z-10 flex w-fit max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-col items-center sm:bottom-5 sm:max-w-[94vw]">
         <button
           type="button"
           onClick={() => setDockOpen((v) => !v)}
@@ -939,7 +944,7 @@ export const DependencyScene3D: React.FC<DependencyScene3DProps> = ({
         </button>
 
         {dockOpen && (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-black/[0.08] bg-white/95 px-2.5 py-2 shadow-[0_10px_34px_rgba(0,0,0,0.10)] md:flex-nowrap">
+          <div className="flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-1.5 overflow-x-auto rounded-2xl border border-black/[0.08] bg-white/95 px-2.5 py-2 shadow-[0_10px_34px_rgba(0,0,0,0.10)] md:flex-nowrap">
             {/* Camera presets */}
             <div className="flex items-center gap-0.5 pr-2 md:border-r md:border-black/[0.08]">
               <button

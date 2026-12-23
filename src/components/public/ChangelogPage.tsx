@@ -48,7 +48,7 @@ const RELEASES = [
 
 export const ChangelogPage: React.FC<ChangelogPageProps> = ({ onNavigate }) => {
   return (
-    <div className="mx-auto max-w-[920px] space-y-10 px-6 py-12">
+    <div className="mx-auto max-w-[920px] space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
       <header className="space-y-3 border-b border-black/[0.07] pb-8">
         <div className="flex items-center gap-2 text-xs font-medium text-[#0071E3]">
           <Tag className="h-4 w-4" />
@@ -65,7 +65,7 @@ export const ChangelogPage: React.FC<ChangelogPageProps> = ({ onNavigate }) => {
 
       <div className="space-y-8">
         {RELEASES.map((rel) => (
-          <article key={rel.version} className="apple-card rounded-[28px] p-7 sm:p-9">
+          <article key={rel.version} className="apple-card rounded-[22px] p-5 sm:rounded-[28px] sm:p-9">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] pb-5">
               <div className="flex items-center gap-3">
                 <span className="font-mono text-2xl font-semibold text-[#1D1D1F]">

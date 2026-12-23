@@ -513,7 +513,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-4 pt-[11vh] backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center bg-black/25 px-3 pt-[5vh] backdrop-blur-sm sm:px-4 sm:pt-[11vh]"
           onClick={(e) => {
             if (e.target === e.currentTarget) onClose();
           }}
@@ -525,7 +525,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.28, ease: EASE_APPLE } }}
             exit={{ opacity: 0, scale: 0.97, y: 8, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
-            className={`voice-modal-shell w-full max-w-2xl overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-[0_28px_90px_rgba(0,0,0,0.22)] ${
+            className={`voice-modal-shell flex max-h-[88dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[22px] border border-black/[0.08] bg-white shadow-[0_28px_90px_rgba(0,0,0,0.22)] sm:rounded-[24px] ${
               phaseMeta.isActive ? 'voice-modal-shell-active' : ''
             }`}
           >
@@ -546,7 +546,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
               void runAsk(query, false);
             }
           }}
-          className="flex items-center gap-2.5 border-b border-black/[0.06] px-5 py-3.5"
+          className="flex items-center gap-2 border-b border-black/[0.06] px-3.5 py-3 sm:gap-2.5 sm:px-5 sm:py-3.5"
         >
           <Sparkles className="ai-sparkle-twinkle h-4.5 w-4.5 shrink-0 text-[#0071E3]" />
           <input

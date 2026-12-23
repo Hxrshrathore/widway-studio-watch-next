@@ -243,7 +243,7 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
   const canSimulateSwitch = Boolean(data.billing?.simulatedBillingAllowed);
 
   return (
-    <section className="apple-card space-y-6 rounded-[26px] p-6 sm:p-7">
+    <section className="apple-card space-y-5 rounded-[22px] p-4 sm:space-y-6 sm:rounded-[26px] sm:p-7">
       <div className="flex flex-col justify-between gap-3 border-b border-black/[0.06] pb-4 sm:flex-row sm:items-center">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0071E3]">
@@ -306,7 +306,7 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
       </div>
 
       {/* Live Usage Meters */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5">
         {[
           { label: 'Connected Repos', q: data.quotas.projects },
           { label: 'AI Calls Today', q: data.quotas.dailyAiCalls },
@@ -316,7 +316,7 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
         ].map(({ label, q }) => {
           const pct = q.limit ? Math.min(100, Math.round((q.current / q.limit) * 100)) : 0;
           return (
-            <div key={label} className="rounded-2xl border border-black/[0.06] bg-[#FBFBFD] p-4">
+            <div key={label} className="rounded-2xl border border-black/[0.06] bg-[#FBFBFD] p-3.5 last:col-span-2 sm:p-4 sm:last:col-span-1">
               <p className="text-[11px] font-medium text-[#6E6E73]">{label}</p>
               <p className="mt-1 font-mono text-lg font-semibold text-[#1D1D1F] tabular-nums">
                 <Counter value={q.current} duration={0.65} bounce={0.2} motionBlur tabular />
@@ -423,8 +423,8 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
 
       {/* Storage Backend & Billing Status */}
       <div className="flex flex-col gap-3 rounded-2xl border border-black/[0.06] bg-[#FBFBFD] p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-0.5">
-          <p className="text-xs font-semibold text-[#1D1D1F]">
+        <div className="space-y-0.5 min-w-0">
+          <p className="break-words text-xs font-semibold text-[#1D1D1F]">
             Active Storage: <span className="font-mono text-[#0071E3]">{data.plan.storageBackend || data.plan.reportingMode}</span>
           </p>
           <p className="text-[11px] text-[#6E6E73]">

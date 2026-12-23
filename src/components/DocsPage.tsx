@@ -33,6 +33,17 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const manualScrollLockUntil = useRef<number>(0);
+  const mobileNavScrollRef = useRef<HTMLDivElement | null>(null);
+  const pillRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+
+  // Keep the active section pill centered inside the mobile horizontal strip without scrolling the page vertically
+  useEffect(() => {
+    const container = mobileNavScrollRef.current;
+    const pill = pillRefs.current[activeSection];
+    if (!container || !pill || container.scrollWidth <= container.clientWidth) return;
+    const targetLeft = pill.offsetLeft - (container.clientWidth - pill.offsetWidth) / 2;
+    container.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+  }, [activeSection]);
 
   // Scroll-spy: auto-highlight the sidebar tab matching the section currently in view
   useEffect(() => {
@@ -113,51 +124,59 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
 
   const CodeBlock = ({ id, title, code }: { id: string; title?: string; code: string }) => (
     <div className="overflow-hidden rounded-[16px] border border-black/[0.07] bg-[#F5F5F7]">
-      <div className="flex items-center justify-between border-b border-black/[0.06] bg-white/70 px-4 py-2 text-[11px]">
-        <span className="font-mono font-medium text-[#6E6E73]">{title || 'terminal'}</span>
+      <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] bg-white/70 px-3 py-2 text-[11px] sm:px-4">
+        <span className="min-w-0 truncate font-mono font-medium text-[#6E6E73]">{title || 'terminal'}</span>
         <button
           type="button"
           onClick={() => copyBlock(id, code)}
-          className="inline-flex items-center gap-1 font-medium text-[#0071E3] hover:text-[#0077ED]"
+          className="inline-flex shrink-0 items-center gap-1 font-medium text-[#0071E3] hover:text-[#0077ED]"
         >
           {copiedKey === id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           {copiedKey === id ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-[#1D1D1F]">
+      <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-[#1D1D1F] sm:p-4 sm:text-xs">
         <code>{code}</code>
       </pre>
     </div>
   );
 
   const content = (
-    <div className="mx-auto flex max-w-[1220px] flex-col gap-10 px-6 py-10 lg:flex-row">
-      {/* Sticky Left Sidebar */}
-      <aside className="lg:w-56 lg:shrink-0">
-        <div className="lg:sticky lg:top-20 lg:transform-gpu space-y-1">
-          <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
+    <div className="mx-auto flex max-w-[1220px] flex-col gap-6 px-4 py-6 sm:gap-10 sm:px-6 sm:py-10 lg:flex-row">
+      {/* Mobile sticky horizontal pill nav; Desktop sticky vertical sidebar */}
+      <aside className="sticky top-14 z-20 -mx-4 border-b border-black/[0.06] bg-[#F5F5F7]/92 px-4 py-2.5 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#0F1013]/92 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:w-56 lg:shrink-0 lg:border-b-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none lg:dark:bg-transparent">
+        <div className="lg:sticky lg:top-20 lg:transform-gpu">
+          <p className="mb-3 hidden px-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B] lg:block">
             Documentation
           </p>
-          {SECTIONS.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              aria-current={activeSection === s.id ? 'true' : undefined}
-              onClick={() => {
-                manualScrollLockUntil.current = performance.now() + 700;
-                setActiveSection(s.id);
-              }}
-              className={`block rounded-xl px-3 py-2 text-[13px] font-medium transition-colors duration-150 ${
-                activeSection === s.id
-                  ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
-              }`}
-            >
-              {s.label}
-            </a>
-          ))}
+          <div
+            ref={mobileNavScrollRef}
+            className="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-visible lg:pb-0"
+          >
+            {SECTIONS.map((s) => (
+              <a
+                key={s.id}
+                ref={(el) => {
+                  pillRefs.current[s.id] = el;
+                }}
+                href={`#${s.id}`}
+                aria-current={activeSection === s.id ? 'true' : undefined}
+                onClick={() => {
+                  manualScrollLockUntil.current = performance.now() + 700;
+                  setActiveSection(s.id);
+                }}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors duration-150 lg:rounded-xl lg:px-3 lg:py-2 lg:text-[13px] ${
+                  activeSection === s.id
+                    ? 'bg-white text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
+                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                }`}
+              >
+                {s.label}
+              </a>
+            ))}
+          </div>
 
-          <div className="pt-5 px-3">
+          <div className="hidden px-3 pt-5 lg:block">
             <a
               href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"
               className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-3.5 py-2 text-xs font-medium text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#FBFBFD]"
@@ -182,7 +201,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </header>
 
         {/* Quick Start */}
-        <section id="quickstart" className="scroll-mt-24 space-y-4">
+        <section id="quickstart" className="scroll-mt-32 lg:scroll-mt-24 space-y-4">
           <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
             Quick Start
           </h2>
@@ -207,12 +226,12 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </section>
 
         {/* CLI Reference */}
-        <section id="cli" className="scroll-mt-24 space-y-4">
+        <section id="cli" className="scroll-mt-32 lg:scroll-mt-24 space-y-4">
           <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
             CLI Reference
           </h2>
-          <div className="apple-card overflow-hidden rounded-[20px]">
-            <table className="w-full text-left text-xs">
+          <div className="apple-card overflow-x-auto rounded-[20px]">
+            <table className="w-full min-w-[460px] text-left text-xs">
               <thead>
                 <tr className="border-b border-black/[0.06] bg-[#FBFBFD] text-[#6E6E73]">
                   <th className="py-3 pl-5 pr-4 font-medium">Command</th>
@@ -253,7 +272,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </section>
 
         {/* Hidden Dependencies */}
-        <section id="hidden-deps" className="scroll-mt-24 space-y-4">
+        <section id="hidden-deps" className="scroll-mt-32 lg:scroll-mt-24 space-y-4">
           <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
             Hidden Dependency Detection
           </h2>
@@ -277,7 +296,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </section>
 
         {/* Alerts & Email */}
-        <section id="alerts" className="scroll-mt-24 space-y-4">
+        <section id="alerts" className="scroll-mt-32 lg:scroll-mt-24 space-y-4">
           <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
             Pop-up, Browser & Email Alerts
           </h2>
@@ -295,7 +314,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </section>
 
         {/* How to Host on npmjs.com */}
-        <section id="publish-npm" className="scroll-mt-24 space-y-5">
+        <section id="publish-npm" className="scroll-mt-32 lg:scroll-mt-24 space-y-5">
           <div>
             <p className="text-xs font-medium text-[#0071E3]">Distribution Guide</p>
             <h2 className="mt-1 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
@@ -336,7 +355,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </section>
 
         {/* Live Package Source Code Viewer */}
-        <section id="source" className="scroll-mt-24 space-y-4">
+        <section id="source" className="scroll-mt-32 lg:scroll-mt-24 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <FileCode2 className="h-5 w-5 text-[#0071E3]" />
@@ -382,7 +401,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
                   {copiedKey === 'live-src' ? 'Copied' : 'Copy'}
                 </button>
               </div>
-              <pre data-lenis-prevent-vertical className="max-h-[460px] overflow-auto overscroll-contain bg-[#F5F5F7] p-5 font-mono text-[11px] leading-relaxed text-[#1D1D1F]">
+              <pre data-lenis-prevent-vertical className="max-h-[460px] overflow-auto overscroll-contain bg-[#F5F5F7] p-3 font-mono text-[11px] leading-relaxed text-[#1D1D1F] sm:p-5">
                 <code>{activeSource}</code>
               </pre>
             </div>
@@ -394,7 +413,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         </section>
 
         {/* Security & AI Rules */}
-        <section id="security" className="scroll-mt-24 space-y-3 pb-12">
+        <section id="security" className="scroll-mt-32 lg:scroll-mt-24 space-y-3 pb-12">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-[#248A3D]" />
             <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
@@ -428,25 +447,25 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
+    <div className="min-h-dvh bg-[#F5F5F7] text-[#1D1D1F]">
       <header
         data-scrolled={scrolled ? 'true' : 'false'}
         data-surface={scrolled ? 'frosted' : 'transparent'}
-        className="glass-header-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
+        className="glass-header-surface sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b px-4 sm:gap-6 sm:px-6"
       >
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6E6E73] transition-colors hover:text-[#1D1D1F]"
+          className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-[#6E6E73] transition-colors hover:text-[#1D1D1F]"
         >
           <ArrowLeft className="h-4 w-4" />
           Back
         </button>
-        <span className="inline-flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white">
+        <span className="inline-flex min-w-0 items-center gap-2 truncate font-display text-[15px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white sm:text-[17px]">
           <BrandLogo size={22} title="next-watch logo" />
-          next-watch Docs
+          <span className="truncate">next-watch Docs</span>
         </span>
-        <div className="w-16" aria-hidden="true" />
+        <div className="w-10 shrink-0 sm:w-16" aria-hidden="true" />
       </header>
       <main>{content}</main>
     </div>

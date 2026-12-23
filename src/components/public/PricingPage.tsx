@@ -28,7 +28,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('annual');
 
   return (
-    <div className="mx-auto max-w-[1120px] space-y-12 px-6 py-12">
+    <div className="mx-auto max-w-[1120px] space-y-8 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-12">
       <header className="space-y-4 border-b border-black/[0.07] pb-8 text-center">
         <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0071E3]">
           <Layers className="h-4 w-4" />
@@ -124,7 +124,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
               variants={staggerItem}
               whileHover={{ y: -4 }}
               transition={{ duration: 0.22, ease: EASE_APPLE }}
-              className={`apple-card flex flex-col rounded-[28px] p-7 ${
+              className={`apple-card flex flex-col rounded-[22px] p-5 sm:rounded-[28px] sm:p-7 ${
                 isPro ? 'border border-[#0071E3]/40 ring-1 ring-[#0071E3]/15' : ''
               }`}
             >
@@ -352,7 +352,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
       </section>
 
       {/* MCP Callout */}
-      <section className="apple-card flex flex-col items-start justify-between gap-5 rounded-[24px] p-6 sm:flex-row sm:items-center sm:p-7">
+      <section className="apple-card flex flex-col items-start justify-between gap-4 rounded-[22px] p-5 sm:flex-row sm:items-center sm:gap-5 sm:rounded-[24px] sm:p-7">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0071E3]">
             <PlugZap className="h-4 w-4" />

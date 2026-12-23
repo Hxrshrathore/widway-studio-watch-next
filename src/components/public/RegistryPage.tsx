@@ -150,15 +150,15 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
   const publishSnippet = `# Configure token from your Developer Hub API Keys\necho "${registryUrl.replace(/^https?:/, '')}:_authToken=wdw_live_YOUR_KEY" >> .npmrc\n\n# Publish any scoped or unscoped package to this registry\nnpm publish --registry ${registryUrl}`;
 
   return (
-    <div className="mx-auto max-w-[1040px] space-y-10 px-6 py-12">
-      <header className="space-y-4 border-b border-black/[0.07] pb-8">
+    <div className="mx-auto max-w-[1040px] space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
+      <header className="space-y-4 border-b border-black/[0.07] pb-6 sm:pb-8">
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#0071E3]">
           <Package className="h-4 w-4" />
           <span>npm-Compatible Registry · Protocol v1</span>
         </div>
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-5xl">
+          <div className="min-w-0">
+            <h1 className="break-all font-display text-2xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:break-normal sm:text-5xl">
               {info?.name || '@wideway-studio/next-watch'}
             </h1>
             <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
@@ -194,8 +194,8 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
       )}
 
       {/* Package Metadata KPI Strip */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="apple-card rounded-[20px] p-5">
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="apple-card rounded-[20px] p-4 sm:p-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#86868B]">
             Registry Packages
           </p>
@@ -203,7 +203,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             <Counter value={packages.length || 1} duration={0.65} />
           </p>
         </div>
-        <div className="apple-card rounded-[20px] p-5">
+        <div className="apple-card rounded-[20px] p-4 sm:p-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#86868B]">
             Tarball Size
           </p>
@@ -220,7 +220,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             )}
           </p>
         </div>
-        <div className="apple-card rounded-[20px] p-5">
+        <div className="apple-card rounded-[20px] p-4 sm:p-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#86868B]">
             Default Mode
           </p>
@@ -228,7 +228,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             Self-Host
           </p>
         </div>
-        <div className="apple-card rounded-[20px] p-5">
+        <div className="apple-card rounded-[20px] p-4 sm:p-5">
           <p className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#86868B]">
             Latest Version
           </p>
@@ -239,8 +239,8 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Live Package Search & Catalog */}
-      <section className="apple-card overflow-hidden rounded-[24px]">
-        <div className="flex flex-col justify-between gap-3 border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-4 sm:flex-row sm:items-center">
+      <section className="apple-card overflow-hidden rounded-[22px] sm:rounded-[24px]">
+        <div className="flex flex-col justify-between gap-3 border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3.5 sm:flex-row sm:items-center sm:px-6 sm:py-4">
           <div>
             <h2 className="font-display text-lg font-semibold text-[#1D1D1F]">
               Registry Packages
@@ -271,11 +271,11 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             {packages.map((pkg) => (
               <li
                 key={pkg.name}
-                className="flex flex-col justify-between gap-4 px-6 py-5 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center sm:px-6 sm:py-5"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-semibold text-[#1D1D1F]">
+                    <span className="break-all font-mono text-sm font-semibold text-[#1D1D1F]">
                       {pkg.name}
                     </span>
                     <span className="rounded-full bg-[#0071E3]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0071E3]">
@@ -315,8 +315,8 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Install & Publish Commands */}
-      <section className="apple-card overflow-hidden rounded-[24px]">
-        <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-3">
+      <section className="apple-card overflow-hidden rounded-[22px] sm:rounded-[24px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3 sm:px-6">
           <div className="flex gap-1.5">
             {(['install', 'publish'] as const).map((tab) => {
               const active = selectedTab === tab;
@@ -356,7 +356,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
           </button>
         </div>
 
-        <div className="space-y-4 p-6">
+        <div className="space-y-4 p-4 sm:p-6">
           <AnimatePresence mode="wait" initial={false}>
             {selectedTab === 'install' ? (
               <motion.div
@@ -408,7 +408,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
       </section>
 
       {/* Dummy Reporting Endpoint Tester */}
-      <section className="apple-card rounded-[24px] p-6">
+      <section className="apple-card rounded-[22px] p-4 sm:rounded-[24px] sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0071E3]">
@@ -469,7 +469,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             type="button"
             disabled={reportLoading}
             onClick={handleTestDummyReport}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ED] disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0077ED] disabled:opacity-60 sm:ml-auto sm:w-auto sm:py-1.5"
           >
             <Send className="h-3 w-3" />
             {reportLoading ? 'Sending…' : 'Send Test Report'}
@@ -493,7 +493,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
 
       {/* Integrity & Packaged Files */}
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="apple-card rounded-[24px] p-6 lg:col-span-2">
+        <div className="apple-card rounded-[22px] p-4 sm:rounded-[24px] sm:p-6 lg:col-span-2">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-4.5 w-4.5 text-[#248A3D]" />
             <h2 className="font-display text-lg font-semibold text-[#1D1D1F]">
@@ -522,7 +522,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
           </dl>
         </div>
 
-        <div className="apple-card rounded-[24px] p-6">
+        <div className="apple-card rounded-[22px] p-4 sm:rounded-[24px] sm:p-6">
           <div className="flex items-center gap-2">
             <Terminal className="h-4.5 w-4.5 text-[#0071E3]" />
             <h2 className="font-display text-lg font-semibold text-[#1D1D1F]">

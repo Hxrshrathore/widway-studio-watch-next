@@ -129,10 +129,10 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
   };
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-6 px-6 py-10">
+    <div className="mx-auto max-w-[1220px] space-y-5 px-4 py-6 sm:space-y-6 sm:px-6 sm:py-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-3xl">
             Dependencies & Findings
           </h1>
           <p className="mt-1.5 text-sm tabular-nums text-[#6E6E73]">
@@ -196,7 +196,7 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
 
       {/* Filters Toolbar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-0.5 rounded-full bg-black/[0.05] p-1">
+        <div className="flex items-center gap-0.5 overflow-x-auto rounded-full bg-black/[0.05] p-1 lg:flex-wrap lg:overflow-visible">
           {(
             [
               { id: 'ALL', label: 'All' },
@@ -232,7 +232,7 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
             <input
               type="search"
@@ -240,7 +240,7 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search package, CVE, license…"
               aria-label="Search dependencies"
-              className="w-56 rounded-full border border-black/[0.1] bg-white py-1.5 pr-3.5 pl-8 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:outline-none"
+              className="w-full rounded-full border border-black/[0.1] bg-white py-1.5 pr-3.5 pl-8 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:outline-none sm:w-56"
             />
           </div>
 

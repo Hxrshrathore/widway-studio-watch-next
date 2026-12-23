@@ -37,7 +37,7 @@ export const LicensePage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-10 px-6 py-12">
+    <div className="mx-auto max-w-[920px] space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
       <header className="space-y-3 border-b border-black/[0.07] pb-8">
         <div className="flex items-center gap-2 text-xs font-medium text-[#0071E3]">
           <Scale className="h-4 w-4" />
@@ -87,20 +87,20 @@ export const LicensePage: React.FC = () => {
       </section>
 
       <section className="apple-card overflow-hidden rounded-[22px]">
-        <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-5 py-3">
-          <span className="font-mono text-xs font-medium text-[#6E6E73]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3 sm:px-5">
+          <span className="break-all font-mono text-xs font-medium text-[#6E6E73]">
             packages/wid-way-next-watch/LICENSE
           </span>
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#0071E3] hover:text-[#0077ED]"
+            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#0071E3] hover:text-[#0077ED]"
           >
             {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? 'Copied' : 'Copy License'}
           </button>
         </div>
-        <pre className="overflow-x-auto whitespace-pre-wrap bg-white p-6 font-mono text-xs leading-relaxed text-[#1D1D1F]">
+        <pre className="overflow-x-auto whitespace-pre-wrap bg-white p-4 font-mono text-[11px] leading-relaxed text-[#1D1D1F] sm:p-6 sm:text-xs">
           {MIT_LICENSE_TEXT}
         </pre>
       </section>

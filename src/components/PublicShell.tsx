@@ -59,7 +59,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#1D1D1F] transition-colors duration-200 dark:bg-[#0F1013] dark:text-[#F2F3F5]">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-[#1D1D1F] transition-colors duration-200 dark:bg-[#0F1013] dark:text-[#F2F3F5]">
       {/* Thin Top MCP Announcement Banner on Homepage */}
       <AnimatePresence initial={false}>
         {isLanding && !mcpBannerDismissed && (
@@ -77,8 +77,8 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               className="relative flex min-h-9 items-center justify-center gap-2 border-b border-black/[0.06] bg-[#EEF4FF] px-9 py-1.5 text-center text-[12px] text-[#1D1D1F] transition-colors dark:border-white/[0.08] dark:bg-[#16181D] dark:text-[#E5E7EB]"
             >
               <PlugZap className="h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#7AA2FF]" />
-              <span className="truncate sm:whitespace-normal">
-                <strong className="font-semibold">MCP Server is live on Pro</strong>
+              <span className="truncate text-[11.5px] sm:whitespace-normal sm:text-[12px]">
+                <strong className="font-semibold">MCP is live on Pro</strong>
                 <span className="hidden text-[#4A4F5A] dark:text-[#A1A6B0] sm:inline">
                   {' '}
                   — connect Claude Code, Cursor &amp; VS Code to inspect and fix dependency bugs.
@@ -204,7 +204,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               transition={{ duration: 0.22, ease: EASE_APPLE }}
               className="overflow-hidden border-t border-black/[0.06] bg-white/95 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#16181D]/95 md:hidden"
             >
-              <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5">
+              <div className="flex flex-wrap items-center gap-1.5 px-3 py-3 sm:px-4">
                 {HEADER_LINKS.map((item) => {
                   const isActive = activeRoute === item.route;
                   return (
@@ -213,7 +213,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                       href={getPublicRouteUrl(item.route)}
                       onClick={(e) => linkClick(e, item.route)}
                       aria-current={isActive ? 'page' : undefined}
-                      className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                      className={`whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                         isActive
                           ? 'bg-[#1D1D1F] text-white dark:bg-white dark:text-[#121318]'
                           : 'text-[#6E6E73] hover:bg-black/[0.05] dark:text-[#9CA3AF] dark:hover:bg-white/[0.08]'
@@ -223,6 +223,16 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                     </a>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onSignIn();
+                  }}
+                  className="ml-auto whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium text-[#0071E3] sm:hidden"
+                >
+                  Sign In
+                </button>
               </div>
             </motion.nav>
           )}
@@ -232,7 +242,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
       <main className="flex-1">{children}</main>
 
       {/* Complete Public npm Package Footer */}
-      <footer className="border-t border-black/[0.06] bg-white px-6 py-12 transition-colors dark:border-white/[0.08] dark:bg-[#121318]">
+      <footer className="border-t border-black/[0.06] bg-white px-4 pt-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))] transition-colors dark:border-white/[0.08] dark:bg-[#121318] sm:px-6 sm:py-12">
         <div className="mx-auto max-w-[1120px]">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-3">

@@ -242,7 +242,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     'w-full rounded-xl border border-black/[0.12] bg-white px-3.5 py-2.5 text-[14px] text-[#1D1D1F] placeholder:text-[#86868B] outline-none transition-colors focus:border-[#0071E3] focus:ring-2 focus:ring-[#0071E3]/15 dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-[#F5F5F7] dark:placeholder:text-[#86868B] dark:focus:border-[#4DA3FF] dark:focus:ring-[#4DA3FF]/20';
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#1D1D1F] transition-colors dark:bg-[#0D0E11] dark:text-[#F5F5F7]">
+    <div className="flex min-h-dvh flex-col bg-[#F5F5F7] text-[#1D1D1F] transition-colors dark:bg-[#0D0E11] dark:text-[#F5F5F7]">
       <header className="flex h-14 items-center justify-between px-4 sm:px-6">
         <button
           type="button"

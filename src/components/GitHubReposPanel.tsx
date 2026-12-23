@@ -225,7 +225,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
 
   if (!githubUser) {
     return (
-      <section className="apple-card flex flex-col items-start justify-between gap-5 rounded-[24px] p-6 sm:flex-row sm:items-center sm:p-7">
+      <section className="apple-card flex flex-col items-start justify-between gap-4 rounded-[22px] p-5 sm:flex-row sm:items-center sm:gap-5 sm:rounded-[24px] sm:p-7">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-medium text-[#0071E3]">
             <GitHubIcon className="h-4 w-4 text-[#1D1D1F]" />
@@ -267,7 +267,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
   return (
     <section className="apple-card overflow-hidden rounded-[24px]">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-5 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3.5 border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:py-5">
         <div className="flex items-center gap-3">
           {githubUser.avatarUrl ? (
             <img
@@ -320,7 +320,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
       </div>
 
       {/* Feedback & Search */}
-      <div className="space-y-3 border-b border-black/[0.05] px-6 py-3.5">
+      <div className="space-y-3 border-b border-black/[0.05] px-4 py-3 sm:px-6 sm:py-3.5">
         {syncSummary && (
           <div className="flex items-center gap-2 text-xs text-[#248A3D]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -363,7 +363,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
             return (
               <div
                 key={repo.id}
-                className="flex flex-col justify-between gap-3 px-6 py-4 transition-colors hover:bg-[#FBFBFD] md:flex-row md:items-center"
+                className="flex flex-col justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#FBFBFD] sm:px-6 sm:py-4 md:flex-row md:items-center"
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
@@ -383,8 +383,8 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3 py-1">
-                    <GitBranch className="h-3 w-3 text-[#6E6E73]" />
+                  <div className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3 py-1">
+                    <GitBranch className="h-3 w-3 shrink-0 text-[#6E6E73]" />
                     <select
                       aria-label={`Select branch for ${repo.fullName}`}
                       value={selectedBranch}
@@ -396,7 +396,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
                           [repo.fullName]: e.target.value,
                         }))
                       }
-                      className="bg-transparent font-mono text-[11px] font-medium text-[#1D1D1F] focus:outline-none"
+                      className="max-w-[140px] truncate bg-transparent font-mono text-[11px] font-medium text-[#1D1D1F] focus:outline-none"
                     >
                       {(branches && branches.length > 0
                         ? branches
@@ -434,10 +434,10 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
           role="dialog"
           aria-modal="true"
           data-lenis-prevent
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-2.5 backdrop-blur-sm sm:p-4"
         >
-          <div className="apple-card flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[26px] shadow-[0_24px_80px_rgba(0,0,0,0.22)]">
-            <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-4">
+          <div className="apple-card flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] shadow-[0_24px_80px_rgba(0,0,0,0.22)] sm:rounded-[26px]">
+            <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#0071E3]" />
                 <h3 className="font-display text-[15px] font-semibold text-[#1D1D1F]">
@@ -454,7 +454,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
               </button>
             </div>
 
-            <div data-lenis-prevent className="flex-1 space-y-5 overflow-y-auto bg-white p-6">
+            <div data-lenis-prevent className="flex-1 space-y-5 overflow-y-auto overscroll-contain bg-white p-4 sm:p-6">
               {planLoading && (
                 <div className="flex flex-col items-center justify-center gap-3 py-14 text-center">
                   <Loader2 className="h-6 w-6 animate-spin text-[#0071E3]" />
@@ -586,7 +586,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
             </div>
 
             {plan && !installResult && (
-              <div className="flex items-center justify-end gap-2 border-t border-black/[0.06] bg-[#FBFBFD] px-6 py-4">
+              <div className="flex flex-col-reverse gap-2 border-t border-black/[0.06] bg-[#FBFBFD] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-6 sm:py-4">
                 <button
                   type="button"
                   onClick={() => setPlanModalOpen(false)}

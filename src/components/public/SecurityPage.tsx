@@ -3,7 +3,7 @@ import { KeyRound, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 
 export const SecurityPage: React.FC = () => {
   return (
-    <div className="mx-auto max-w-[920px] space-y-10 px-6 py-12">
+    <div className="mx-auto max-w-[920px] space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
       <header className="space-y-3 border-b border-black/[0.07] pb-8">
         <div className="flex items-center gap-2 text-xs font-medium text-[#248A3D]">
           <ShieldCheck className="h-4 w-4" />
@@ -48,33 +48,35 @@ export const SecurityPage: React.FC = () => {
       </section>
 
       <section className="apple-card overflow-hidden rounded-[22px]">
-        <div className="border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-4">
+        <div className="border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-3.5 sm:px-6 sm:py-4">
           <h2 className="font-display text-lg font-semibold text-[#1D1D1F]">Supported Versions</h2>
         </div>
-        <table className="w-full text-left text-xs">
-          <thead>
-            <tr className="border-b border-black/[0.06] text-[#6E6E73]">
-              <th className="py-3 pl-6 pr-4 font-medium">Version</th>
-              <th className="py-3 pr-4 font-medium">Status</th>
-              <th className="py-3 pr-6 font-medium">Security Fixes</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-black/[0.05]">
-            <tr>
-              <td className="py-3.5 pl-6 pr-4 font-mono font-semibold text-[#1D1D1F]">1.0.x</td>
-              <td className="py-3.5 pr-4 font-medium text-[#248A3D]">Supported</td>
-              <td className="py-3.5 pr-6 text-[#6E6E73]">Receives active patches and advisory updates</td>
-            </tr>
-            <tr>
-              <td className="py-3.5 pl-6 pr-4 font-mono text-[#86868B]">&lt; 1.0.0</td>
-              <td className="py-3.5 pr-4 text-[#86868B]">Unsupported</td>
-              <td className="py-3.5 pr-6 text-[#86868B]">Upgrade to 1.0.x</td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[440px] text-left text-xs">
+            <thead>
+              <tr className="border-b border-black/[0.06] text-[#6E6E73]">
+                <th className="py-3 pl-4 pr-4 font-medium sm:pl-6">Version</th>
+                <th className="py-3 pr-4 font-medium">Status</th>
+                <th className="py-3 pr-4 font-medium sm:pr-6">Security Fixes</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.05]">
+              <tr>
+                <td className="py-3.5 pl-4 pr-4 font-mono font-semibold text-[#1D1D1F] sm:pl-6">1.0.x</td>
+                <td className="py-3.5 pr-4 font-medium text-[#248A3D]">Supported</td>
+                <td className="py-3.5 pr-4 text-[#6E6E73] sm:pr-6">Receives active patches and advisory updates</td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pl-4 pr-4 font-mono text-[#86868B] sm:pl-6">&lt; 1.0.0</td>
+                <td className="py-3.5 pr-4 text-[#86868B]">Unsupported</td>
+                <td className="py-3.5 pr-4 text-[#86868B] sm:pr-6">Upgrade to 1.0.x</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
-      <section className="apple-card space-y-4 rounded-[24px] p-7">
+      <section className="apple-card space-y-4 rounded-[22px] p-5 sm:rounded-[24px] sm:p-7">
         <div className="flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-[#C93400]" />
           <h2 className="font-display text-xl font-semibold text-[#1D1D1F]">
@@ -101,7 +103,7 @@ export const SecurityPage: React.FC = () => {
         </ul>
       </section>
 
-      <section className="rounded-[24px] border border-black/[0.08] bg-white p-7">
+      <section className="rounded-[22px] border border-black/[0.08] bg-white p-5 sm:rounded-[24px] sm:p-7">
         <h2 className="font-display text-xl font-semibold text-[#1D1D1F]">
           Reporting a Vulnerability
         </h2>

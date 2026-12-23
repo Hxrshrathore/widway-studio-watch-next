@@ -14,7 +14,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-10 px-6 py-12">
+    <div className="mx-auto max-w-[920px] space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
       <header className="space-y-3 border-b border-black/[0.07] pb-8">
         <div className="flex items-center gap-2 text-xs font-medium text-[#0071E3]">
           <FileText className="h-4 w-4" />
@@ -30,7 +30,7 @@ export const TermsPage: React.FC<TermsPageProps> = ({ onNavigate }) => {
         </p>
       </header>
 
-      <article className="apple-card space-y-7 rounded-[24px] p-7 text-sm leading-relaxed text-[#6E6E73]">
+      <article className="apple-card space-y-7 rounded-[22px] p-5 text-sm leading-relaxed text-[#6E6E73] sm:rounded-[24px] sm:p-7">
         <section>
           <h2 className="font-display text-xl font-semibold text-[#1D1D1F]">
             1. Open-Source Package License

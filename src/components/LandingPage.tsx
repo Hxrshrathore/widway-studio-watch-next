@@ -162,7 +162,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           id="hero"
           sectionKey="hero"
           isHero
-          className="relative z-10 mx-auto max-w-[1080px] px-6 pb-28 pt-16 text-center sm:pb-36 sm:pt-24"
+          className="relative z-10 mx-auto max-w-[1080px] px-4 pb-20 pt-12 text-center sm:px-6 sm:pb-36 sm:pt-24"
         >
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -178,7 +178,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.52, delay: 0.06, ease: EASE_APPLE }}
-            className={`mx-auto mt-3 max-w-3xl font-display text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-6xl ${
+            className={`mx-auto mt-3 max-w-3xl font-display text-[34px] font-semibold leading-[1.06] tracking-[-0.035em] sm:text-6xl ${
               isDark ? 'text-white' : 'text-[#1D1D1F]'
             }`}
           >
@@ -190,7 +190,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.14, ease: EASE_APPLE }}
-            className={`mx-auto mt-5 max-w-xl text-[16px] leading-relaxed sm:text-[18px] ${
+            className={`mx-auto mt-4 max-w-xl text-[15px] leading-relaxed sm:mt-5 sm:text-[18px] ${
               isDark ? 'text-slate-300' : 'text-[#55555C]'
             }`}
           >
@@ -203,12 +203,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.48, delay: 0.22, ease: EASE_APPLE }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-3"
+            className="mt-7 flex flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3"
           >
             <button
               type="button"
               onClick={onGetStarted}
-              className={`inline-flex items-center gap-2 rounded-full bg-[#0071E3] px-6 py-3 text-[14px] font-medium text-white transition-colors hover:bg-[#1A82EC] ${
+              className={`inline-flex items-center justify-center gap-2 rounded-full bg-[#0071E3] px-6 py-3 text-[14px] font-medium text-white transition-colors hover:bg-[#1A82EC] ${
                 isDark
                   ? 'shadow-[0_6px_24px_rgba(79,124,255,0.35)]'
                   : 'shadow-[0_6px_20px_rgba(0,113,227,0.22)]'
@@ -220,7 +220,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             <button
               type="button"
               onClick={onExploreDemo}
-              className={`inline-flex items-center gap-2 rounded-full border px-6 py-3 text-[14px] font-medium backdrop-blur-md transition-colors ${
+              className={`inline-flex items-center justify-center gap-2 rounded-full border px-6 py-3 text-[14px] font-medium backdrop-blur-md transition-colors ${
                 isDark
                   ? 'border-white/20 bg-white/10 text-white hover:bg-white/15'
                   : 'border-black/[0.12] bg-white/85 text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:bg-white'
@@ -272,7 +272,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </div>
 
       {/* 2. Interactive 3D Optical Orb + Live AI Spotlight Bar */}
-      <div className="relative z-20 mx-auto -mt-20 max-w-[1080px] px-6 pb-8 sm:-mt-24">
+      <div className="relative z-20 mx-auto -mt-14 max-w-[1080px] px-3 pb-6 sm:-mt-24 sm:px-6 sm:pb-8">
         <LandingHero3D onOpenStudio={onExploreDemo} />
       </div>
 
@@ -280,17 +280,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="proof"
         sectionKey="proof"
-        className="mx-auto max-w-[1120px] px-6 py-10"
+        className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10"
       >
-        <div className="apple-card grid grid-cols-2 divide-y divide-black/[0.06] rounded-[24px] dark:divide-white/[0.08] md:grid-cols-4 md:divide-x md:divide-y-0">
+        <div className="apple-card grid grid-cols-2 divide-y divide-black/[0.06] rounded-[20px] dark:divide-white/[0.08] sm:rounded-[24px] md:grid-cols-4 md:divide-x md:divide-y-0">
           {[
             { value: 5, suffix: '', label: 'Static hidden-dep checks' },
             { value: 0, suffix: '', label: 'Install scripts executed' },
             { value: 8, suffix: '', label: 'Pro MCP coding-agent tools' },
             { value: 20, suffix: '%', label: 'Off Pro annual plans' },
           ].map((stat) => (
-            <div key={stat.label} className="px-6 py-6 text-center">
-              <p className="font-mono text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white sm:text-4xl">
+            <div key={stat.label} className="px-3 py-5 text-center sm:px-6 sm:py-6">
+              <p className="font-mono text-2xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white sm:text-4xl">
                 <Counter value={stat.value} suffix={stat.suffix} duration={0.7} bounce={0.2} tabular />
               </p>
               <p className="mt-1.5 text-xs text-[#6E6E73] dark:text-[#A1A6B0]">{stat.label}</p>
@@ -303,7 +303,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="workflow"
         sectionKey="workflow"
-        className="mx-auto max-w-[1120px] px-6 py-14"
+        className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 sm:py-14"
       >
         <div className="text-center">
           <p className="text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">How It Works</p>
@@ -377,10 +377,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="capabilities"
         sectionKey="capabilities"
-        className="mx-auto max-w-[1120px] px-6 py-10"
+        className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10"
       >
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <div className="apple-card rounded-[24px] p-7 md:col-span-2">
+        <div className="grid gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="apple-card rounded-[22px] p-5 sm:rounded-[24px] sm:p-7 md:col-span-2">
             <Radar className="h-6 w-6 text-[#0071E3] dark:text-[#7AA2FF]" />
             <h3 className="mt-4 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white">
               Hidden Dependency Radar
@@ -443,9 +443,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="mcp-server"
         sectionKey="mcp-server"
-        className="mx-auto max-w-[1120px] px-6 py-10"
+        className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 sm:py-10"
       >
-        <div className="apple-card group relative overflow-hidden rounded-[28px] p-8 sm:p-10">
+        <div className="apple-card group relative overflow-hidden rounded-[22px] p-5 sm:rounded-[28px] sm:p-10">
           <McpCardBackdrop />
           <div className="relative z-10 space-y-6">
             <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
@@ -483,7 +483,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#16181D] px-4 py-3 font-mono text-[11.5px] text-slate-100 dark:border-white/[0.1]">
+            <div className="flex min-w-0 items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#16181D] px-3 py-2.5 font-mono text-[11px] text-slate-100 dark:border-white/[0.1] sm:px-4 sm:py-3 sm:text-[11.5px]">
               <span className="truncate">{mcpCmd}</span>
               <button
                 type="button"
@@ -502,7 +502,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="pricing-snapshot"
         sectionKey="pricing-snapshot"
-        className="mx-auto max-w-[1120px] px-6 py-14"
+        className="mx-auto max-w-[1120px] px-4 py-10 sm:px-6 sm:py-14"
       >
         <div className="flex flex-col items-center text-center">
           <p className="text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">Simple Pricing</p>
@@ -552,7 +552,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
         <div className="mt-8 grid gap-6 md:grid-cols-2">
           {/* Free Tier */}
-          <div className="apple-card flex flex-col justify-between rounded-[26px] p-7 sm:p-8">
+          <div className="apple-card flex flex-col justify-between rounded-[22px] p-5 sm:rounded-[26px] sm:p-8">
             <div>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">Free</h3>
@@ -596,7 +596,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Pro Tier */}
-          <div className="apple-card flex flex-col justify-between rounded-[26px] border-[#0071E3]/35 p-7 ring-1 ring-[#0071E3]/15 sm:p-8">
+          <div className="apple-card flex flex-col justify-between rounded-[22px] border-[#0071E3]/35 p-5 ring-1 ring-[#0071E3]/15 sm:rounded-[26px] sm:p-8">
             <div>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">Pro</h3>
@@ -669,7 +669,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="mini-faq"
         sectionKey="mini-faq"
-        className="mx-auto max-w-[820px] px-6 py-8"
+        className="mx-auto max-w-[820px] px-4 py-6 sm:px-6 sm:py-8"
       >
         <div className="mb-6 flex items-end justify-between gap-4">
           <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] dark:text-white">
@@ -731,9 +731,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       <ScrollSection
         id="package"
         sectionKey="package"
-        className="mx-auto max-w-[1120px] px-6 pb-20 pt-10"
+        className="mx-auto max-w-[1120px] px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-10"
       >
-        <div className="apple-card flex flex-col items-start justify-between gap-8 rounded-[28px] p-8 sm:p-10 lg:flex-row lg:items-center">
+        <div className="apple-card flex flex-col items-start justify-between gap-6 rounded-[22px] p-5 sm:gap-8 sm:rounded-[28px] sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-xl">
             <p className="text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
               Built-in npm Registry

@@ -29,10 +29,10 @@ export const CompareView: React.FC<CompareViewProps> = ({
   const diff = useMemo(() => compareSnapshots(baseSnap, targetSnap), [baseSnap, targetSnap]);
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-8 px-6 py-10">
+    <div className="mx-auto max-w-[1220px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
       <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-3xl">
             Rescan & Compare
           </h1>
           <p className="mt-1.5 text-sm text-[#6E6E73]">
@@ -112,11 +112,11 @@ export const CompareView: React.FC<CompareViewProps> = ({
       </div>
 
       {/* Delta Summary Bento Row */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="apple-card rounded-[20px] p-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div className="apple-card rounded-[20px] p-4 sm:p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Project Risk Delta</p>
           <p
-            className={`mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums ${
+            className={`mt-2.5 font-display text-3xl font-semibold tracking-[-0.035em] tabular-nums sm:mt-3 sm:text-4xl ${
               diff.projectRiskDelta < 0
                 ? 'text-[#248A3D]'
                 : diff.projectRiskDelta > 0
@@ -139,18 +139,18 @@ export const CompareView: React.FC<CompareViewProps> = ({
           </p>
         </div>
 
-        <div className="apple-card rounded-[20px] p-6">
+        <div className="apple-card rounded-[20px] p-4 sm:p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Resolved Advisories</p>
-          <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#248A3D]">
+          <p className="mt-2.5 font-display text-3xl font-semibold tracking-[-0.035em] tabular-nums text-[#248A3D] sm:mt-3 sm:text-4xl">
             <Counter value={diff.resolvedVulnerabilities.length} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 text-[11px] text-[#86868B]">Removed from target lockfile</p>
         </div>
 
-        <div className="apple-card rounded-[20px] p-6">
+        <div className="apple-card rounded-[20px] p-4 sm:p-6">
           <p className="text-xs font-medium text-[#6E6E73]">New Advisories</p>
           <p
-            className={`mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums ${
+            className={`mt-2.5 font-display text-3xl font-semibold tracking-[-0.035em] tabular-nums sm:mt-3 sm:text-4xl ${
               diff.newVulnerabilities.length > 0 ? 'text-[#D70015]' : 'text-[#1D1D1F]'
             }`}
           >
@@ -159,9 +159,9 @@ export const CompareView: React.FC<CompareViewProps> = ({
           <p className="mt-1.5 text-[11px] text-[#86868B]">Introduced in target snapshot</p>
         </div>
 
-        <div className="apple-card rounded-[20px] p-6">
+        <div className="apple-card rounded-[20px] p-4 sm:p-6">
           <p className="text-xs font-medium text-[#6E6E73]">Upgraded Packages</p>
-          <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.035em] tabular-nums text-[#1D1D1F]">
+          <p className="mt-2.5 font-display text-3xl font-semibold tracking-[-0.035em] tabular-nums text-[#1D1D1F] sm:mt-3 sm:text-4xl">
             <Counter value={diff.upgradedPackages.length} duration={0.7} bounce={0.2} motionBlur tabular />
           </p>
           <p className="mt-1.5 font-mono text-[11px] tabular-nums text-[#86868B]">
@@ -172,8 +172,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
       </div>
 
       {/* Detailed Changes */}
-      <div className="grid gap-5 lg:grid-cols-2">
-        <section className="apple-card rounded-[20px] p-6">
+      <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+        <section className="apple-card rounded-[20px] p-4 sm:p-6">
           <h2 className="border-b border-black/[0.06] pb-3.5 font-display text-base font-semibold text-[#1D1D1F]">
             Resolved Advisories (<Counter value={diff.resolvedVulnerabilities.length} duration={0.5} intro={false} />)
           </h2>
@@ -203,7 +203,7 @@ export const CompareView: React.FC<CompareViewProps> = ({
           )}
         </section>
 
-        <section className="apple-card rounded-[20px] p-6">
+        <section className="apple-card rounded-[20px] p-4 sm:p-6">
           <h2 className="border-b border-black/[0.06] pb-3.5 font-display text-base font-semibold text-[#1D1D1F]">
             Package Version Upgrades (<Counter value={diff.upgradedPackages.length} duration={0.5} intro={false} />)
           </h2>
@@ -233,8 +233,8 @@ export const CompareView: React.FC<CompareViewProps> = ({
               </h3>
               <div className="divide-y divide-black/[0.05]">
                 {diff.newVulnerabilities.map((nv) => (
-                  <div key={`${nv.packageName}-${nv.vulnId}`} className="flex items-center justify-between py-2.5 text-xs">
-                    <span className="font-mono text-[#1D1D1F]">
+                  <div key={`${nv.packageName}-${nv.vulnId}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                    <span className="min-w-0 break-all font-mono text-[#1D1D1F]">
                       {nv.packageName}@{nv.version} · {nv.vulnId}
                     </span>
                     <span className="font-semibold" style={{ color: SEVERITY_HEX[nv.severity] }}>{SEVERITY_LABEL[nv.severity]}</span>

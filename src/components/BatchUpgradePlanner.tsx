@@ -64,7 +64,7 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
   };
 
   return (
-    <section className="apple-card overflow-hidden rounded-[24px] p-6">
+    <section className="apple-card overflow-hidden rounded-[22px] p-4 sm:rounded-[24px] sm:p-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#0071E3]">
@@ -83,7 +83,7 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
           type="button"
           onClick={generatePlan}
           disabled={loading}
-          className="ai-btn-pill inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-white"
+          className="ai-btn-pill inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold text-white sm:w-auto"
         >
           {loading ? (
             <>
@@ -169,9 +169,9 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
                   {planForSnapshot.safeBatch.slice(0, 8).map((item) => (
                     <li
                       key={`${item.name}-${item.toVersion}`}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-black/[0.05]"
+                      className="flex flex-col items-start gap-1 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-black/[0.05] sm:flex-row sm:items-center sm:justify-between sm:gap-2"
                     >
-                      <span className="truncate font-mono font-medium text-[#1D1D1F]">
+                      <span className="max-w-full truncate font-mono font-medium text-[#1D1D1F]">
                         {item.name}
                       </span>
                       <span className="shrink-0 font-mono text-[11px] text-[#6E6E73]">
@@ -197,9 +197,9 @@ export const BatchUpgradePlanner: React.FC<BatchUpgradePlannerProps> = ({
                   {planForSnapshot.majorReview.slice(0, 8).map((item) => (
                     <li
                       key={`${item.name}-${item.toVersion}`}
-                      className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-black/[0.05]"
+                      className="flex flex-col items-start gap-1 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-black/[0.05] sm:flex-row sm:items-center sm:justify-between sm:gap-2"
                     >
-                      <span className="truncate font-mono font-medium text-[#1D1D1F]">
+                      <span className="max-w-full truncate font-mono font-medium text-[#1D1D1F]">
                         {item.name}
                       </span>
                       <span

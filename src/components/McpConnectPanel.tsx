@@ -130,19 +130,19 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
   };
 
   return (
-    <section className="apple-card space-y-6 rounded-[26px] p-6 sm:p-7">
+    <section className="apple-card space-y-5 rounded-[22px] p-4 sm:space-y-6 sm:rounded-[26px] sm:p-7">
       <div className="flex flex-col justify-between gap-3 border-b border-black/[0.06] pb-4 sm:flex-row sm:items-center">
-        <div>
+        <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0071E3]">
-            <PlugZap className="h-3.5 w-3.5" />
+            <PlugZap className="h-3.5 w-3.5 shrink-0" />
             MCP Server · Pro Plan &amp; Self-Host
           </p>
-          <h2 className="mt-1 font-display text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+          <h2 className="mt-1 font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F] sm:text-xl">
             Connect Claude Code, Cursor, or VS Code
           </h2>
           <p className="mt-0.5 text-xs text-[#6E6E73]">
             Streamable HTTP JSON-RPC 2.0 endpoint at{' '}
-            <span className="font-mono text-[#1D1D1F]">{endpoint}</span>. Authenticated strictly via
+            <span className="break-all font-mono text-[#1D1D1F]">{endpoint}</span>. Authenticated strictly via
             your scoped <span className="font-mono">wdw_live_</span> API key.
           </p>
         </div>
@@ -185,7 +185,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
       {/* Client Selector + Config Snippet */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {(
               [
                 { id: 'claude', label: 'Claude Code' },
@@ -200,7 +200,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
                   key={opt.id}
                   type="button"
                   onClick={() => setClient(opt.id)}
-                  className={`relative rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                     active
                       ? 'text-white'
                       : 'border border-black/[0.08] bg-white text-[#6E6E73] hover:text-[#1D1D1F]'
@@ -236,7 +236,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
             initial="initial"
             animate="animate"
             exit="exit"
-            className="overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#0B1020] p-4 font-mono text-[11px] leading-relaxed text-slate-100"
+            className="overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#0B1020] p-3 font-mono text-[11px] leading-relaxed text-slate-100 sm:p-4"
           >
             {snippetByClient[client]}
           </motion.pre>
@@ -282,10 +282,10 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
             {tools.map((t) => (
               <div
                 key={t.name}
-                className="rounded-xl border border-black/[0.06] bg-[#FBFBFD] p-3.5 text-xs"
+                className="min-w-0 rounded-xl border border-black/[0.06] bg-[#FBFBFD] p-3.5 text-xs"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <code className="font-mono text-[11px] font-semibold text-[#1D1D1F]">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <code className="break-all font-mono text-[11px] font-semibold text-[#1D1D1F]">
                     {t.name}
                   </code>
                   <span

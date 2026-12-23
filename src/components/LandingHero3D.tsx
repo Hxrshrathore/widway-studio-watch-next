@@ -651,6 +651,7 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
     controls.dampingFactor = 0.05;
     controls.minPolarAngle = Math.PI * 0.25;
     controls.maxPolarAngle = Math.PI * 0.65;
+    renderer.domElement.style.touchAction = 'pan-y';
     controls.update();
 
     // Pointer hover/click raycasting on the 3D icon medallions
@@ -792,19 +793,20 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
   const activeSpec = activeIconId ? ORBIT_ICONS.find((i) => i.id === activeIconId) || null : null;
 
   return (
-    <div className="relative mx-auto mt-10 max-w-[960px] overflow-hidden rounded-[32px] border border-black/[0.06] bg-[#EEF1F5] shadow-[0_24px_70px_rgba(0,0,0,0.06)]">
+    <div className="relative mx-auto mt-6 max-w-[960px] overflow-hidden rounded-[22px] border border-black/[0.06] bg-[#EEF1F5] shadow-[0_24px_70px_rgba(0,0,0,0.06)] sm:mt-10 sm:rounded-[32px]">
       {/* 3D optical glass orb with 6 orbiting explanatory icon medallions */}
       <div
         ref={mountRef}
         aria-label="Interactive 3D glass orb surrounded by six icons explaining next-watch"
-        className="h-[370px] w-full cursor-grab active:cursor-grabbing sm:h-[430px]"
+        style={{ touchAction: 'pan-y' }}
+        className="h-[260px] w-full cursor-grab active:cursor-grabbing sm:h-[380px] md:h-[430px]"
       />
 
       {/* Solid white Spotlight AI Command Dock (zero backdrop-filter over WebGL) */}
-      <div className="border-t border-black/[0.06] bg-white px-5 py-5 text-left sm:px-7">
+      <div className="border-t border-black/[0.06] bg-white px-3.5 py-4 text-left sm:px-7 sm:py-5">
         {/* Interactive 6-icon strip mirroring the 3D orbiting medallions */}
-        <div className="mb-4 flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="mb-3.5 flex flex-col gap-2 sm:mb-4">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {ORBIT_ICONS.map((spec) => {
               const Icon = spec.LucideIcon;
               const isSelected = activeIconId === spec.id;
@@ -813,7 +815,7 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
                   key={spec.id}
                   type="button"
                   onClick={() => setActiveIconId((cur) => (cur === spec.id ? null : spec.id))}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
                     isSelected
                       ? 'bg-[#1D1D1F] text-white shadow-sm'
                       : 'bg-[#F5F5F7] text-[#6E6E73] hover:bg-[#E8ECF1] hover:text-[#1D1D1F]'
@@ -839,7 +841,7 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
             e.preventDefault();
             askAi(query);
           }}
-          className="flex items-center gap-3 rounded-2xl border border-black/[0.1] bg-[#F5F5F7] px-4 py-2 transition-colors focus-within:border-[#0071E3] focus-within:bg-white"
+          className="flex items-center gap-2 rounded-2xl border border-black/[0.1] bg-[#F5F5F7] px-3 py-1.5 transition-colors focus-within:border-[#0071E3] focus-within:bg-white sm:gap-3 sm:px-4 sm:py-2"
         >
           <Sparkles className="ai-sparkle-twinkle h-4 w-4 shrink-0 text-[#0071E3]" />
           <input
@@ -853,7 +855,7 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
           <button
             type="submit"
             disabled={loading || !query.trim()}
-            className="ai-btn-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-white"
+            className="ai-btn-pill inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold text-white sm:px-4 sm:py-2"
           >
             {loading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -866,14 +868,14 @@ export const LandingHero3D: React.FC<LandingHero3DProps> = ({ onOpenStudio }) =>
 
         {/* Quick prompt chips with icons */}
         {!result && !error && !loading && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-medium text-[#86868B]">Try:</span>
+          <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <span className="shrink-0 text-[11px] font-medium text-[#86868B]">Try:</span>
             {SUGGESTED_PROMPTS.map(({ text, Icon, color }) => (
               <button
                 key={text}
                 type="button"
                 onClick={() => askAi(text)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-[#FBFBFD] px-3 py-1 text-[11px] font-medium text-[#6E6E73] transition-colors hover:border-[#0071E3]/40 hover:text-[#1D1D1F]"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-black/[0.08] bg-[#FBFBFD] px-3 py-1 text-[11px] font-medium text-[#6E6E73] transition-colors hover:border-[#0071E3]/40 hover:text-[#1D1D1F]"
               >
                 <Icon className="h-3 w-3 shrink-0" style={{ color }} />
                 <span>{text}</span>

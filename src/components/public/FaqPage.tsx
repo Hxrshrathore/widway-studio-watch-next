@@ -78,7 +78,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
   };
 
   return (
-    <div className="mx-auto max-w-[920px] space-y-10 px-6 py-12">
+    <div className="mx-auto max-w-[920px] space-y-8 px-4 py-8 sm:space-y-10 sm:px-6 sm:py-12">
       <motion.header
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -126,9 +126,9 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
                 aria-expanded={isOpen}
                 aria-controls={`faq-panel-${item.id}`}
                 onClick={() => toggle(item.id)}
-                className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left transition-colors hover:bg-[#FBFBFD] dark:hover:bg-white/[0.03]"
+                className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-[#FBFBFD] dark:hover:bg-white/[0.03] sm:gap-4 sm:px-6 sm:py-5"
               >
-                <span className="font-display text-[16px] font-semibold tracking-[-0.015em] text-[#1D1D1F] dark:text-white">
+                <span className="font-display text-[15px] font-semibold tracking-[-0.015em] text-[#1D1D1F] dark:text-white sm:text-[16px]">
                   {item.question}
                 </span>
                 <motion.span
@@ -161,7 +161,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: -4, opacity: 0 }}
                       transition={{ duration: 0.22, ease: EASE_APPLE }}
-                      className="px-6 py-4 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]"
+                      className="px-4 py-3.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0] sm:px-6 sm:py-4"
                     >
                       {item.answer}
                     </motion.p>
@@ -178,7 +178,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.3 }}
         transition={{ duration: 0.34, ease: EASE_APPLE }}
-        className="apple-card flex flex-col items-start justify-between gap-4 rounded-[24px] p-7 sm:flex-row sm:items-center"
+        className="apple-card flex flex-col items-start justify-between gap-4 rounded-[22px] p-5 sm:flex-row sm:items-center sm:rounded-[24px] sm:p-7"
       >
         <div>
           <h2 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">

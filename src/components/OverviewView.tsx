@@ -56,7 +56,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           : 'text-[#248A3D]';
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-8 px-6 py-10">
+    <div className="mx-auto max-w-[1220px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
       {/* Editorial Hero Header */}
       <section className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <div className="max-w-2xl">
@@ -67,7 +67,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="hidden sm:inline" aria-hidden="true">·</span>
             <span className="tabular-nums">{formatDateTime(snapshot.scannedAt)}</span>
           </div>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-[44px] sm:leading-[1.08]">
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-[44px] sm:leading-[1.08]">
             {snapshot.projectName}
           </h1>
           <p className="mt-3 text-[15px] leading-relaxed text-[#6E6E73]">

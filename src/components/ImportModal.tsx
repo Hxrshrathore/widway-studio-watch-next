@@ -107,14 +107,14 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onClose, onScanC
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-2.5 backdrop-blur-[2px] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="import-modal-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[24px] border border-black/[0.08] bg-white shadow-[0_24px_80px_rgba(0,0,0,0.2)]">
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] border border-black/[0.08] bg-white shadow-[0_24px_80px_rgba(0,0,0,0.2)] sm:rounded-[24px]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] px-6 py-5">
+        <div className="flex items-start justify-between gap-3 border-b border-black/[0.06] px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-5">
           <div>
             <h2 id="import-modal-title" className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
               Import Project Manifest
@@ -134,8 +134,8 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onClose, onScanC
         </div>
 
         {/* Mode Segmented Control */}
-        <div className="border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-3">
-          <div className="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-black/[0.05] p-1">
+        <div className="border-b border-black/[0.06] bg-[#FBFBFD] px-4 py-2.5 sm:px-6 sm:py-3">
+          <div className="flex w-full items-center gap-0.5 overflow-x-auto rounded-full bg-black/[0.05] p-1 sm:inline-flex sm:w-auto">
             {(
               [
                 { id: 'upload', label: 'Upload Files', icon: Upload },
@@ -169,7 +169,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({ open, onClose, onScanC
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           {error && (
             <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#D70015]/20 bg-[#FFF2F2] px-3.5 py-2.5 text-xs text-[#B30012]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D70015]" />

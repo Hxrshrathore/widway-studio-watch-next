@@ -293,14 +293,14 @@ export const HubView: React.FC<HubViewProps> = ({
   const nextConfigSnippet = `import { withWidway } from '@wideway-studio/next-watch';\n\nexport default withWidway(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}' }\n);`;
 
   return (
-    <div className="mx-auto max-w-[1220px] space-y-8 px-6 py-10">
+    <div className="mx-auto max-w-[1220px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
       {/* Header */}
-      <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <section className="flex flex-col justify-between gap-4 sm:gap-5 lg:flex-row lg:items-end">
         <div>
           <p className="text-xs font-medium text-[#6E6E73]">
             {isPreview ? 'Local Preview Workspace' : `Connected account · ${userEmail}`}
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-4xl">
+          <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:text-4xl">
             Developer Hub & Registry
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#6E6E73]">
@@ -312,7 +312,7 @@ export const HubView: React.FC<HubViewProps> = ({
           type="button"
           disabled={simLoading}
           onClick={handleSimulateNextPush}
-          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#1D1D1F] px-5 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-60"
+          className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#1D1D1F] px-5 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-60 sm:w-auto"
         >
           {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
           {simLoading ? 'Syncing Next.js Repo…' : 'Simulate Next.js Push'}
@@ -330,7 +330,7 @@ export const HubView: React.FC<HubViewProps> = ({
 
       {/* Connected Projects */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1">
           <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
             Connected Repositories (<Counter value={projects.length} duration={0.55} intro={false} />)
           </h2>
@@ -386,9 +386,9 @@ export const HubView: React.FC<HubViewProps> = ({
       {/* Self-Hosted Registry + CLI / API Keys */}
       <section className="grid gap-6 lg:grid-cols-2">
         {/* Built-in npm Registry Card */}
-        <div className="apple-card flex flex-col justify-between rounded-[24px] p-6 sm:p-7">
+        <div className="apple-card flex flex-col justify-between rounded-[22px] p-4 sm:rounded-[24px] sm:p-7">
           <div className="space-y-4">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
               <div>
                 <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
                   Built-in npm Registry
@@ -453,7 +453,7 @@ export const HubView: React.FC<HubViewProps> = ({
 
         {/* CLI Login Approval & API Keys */}
         <div className="space-y-6">
-          <form onSubmit={handleApproveCli} className="apple-card rounded-[24px] p-6">
+          <form onSubmit={handleApproveCli} className="apple-card rounded-[22px] p-4 sm:rounded-[24px] sm:p-6">
             <div className="flex items-center gap-2">
               <Terminal className="h-4 w-4 text-[#0071E3]" />
               <h2 className="font-display text-base font-semibold tracking-[-0.01em] text-[#1D1D1F]">
@@ -463,13 +463,13 @@ export const HubView: React.FC<HubViewProps> = ({
             <p className="mt-1 text-xs text-[#6E6E73]">
               Run <span className="font-mono text-[#1D1D1F]">npx next-watch login</span> in your repo and enter the code below.
             </p>
-            <div className="mt-3.5 flex gap-2">
+            <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 value={cliCodeInput}
                 onChange={(e) => setCliCodeInput(e.target.value.toUpperCase())}
                 placeholder="WDW-1A2B-3C4D"
-                className="flex-1 rounded-xl border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-2 font-mono text-xs uppercase text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:bg-white focus:outline-none"
+                className="w-full min-w-0 rounded-xl border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-2 font-mono text-xs uppercase text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:bg-white focus:outline-none sm:flex-1"
               />
               <button
                 type="submit"
@@ -486,25 +486,25 @@ export const HubView: React.FC<HubViewProps> = ({
             )}
           </form>
 
-          <div className="apple-card rounded-[24px] p-6">
+          <div className="apple-card rounded-[22px] p-4 sm:rounded-[24px] sm:p-6">
             <div className="flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-[#0071E3]" />
               <h2 className="font-display text-base font-semibold tracking-[-0.01em] text-[#1D1D1F]">
                 API Keys
               </h2>
             </div>
-            <form onSubmit={handleCreateKey} className="mt-3 flex gap-2">
+            <form onSubmit={handleCreateKey} className="mt-3 flex flex-col gap-2 sm:flex-row">
               <input
                 type="text"
                 value={newKeyLabel}
                 onChange={(e) => setNewKeyLabel(e.target.value)}
                 placeholder="Key label (e.g. GitHub Actions)"
-                className="flex-1 rounded-xl border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-2 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:bg-white focus:outline-none"
+                className="w-full min-w-0 rounded-xl border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-2 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:bg-white focus:outline-none sm:flex-1"
               />
               <button
                 type="submit"
                 disabled={keyLoading}
-                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1D1D1F] px-4 py-2 text-xs font-medium text-white hover:bg-black disabled:opacity-60"
+                className="inline-flex shrink-0 items-center justify-center gap-1 rounded-full bg-[#1D1D1F] px-4 py-2 text-xs font-medium text-white hover:bg-black disabled:opacity-60"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Create
@@ -521,11 +521,11 @@ export const HubView: React.FC<HubViewProps> = ({
               <div className="mt-3 rounded-xl border border-[#248A3D]/25 bg-[#F2FBF4] p-3 text-xs">
                 <p className="font-medium text-[#1D6B31]">Copy your new API key now — it won&apos;t be shown again:</p>
                 <div className="mt-1.5 flex items-center gap-2">
-                  <code className="flex-1 truncate font-mono text-[11px] text-[#1D1D1F]">{revealedKey}</code>
+                  <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#1D1D1F]">{revealedKey}</code>
                   <button
                     type="button"
                     onClick={() => copyText('apikey', revealedKey)}
-                    className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#0071E3] shadow-sm"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-[#0071E3] shadow-sm"
                   >
                     {copiedId === 'apikey' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                     {copiedId === 'apikey' ? 'Copied' : 'Copy'}
@@ -568,8 +568,8 @@ export const HubView: React.FC<HubViewProps> = ({
 
       {/* Alerts & Email Dispatch + Recent Notification Log */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <form onSubmit={handleSaveSettings} className="apple-card rounded-[24px] p-6 sm:p-7 space-y-4">
-          <div className="flex items-center justify-between">
+        <form onSubmit={handleSaveSettings} className="apple-card space-y-4 rounded-[22px] p-4 sm:rounded-[24px] sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Mail className="h-4 w-4 text-[#0071E3]" />
               <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
@@ -676,7 +676,7 @@ export const HubView: React.FC<HubViewProps> = ({
         </form>
 
         {/* Alert Inbox / Outbox */}
-        <div className="apple-card rounded-[24px] p-6 sm:p-7">
+        <div className="apple-card rounded-[22px] p-4 sm:rounded-[24px] sm:p-7">
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-[#0071E3]" />
             <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
