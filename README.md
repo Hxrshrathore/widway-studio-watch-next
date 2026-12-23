@@ -166,7 +166,8 @@ Both **`package.json`** (root web app) and **`packages/wid-way-next-watch/packag
    - Root [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) with artifact SHA-256 & SHA-512 integrity
 4. Packs `@wideway-studio/next-watch` into a `.tgz` archive + `.sha256` checksum.
 5. Commits release files as `github-actions[bot]` with `[skip ci]`, tags `vX.Y.Z`, and creates/updates the **GitHub Release** attaching both `.tgz` and `.sha256`.
-6. **Optional npmjs.com publish:** Add `NPM_TOKEN` in **GitHub Repo → Settings → Secrets → Actions** and releases automatically run `npm publish --access public --provenance`. Without `NPM_TOKEN`, the step skips cleanly.
+6. **GitHub Packages publish (automatic):** Copies the package to a temp dir, rewrites only the temp `package.json` scope to `@<owner>/next-watch` (keeping `@wideway-studio/next-watch` untouched in the repo), and publishes to `https://npm.pkg.github.com` using the built-in `GITHUB_TOKEN`.
+7. **Optional npmjs.com publish:** Add `NPM_TOKEN` in **GitHub Repo → Settings → Secrets → Actions** and releases automatically run `npm publish --access public --provenance`. Without `NPM_TOKEN`, the step skips cleanly.
 
 ### Manual Release Commands
 

@@ -18,6 +18,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
   id-token: write
 
 concurrency:
@@ -117,6 +118,42 @@ jobs:
               --notes-file RELEASE_NOTES.md \
               --latest
           fi
+
+      - name: Publish to GitHub Packages (auto-scoped to repo owner)
+        if: steps.rel.outputs.should_release == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_OWNER: ${{ github.repository_owner }}
+          GH_REPO: ${{ github.repository }}
+          PKG_VERSION: ${{ steps.rel.outputs.version }}
+        run: |
+          SCOPE="$(echo "${GH_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          PKG_NAME="@${SCOPE}/next-watch"
+          rm -rf gh-pkg-publish
+          cp -r packages/wid-way-next-watch gh-pkg-publish
+          node -e '
+            const fs = require("node:fs");
+            const p = "gh-pkg-publish/package.json";
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            const scope = process.env.GH_OWNER.toLowerCase();
+            pkg.name = `@${scope}/next-watch`;
+            pkg.repository = {
+              type: "git",
+              url: `git+https://github.com/${process.env.GH_REPO}.git`,
+            };
+            pkg.publishConfig = { registry: "https://npm.pkg.github.com" };
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          '
+          cat > gh-pkg-publish/.npmrc <<EOF
+          @${SCOPE}:registry=https://npm.pkg.github.com
+          //npm.pkg.github.com/:_authToken=\${NODE_AUTH_TOKEN}
+          EOF
+          if npm view "${PKG_NAME}@${PKG_VERSION}" version --userconfig gh-pkg-publish/.npmrc --registry https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "${PKG_NAME}@${PKG_VERSION} is already published to GitHub Packages; skipping."
+          else
+            npm publish ./gh-pkg-publish --userconfig gh-pkg-publish/.npmrc --registry https://npm.pkg.github.com
+          fi
+          rm -rf gh-pkg-publish
 
       - name: Publish @wideway-studio/next-watch to npmjs.com (if NPM_TOKEN is set)
         if: steps.rel.outputs.should_release == 'true'
