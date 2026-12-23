@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+_Changes added after v1.2.0 will appear here automatically on the next release._
+
+---
+
+## [1.2.0] — 2026-12-23
+
+### Added
+- migrate authentication from Firebase to NextAuth and add NeonDB schema (`69270ed`)
+
 _Changes added after v1.1.2 will appear here automatically on the next release._
 
 ---
