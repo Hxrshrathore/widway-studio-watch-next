@@ -46,6 +46,8 @@ import { ImportModal } from './components/ImportModal';
 import { NodeInspectorDrawer } from './components/NodeInspectorDrawer';
 import { AskWidwayModal } from './components/AskWidwayModal';
 import { Counter } from './components/Counter';
+import { WatchyMascot } from './components/WatchyMascot';
+import { BrandLogo } from './components/BrandLogo';
 import { EASE_APPLE, pageTransitionVariants, SPRING_SNAPPY, viewSwitchVariants } from './lib/motion';
 import { formatDateTime } from './utils/format';
 
@@ -165,6 +167,14 @@ export default function App() {
   });
   const [emailProviderConfigured, setEmailProviderConfigured] = useState(false);
   const [toastAlert, setToastAlert] = useState<HubNotification | null>(null);
+  const [studioScrolled, setStudioScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setStudioScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [screen, view]);
 
   const lenisRef = useRef<Lenis | null>(null);
   const activeSnapshot = snapshots.find((s) => s.id === activeId) || snapshots[0];
@@ -589,13 +599,19 @@ export default function App() {
             )}
           </motion.div>
         </AnimatePresence>
+        <WatchyMascot
+          context={activePublicRoute}
+          onNavigate={navigatePublic}
+          onSignIn={() => setScreen('login')}
+        />
       </PublicShell>
     );
   }
 
   if (screen === 'login') {
     return (
-      <LoginPage
+      <>
+        <LoginPage
         cliCode={pendingCliCode}
         onBackToLanding={() => navigatePublic('landing')}
         onSignedIn={() => {
@@ -614,19 +630,54 @@ export default function App() {
           setView(pendingCliCode ? 'hub' : 'overview');
         }}
       />
+        <WatchyMascot
+          context="login"
+          onNavigate={navigatePublic}
+          onSignIn={() => setScreen('login')}
+        />
+      </>
     );
   }
 
+  const studioHeaderTransparent = !studioScrolled && !mobileMenuOpen;
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F5F5F7] text-[#1D1D1F]">
-      {/* Apple-inspired Top Bar: exact 3 zones */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b border-black/[0.06] bg-[#FBFBFD]/94 px-6">
+      {/* Apple-inspired Top Bar: transparent at scroll 0, frosted glass on scroll */}
+      <motion.header
+        data-scrolled={studioScrolled ? 'true' : 'false'}
+        data-surface={studioHeaderTransparent ? 'transparent' : 'frosted'}
+        initial={false}
+        animate={{
+          backgroundColor: studioHeaderTransparent
+            ? theme === 'dark'
+              ? 'rgba(18, 19, 24, 0)'
+              : 'rgba(255, 255, 255, 0)'
+            : theme === 'dark'
+              ? 'rgba(18, 19, 24, 0.74)'
+              : 'rgba(255, 255, 255, 0.74)',
+          backdropFilter: studioHeaderTransparent ? 'blur(0px) saturate(1)' : 'blur(20px) saturate(1.6)',
+          borderBottomColor: studioHeaderTransparent
+            ? 'rgba(0, 0, 0, 0)'
+            : theme === 'dark'
+              ? 'rgba(255, 255, 255, 0.1)'
+              : 'rgba(0, 0, 0, 0.08)',
+          boxShadow: studioHeaderTransparent
+            ? '0 0 0 rgba(0, 0, 0, 0)'
+            : theme === 'dark'
+              ? '0 8px 32px rgba(0, 0, 0, 0.36)'
+              : '0 6px 26px rgba(0, 0, 0, 0.05)',
+        }}
+        transition={{ duration: 0.3, ease: EASE_APPLE }}
+        className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
+      >
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
           onClick={() => setView('overview')}
-          className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] whitespace-nowrap shrink-0"
+          className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
         >
+          <BrandLogo size={22} title="next-watch logo" />
           next-watch
         </button>
 
@@ -775,7 +826,7 @@ export default function App() {
             )}
           </AnimatePresence>
         </div>
-      </header>
+      </motion.header>
 
       {/* Mobile Nav Drawer */}
       <AnimatePresence initial={false}>
@@ -957,6 +1008,13 @@ export default function App() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onScanComplete={handleScanComplete}
+      />
+
+      <WatchyMascot
+        context="studio"
+        bottomOffsetPx={toastAlert && alertSettings.popupAlertsEnabled ? 116 : 0}
+        onNavigate={navigatePublic}
+        onSignIn={() => setScreen('login')}
       />
     </div>
   );

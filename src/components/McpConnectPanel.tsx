@@ -51,15 +51,15 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
   }, []);
 
   const snippetByClient: Record<AgentClient, string> = {
-    claude: `claude mcp add --transport http widway "${endpoint}" \\
-  --header "Authorization: Bearer <YOUR_WIDWAY_API_KEY>"`,
+    claude: `claude mcp add --transport http next-watch "${endpoint}" \\
+  --header "Authorization: Bearer <YOUR_API_KEY>"`,
     cursor: JSON.stringify(
       {
         mcpServers: {
-          widway: {
+          'next-watch': {
             url: endpoint,
             headers: {
-              Authorization: 'Bearer <YOUR_WIDWAY_API_KEY>',
+              Authorization: 'Bearer <YOUR_API_KEY>',
             },
           },
         },
@@ -70,11 +70,11 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
     vscode: JSON.stringify(
       {
         servers: {
-          widway: {
+          'next-watch': {
             type: 'http',
             url: endpoint,
             headers: {
-              Authorization: 'Bearer <YOUR_WIDWAY_API_KEY>',
+              Authorization: 'Bearer <YOUR_API_KEY>',
             },
           },
         },
@@ -84,7 +84,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
     ),
     curl: `curl -X POST "${endpoint}" \\
   -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer <YOUR_WIDWAY_API_KEY>" \\
+  -H "Authorization: Bearer <YOUR_API_KEY>" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"widway_list_projects","arguments":{}}}'`,
   };
 
@@ -242,7 +242,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
           </motion.pre>
         </AnimatePresence>
         <p className="text-[11px] text-[#86868B]">
-          Replace <span className="font-mono">&lt;YOUR_WIDWAY_API_KEY&gt;</span> with an active key
+          Replace <span className="font-mono">&lt;YOUR_API_KEY&gt;</span> with an active key
           generated in the API Keys section above. Keys are stored only as SHA-256 hashes.
         </p>
       </div>

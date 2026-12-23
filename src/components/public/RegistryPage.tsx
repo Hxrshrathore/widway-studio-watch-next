@@ -146,7 +146,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
   const registryUrl = info?.registryUrl || `${origin}/registry/`;
   const serverOrigin = registryUrl.replace(/\/registry\/?$/, '');
   const installSnippet = `@wideway-studio:registry=${registryUrl}`;
-  const cliSnippet = `npm install --save-dev @wideway-studio/next-watch\nnpx widway login --server ${serverOrigin}\nnpx widway scan`;
+  const cliSnippet = `npm install --save-dev @wideway-studio/next-watch\nnpx next-watch login --server ${serverOrigin}\nnpx next-watch scan`;
   const publishSnippet = `# Configure token from your Developer Hub API Keys\necho "${registryUrl.replace(/^https?:/, '')}:_authToken=wdw_live_YOUR_KEY" >> .npmrc\n\n# Publish any scoped or unscoped package to this registry\nnpm publish --registry ${registryUrl}`;
 
   return (

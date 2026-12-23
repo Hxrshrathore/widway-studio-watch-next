@@ -343,7 +343,7 @@ export const HubView: React.FC<HubViewProps> = ({
             <p className="mt-3 text-sm font-semibold text-[#1D1D1F]">No repos connected yet</p>
             <p className="mt-1 max-w-md text-xs leading-relaxed text-[#6E6E73]">
               Install <span className="font-mono">@wideway-studio/next-watch</span> in a Next.js repo and run{' '}
-              <span className="font-mono">widway scan</span>, or click <strong>Simulate Next.js Push</strong> above to watch a real live scan, hidden-dependency alert, and pop-up arrive.
+              <span className="font-mono">next-watch scan</span>, or click <strong>Simulate Next.js Push</strong> above to watch a real live scan, hidden-dependency alert, and pop-up arrive.
             </p>
           </div>
         ) : (
@@ -461,7 +461,7 @@ export const HubView: React.FC<HubViewProps> = ({
               </h2>
             </div>
             <p className="mt-1 text-xs text-[#6E6E73]">
-              Run <span className="font-mono text-[#1D1D1F]">npx widway login</span> in your repo and enter the code below.
+              Run <span className="font-mono text-[#1D1D1F]">npx next-watch login</span> in your repo and enter the code below.
             </p>
             <div className="mt-3.5 flex gap-2">
               <input

@@ -111,6 +111,7 @@ export function buildPackument(origin: string) {
         type: 'module',
         main: './index.mjs',
         bin: {
+          'next-watch': './bin/widway.mjs',
           widway: './bin/widway.mjs',
           'wid-way-watch': './bin/widway.mjs',
         },

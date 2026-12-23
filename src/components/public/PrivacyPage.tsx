@@ -110,7 +110,7 @@ export const PrivacyPage: React.FC = () => {
           </h2>
           <p className="mt-2">
             You may revoke API keys in the Developer Hub, run{' '}
-            <span className="font-mono text-[#1D1D1F]">widway logout</span> to delete local CLI
+            <span className="font-mono text-[#1D1D1F]">next-watch logout</span> to delete local CLI
             credentials, disconnect GitHub from the Hub, or clear browser storage to remove preview
             snapshots. We do not sell user data or run third-party advertising trackers.
           </p>

@@ -123,6 +123,7 @@ export function getBuiltinPackageRecord(): StoredRegistryPackage {
         main: './index.mjs',
         types: './index.d.ts',
         bin: {
+          'next-watch': './bin/widway.mjs',
           widway: './bin/widway.mjs',
           'wid-way-watch': './bin/widway.mjs',
         },

@@ -40,9 +40,9 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'device-login',
-    question: 'How does widway login device authorization work?',
+    question: 'How does next-watch login device authorization work?',
     answer:
-      'Running npx widway login generates a short-lived, single-use device code (expires after 10 minutes). After you approve the code in your Developer Hub, the CLI polls once to retrieve a scoped wdw_live_… API key and saves it to ~/.widway/config.json with mode 0600. The server only keeps a SHA-256 hash.',
+      'Running npx next-watch login generates a short-lived, single-use device code (expires after 10 minutes). After you approve the code in your Developer Hub, the CLI polls once to retrieve a scoped wdw_live_… API key and saves it to ~/.widway/config.json with mode 0600. The server only keeps a SHA-256 hash.',
   },
   {
     id: 'gemini-required',

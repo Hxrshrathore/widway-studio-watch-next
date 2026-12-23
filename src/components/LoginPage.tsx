@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
-import { ArrowLeft, AlertCircle, Loader2, ShieldCheck, Terminal } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Loader2, Terminal } from 'lucide-react';
 import { auth, googleProvider } from '../firebase/config';
 import { useTheme } from '../lib/theme';
 import { AnimatedThemeToggler } from './ui/animated-theme-toggler';
+import { BrandLogo } from './BrandLogo';
 import { GitHubConnectButton } from './GitHubConnectButton';
 
 interface LoginPageProps {
@@ -56,7 +57,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <ArrowLeft className="h-4 w-4" />
           Back to next-watch
         </button>
-        <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+        <span className="inline-flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white">
+          <BrandLogo size={22} title="next-watch logo" />
           next-watch
         </span>
         <div className="flex w-24 justify-end">
@@ -88,8 +90,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           <div className="apple-card rounded-[28px] p-8 sm:p-9">
             <div className="text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F5F5F7]">
-                <ShieldCheck className="h-6 w-6 text-[#0071E3]" />
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#22252E] dark:text-white">
+                <BrandLogo size={36} title="next-watch logo" />
               </div>
               <h1 className="mt-5 font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F]">
                 Sign in to next-watch

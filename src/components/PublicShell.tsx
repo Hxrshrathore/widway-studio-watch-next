@@ -8,6 +8,7 @@ import {
 import { useTheme } from '../lib/theme';
 import { EASE_APPLE, SPRING_SNAPPY } from '../lib/motion';
 import { AnimatedThemeToggler } from './ui/animated-theme-toggler';
+import { BrandLogo } from './BrandLogo';
 
 interface PublicShellProps {
   activeRoute: PublicRoute;
@@ -19,12 +20,10 @@ interface PublicShellProps {
 }
 
 const HEADER_LINKS: Array<{ route: PublicRoute; label: string }> = [
-  { route: 'registry', label: 'Registry' },
   { route: 'mcp', label: 'MCP' },
   { route: 'pricing', label: 'Pricing' },
+  { route: 'registry', label: 'Registry' },
   { route: 'docs', label: 'Docs' },
-  { route: 'changelog', label: 'Changelog' },
-  { route: 'security', label: 'Security' },
   { route: 'faq', label: 'FAQ' },
 ];
 
@@ -51,7 +50,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
   }, [activeRoute]);
 
   const isLanding = activeRoute === 'landing';
-  const showTransparent = isLanding && !scrolled && !mobileMenuOpen;
+  const showTransparent = !scrolled && !mobileMenuOpen;
 
   const linkClick = (e: React.MouseEvent, route: PublicRoute) => {
     e.preventDefault();
@@ -131,15 +130,16 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               ? '0 8px 32px rgba(0, 0, 0, 0.36)'
               : '0 6px 26px rgba(0, 0, 0, 0.05)',
         }}
-        transition={{ duration: 0.32, ease: EASE_APPLE }}
+        transition={{ duration: 0.3, ease: EASE_APPLE }}
         className="sticky top-0 z-30 border-b"
       >
-        <div className="flex h-14 items-center justify-between gap-6 px-6">
+        <div className="flex h-14 items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6">
           <a
             href={getPublicRouteUrl('landing')}
             onClick={(e) => linkClick(e, 'landing')}
-            className="shrink-0 whitespace-nowrap font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
+            className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
           >
+            <BrandLogo size={22} title="next-watch logo" />
             next-watch
           </a>
 
@@ -175,7 +175,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <AnimatedThemeToggler
               theme={theme}
               onThemeChange={setTheme}
@@ -190,7 +190,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
             <button
               type="button"
               onClick={onSignIn}
-              className="whitespace-nowrap text-[13px] font-medium text-[#1D1D1F] transition-colors hover:text-[#0071E3] dark:text-[#E5E7EB] dark:hover:text-[#7AA2FF]"
+              className="hidden whitespace-nowrap text-[13px] font-medium text-[#1D1D1F] transition-colors hover:text-[#0071E3] dark:text-[#E5E7EB] dark:hover:text-[#7AA2FF] sm:inline-block"
             >
               Sign In
             </button>
@@ -199,7 +199,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.97 }}
               onClick={onGetStarted}
-              className="whitespace-nowrap rounded-full bg-[#0071E3] px-4 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#0077ED]"
+              className="whitespace-nowrap rounded-full bg-[#0071E3] px-3.5 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#0077ED] sm:px-4"
             >
               Get Started
             </motion.button>
@@ -261,8 +261,9 @@ export const PublicShell: React.FC<PublicShellProps> = ({
               <a
                 href={getPublicRouteUrl('landing')}
                 onClick={(e) => linkClick(e, 'landing')}
-                className="font-display text-[18px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
+                className="inline-flex items-center gap-2 font-display text-[18px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
               >
+                <BrandLogo size={24} title="next-watch logo" />
                 next-watch
               </a>
               <p className="max-w-xs text-xs leading-relaxed text-[#6E6E73] dark:text-[#9CA3AF]">

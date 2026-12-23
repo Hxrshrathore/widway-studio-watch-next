@@ -164,12 +164,12 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
   }, []);
 
   const snippetByClient: Record<AgentClient, string> = {
-    claude: `claude mcp add --transport http widway "${endpoint}" \\
+    claude: `claude mcp add --transport http next-watch "${endpoint}" \\
   --header "Authorization: Bearer <YOUR_PRO_API_KEY>"`,
     cursor: JSON.stringify(
       {
         mcpServers: {
-          widway: {
+          'next-watch': {
             url: endpoint,
             headers: {
               Authorization: 'Bearer <YOUR_PRO_API_KEY>',
@@ -183,7 +183,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
     vscode: JSON.stringify(
       {
         servers: {
-          widway: {
+          'next-watch': {
             type: 'http',
             url: endpoint,
             headers: {
@@ -198,7 +198,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
     windsurf: JSON.stringify(
       {
         mcpServers: {
-          widway: {
+          'next-watch': {
             serverUrl: endpoint,
             headers: {
               Authorization: 'Bearer <YOUR_PRO_API_KEY>',

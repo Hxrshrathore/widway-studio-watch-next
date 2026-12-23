@@ -18,7 +18,7 @@ const RELEASES = [
         title: 'Package & CLI',
         items: [
           'Zero-script npm package bundled with ESM exports (index.mjs), TypeScript types (index.d.ts), and bin/widway.mjs.',
-          'CLI commands: widway login, widway init, widway scan, widway watch, widway whoami, and widway logout.',
+          'CLI commands: next-watch login, next-watch init, next-watch scan, next-watch watch, next-watch whoami, and next-watch logout.',
           'Device-code authorization saving scoped credentials to ~/.widway/config.json with 0600 permissions.',
           'withWidway() Next.js plugin helper supporting next.config.mjs and CI environment overrides.',
         ],

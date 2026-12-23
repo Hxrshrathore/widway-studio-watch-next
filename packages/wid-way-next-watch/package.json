@@ -1,7 +1,7 @@
 {
   "name": "@wideway-studio/next-watch",
   "version": "1.0.0",
-  "description": "Zero-script Next.js & npm hidden dependency watcher synced with Wid-way.",
+  "description": "Zero-script Next.js & npm hidden dependency watcher by Wideway Studio (Ranchi).",
   "type": "module",
   "main": "./index.mjs",
   "types": "./index.d.ts",
@@ -12,6 +12,7 @@
     }
   },
   "bin": {
+    "next-watch": "./bin/widway.mjs",
     "widway": "./bin/widway.mjs",
     "wid-way-watch": "./bin/widway.mjs"
   },

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   BellRing,
   Check,
+  ChevronDown,
   Copy,
   Layers3,
+  Minus,
   PlugZap,
   Radar,
   ShieldCheck,
@@ -17,7 +19,12 @@ import { ScrollSection } from './ScrollSection';
 import { Counter } from './Counter';
 import Topography from './Topography';
 import { useTheme } from '../lib/theme';
-import { EASE_APPLE } from '../lib/motion';
+import {
+  ANNUAL_DISCOUNT_PERCENT,
+  computePlanPrice,
+  type BillingCycle,
+} from '../shared/plans';
+import { accordionPanelVariants, EASE_APPLE, SPRING_SNAPPY } from '../lib/motion';
 import type { PublicRoute } from '../shared/publicPages';
 
 interface LandingPageProps {
@@ -25,6 +32,24 @@ interface LandingPageProps {
   onExploreDemo: () => void;
   onNavigate?: (route: PublicRoute) => void;
 }
+
+const MINI_FAQ = [
+  {
+    id: 'no-scripts',
+    q: 'Does next-watch run install or postinstall scripts from my repo?',
+    a: 'Never. Both the CLI and server analyze manifests, lockfiles, next.config.*, and static imports without executing preinstall, install, postinstall, or build code.',
+  },
+  {
+    id: 'mcp-pro',
+    q: 'Why is the MCP coding-agent server exclusive to Pro and Self-Host?',
+    a: 'Free lets you test dependency scans and alerts on up to 3 personal repos. Pro ($14.97/mo · 20% off annual) unlocks unlimited repos, 500 daily AI requests, and direct Streamable HTTP MCP access for Claude Code, Cursor, VS Code, and Windsurf.',
+  },
+  {
+    id: 'selfhost',
+    q: 'Can I self-host @wideway-studio/next-watch without a cloud plan?',
+    a: 'Yes. This server already includes a built-in npm-compatible registry (/registry/), downloadable .tgz tarball, and local-first Self-Host mode with zero external database required.',
+  },
+] as const;
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onGetStarted,
@@ -34,7 +59,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [copied, setCopied] = useState(false);
+  const [mcpCopied, setMcpCopied] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>('annual');
+  const [openFaqId, setOpenFaqId] = useState<string>(MINI_FAQ[0].id);
+
   const installCmd = 'npm install -D @wideway-studio/next-watch';
+  const endpoint =
+    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://your-host/mcp';
+  const mcpCmd = `claude mcp add --transport http next-watch "${endpoint}" --header "Authorization: Bearer <KEY>"`;
+
+  const proPrice = computePlanPrice('pro', billingCycle);
+  const proMonthlyDisplay = Number(proPrice.effectiveMonthlyLabel.replace(/[^0-9.]/g, '')) || 14.97;
 
   const copyInstall = async () => {
     try {
@@ -46,9 +81,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
+  const copyMcp = async () => {
+    try {
+      await navigator.clipboard.writeText(mcpCmd);
+      setMcpCopied(true);
+      setTimeout(() => setMcpCopied(false), 1800);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
   return (
     <div className="overflow-x-clip">
-      {/* Full-bleed Topography Hero tucked cleanly under the transparent scroll-0 navbar */}
+      {/* 1. Full-bleed Topography Hero tucked cleanly under the transparent scroll-0 navbar */}
       <div
         className={`relative -mt-14 overflow-hidden pt-14 transition-colors duration-300 ${
           isDark ? 'bg-[#0B0C10]' : 'bg-white'
@@ -149,8 +194,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             }`}
           >
             Install <span className="font-mono">next-watch</span> in any Next.js repo, link via CLI
-            login or API key, and see every direct, transitive, and phantom package in one calm
-            studio with live alerts and AI-guided fixes.
+            or API key, and spot every direct, transitive, and phantom package with live alerts and
+            AI-agent fixes.
           </motion.p>
 
           <motion.div
@@ -168,7 +213,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   : 'shadow-[0_6px_20px_rgba(0,113,227,0.22)]'
               }`}
             >
-              Sign in to Dashboard
+              Start Free — 3 Repos
               <ArrowRight className="h-4 w-4" />
             </button>
             <button
@@ -189,7 +234,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.46, delay: 0.3, ease: EASE_APPLE }}
-            className="mt-6 flex justify-center"
+            className="mt-6 flex flex-col items-center gap-3"
           >
             <button
               type="button"
@@ -218,24 +263,51 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 />
               )}
             </button>
+            <p className={`text-[12px] ${isDark ? 'text-slate-400' : 'text-[#6E6E73]'}`}>
+              No credit card required · 0 install scripts executed · Self-host ready
+            </p>
           </motion.div>
         </ScrollSection>
       </div>
 
-      {/* Minimalist 3D Optical Orb + Live AI Spotlight Bar bridging into light canvas */}
+      {/* 2. Interactive 3D Optical Orb + Live AI Spotlight Bar */}
       <div className="relative z-20 mx-auto -mt-20 max-w-[1080px] px-6 pb-8 sm:-mt-24">
         <LandingHero3D onOpenStudio={onExploreDemo} />
       </div>
 
-      {/* 3-Step Workflow */}
+      {/* 3. High-Trust Metrics Proof Strip */}
+      <ScrollSection
+        id="proof"
+        sectionKey="proof"
+        className="mx-auto max-w-[1120px] px-6 py-10"
+      >
+        <div className="apple-card grid grid-cols-2 divide-y divide-black/[0.06] rounded-[24px] dark:divide-white/[0.08] md:grid-cols-4 md:divide-x md:divide-y-0">
+          {[
+            { value: 5, suffix: '', label: 'Static hidden-dep checks' },
+            { value: 0, suffix: '', label: 'Install scripts executed' },
+            { value: 8, suffix: '', label: 'Pro MCP coding-agent tools' },
+            { value: 20, suffix: '%', label: 'Off Pro annual plans' },
+          ].map((stat) => (
+            <div key={stat.label} className="px-6 py-6 text-center">
+              <p className="font-mono text-3xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white sm:text-4xl">
+                <Counter value={stat.value} suffix={stat.suffix} duration={0.7} bounce={0.2} tabular />
+              </p>
+              <p className="mt-1.5 text-xs text-[#6E6E73] dark:text-[#A1A6B0]">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </ScrollSection>
+
+      {/* 4. 3-Step Workflow */}
       <ScrollSection
         id="workflow"
         sectionKey="workflow"
-        className="mx-auto max-w-[1120px] px-6 py-16"
+        className="mx-auto max-w-[1120px] px-6 py-14"
       >
         <div className="text-center">
-          <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-[#F2F3F5] sm:text-4xl">
-            From terminal to alert in three steps.
+          <p className="text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">How It Works</p>
+          <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-[#F2F3F5] sm:text-4xl">
+            From terminal to fix in three steps.
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
             Zero install scripts executed. Zero config sprawl. Every connected repo streams into
@@ -248,8 +320,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {
               num: '01',
               title: 'Sign in & link CLI',
-              desc: 'Authenticate with Google, run widway login, and approve the device code once—or issue a scoped API key for CI.',
-              code: 'npx widway login',
+              desc: 'Authenticate with Google or GitHub, run next-watch login, and approve the device code once—or issue a scoped API key for CI.',
+              code: 'npx next-watch login',
             },
             {
               num: '02',
@@ -259,8 +331,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             },
             {
               num: '03',
-              title: 'Get live alerts & fixes',
-              desc: 'Every sync surfaces new CVEs, phantom imports, and shadowed versions with pop-up banners, email alerts, and AI upgrade advice.',
+              title: 'Fix via Alerts or MCP',
+              desc: 'Every sync surfaces CVEs, phantom imports, and shadowed versions with pop-up alerts, emails, and exact agent-ready patch commands.',
               code: (
                 <span className="inline-flex items-center gap-1.5">
                   Risk <Counter value={56} fontWeight={600} duration={0.7} /> →{' '}
@@ -300,7 +372,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </ScrollSection>
 
-      {/* Bento Capabilities Grid */}
+      {/* 5. Bento Capabilities Grid */}
       <ScrollSection
         id="capabilities"
         sectionKey="capabilities"
@@ -366,53 +438,296 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </ScrollSection>
 
-      {/* MCP Server Spotlight (Pro Plan) */}
+      {/* 6. MCP Server Spotlight (Pro Plan Differentiator) */}
       <ScrollSection
         id="mcp-server"
         sectionKey="mcp-server"
-        className="mx-auto max-w-[1120px] px-6 py-8"
+        className="mx-auto max-w-[1120px] px-6 py-10"
       >
-        <div className="apple-card flex flex-col items-start justify-between gap-8 rounded-[28px] p-8 sm:p-10 lg:flex-row lg:items-center">
-          <div className="max-w-xl">
-            <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
-              <PlugZap className="h-3.5 w-3.5" />
-              Model Context Protocol · Pro Plan Exclusive
-            </p>
-            <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white sm:text-3xl">
-              Let Claude Code, Cursor &amp; VS Code fix bugs for you.
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              Connect your AI coding agent directly to next-watch&apos;s{' '}
-              <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
-              inspect advisories, trace phantom imports, and apply exact package fixes. Available on
-              Pro ($14.97/mo · 20% off annual) and Self-Host.
-            </p>
+        <div className="apple-card space-y-6 rounded-[28px] p-8 sm:p-10">
+          <div className="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-xl">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
+                <PlugZap className="h-3.5 w-3.5" />
+                Model Context Protocol · Pro Plan Exclusive
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white sm:text-3xl">
+                Let Claude Code, Cursor &amp; VS Code fix bugs for you.
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                Connect your AI coding agent directly to next-watch&apos;s{' '}
+                <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
+                inspect advisories, trace phantom imports, and apply exact package fixes. Available
+                on Pro ($14.97/mo · 20% off annual) and Self-Host.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate?.('mcp')}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-6 py-3 text-[13px] font-medium text-white transition-colors hover:bg-[#0077ED]"
+              >
+                Explore MCP Page
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onGetStarted}
+                className="rounded-full border border-black/[0.12] bg-white px-5 py-3 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
+              >
+                Unlock on Pro
+              </button>
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3">
+
+          <div className="flex items-center justify-between gap-3 overflow-x-auto rounded-2xl border border-black/[0.06] bg-[#16181D] px-4 py-3 font-mono text-[11.5px] text-slate-100 dark:border-white/[0.1]">
+            <span className="truncate">{mcpCmd}</span>
             <button
               type="button"
-              onClick={() => onNavigate?.('mcp')}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-6 py-3 text-[13px] font-medium text-white transition-colors hover:bg-[#0077ED]"
+              onClick={copyMcp}
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-sans font-medium text-[#7AA2FF] hover:text-white"
             >
-              Explore MCP Page
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate?.('pricing')}
-              className="rounded-full border border-black/[0.12] bg-white px-5 py-3 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
-            >
-              See Pricing
+              {mcpCopied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+              {mcpCopied ? 'Copied' : 'Copy'}
             </button>
           </div>
         </div>
       </ScrollSection>
 
-      {/* Self-hosted npm Registry Callout */}
+      {/* 7. High-Conversion Inline Pricing Snapshot */}
+      <ScrollSection
+        id="pricing-snapshot"
+        sectionKey="pricing-snapshot"
+        className="mx-auto max-w-[1120px] px-6 py-14"
+      >
+        <div className="flex flex-col items-center text-center">
+          <p className="text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">Simple Pricing</p>
+          <h2 className="mt-1.5 font-display text-3xl font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white sm:text-4xl">
+            Start free. Upgrade when agents join your team.
+          </h2>
+
+          <div
+            role="group"
+            aria-label="Billing cycle"
+            className="mt-6 inline-flex items-center rounded-full border border-black/[0.08] bg-white p-1 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-white/[0.12] dark:bg-[#16181D]"
+          >
+            {(['monthly', 'annual'] as const).map((cycle) => {
+              const active = billingCycle === cycle;
+              return (
+                <button
+                  key={cycle}
+                  type="button"
+                  onClick={() => setBillingCycle(cycle)}
+                  aria-pressed={active}
+                  className={`relative inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                    active ? 'text-white dark:text-[#121318]' : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A6B0] dark:hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="landing-billing-pill"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-[#1D1D1F] dark:bg-white"
+                    />
+                  )}
+                  <span className="relative z-10 capitalize">{cycle}</span>
+                  {cycle === 'annual' && (
+                    <span
+                      className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+                        active ? 'bg-[#248A3D] text-white' : 'bg-[#248A3D]/12 text-[#166534] dark:text-[#4ADE80]'
+                      }`}
+                    >
+                      Save <Counter value={ANNUAL_DISCOUNT_PERCENT} suffix="%" duration={0.45} intro={false} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {/* Free Tier */}
+          <div className="apple-card flex flex-col justify-between rounded-[26px] p-7 sm:p-8">
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">Free</h3>
+                <span className="text-xs font-medium text-[#6E6E73] dark:text-[#9CA3AF]">Starter</span>
+              </div>
+              <div className="mt-4 flex items-baseline gap-1">
+                <span className="font-display text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
+                  $0
+                </span>
+                <span className="text-xs text-[#6E6E73]">/ month</span>
+              </div>
+              <p className="mt-2 text-xs text-[#6E6E73] dark:text-[#A1A6B0]">
+                Try next-watch on up to 3 personal repositories.
+              </p>
+              <ul className="mt-6 space-y-2.5 text-xs text-[#1D1D1F] dark:text-[#E5E7EB]">
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#248A3D]" />
+                  <span>Up to <Counter value={3} duration={0.45} intro={false} /> connected repositories</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#248A3D]" />
+                  <span><Counter value={1} duration={0.45} intro={false} /> API key &amp; <Counter value={25} duration={0.5} intro={false} /> reports / day</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#248A3D]" />
+                  <span>Limited AI: <Counter value={2} duration={0.45} intro={false} /> requests / day</span>
+                </li>
+                <li className="flex items-center gap-2 text-[#86868B]">
+                  <Minus className="h-3.5 w-3.5 shrink-0" />
+                  <span>No MCP coding-agent server</span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={onGetStarted}
+              className="mt-7 w-full rounded-full border border-black/[0.12] bg-white px-5 py-2.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
+            >
+              Start Free — No Card Needed
+            </button>
+          </div>
+
+          {/* Pro Tier */}
+          <div className="apple-card flex flex-col justify-between rounded-[26px] border-[#0071E3]/35 p-7 ring-1 ring-[#0071E3]/15 sm:p-8">
+            <div>
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-xl font-semibold text-[#1D1D1F] dark:text-white">Pro</h3>
+                <span className="text-xs font-semibold text-[#0071E3] dark:text-[#7AA2FF]">Most Popular</span>
+              </div>
+              <div className="mt-4 flex items-baseline gap-1.5">
+                <span className="font-display text-4xl font-semibold tracking-tight text-[#1D1D1F] dark:text-white">
+                  <Counter
+                    value={proMonthlyDisplay}
+                    prefix="$"
+                    decimals={2}
+                    duration={0.55}
+                    intro={false}
+                    tabular
+                  />
+                </span>
+                <span className="text-xs text-[#6E6E73]">/ month</span>
+                {billingCycle === 'annual' && (
+                  <span className="ml-1 text-[11px] font-medium text-[#248A3D] dark:text-[#4ADE80]">
+                    (save {proPrice.annualSavingsLabel}/yr)
+                  </span>
+                )}
+              </div>
+              <p className="mt-2 text-xs text-[#6E6E73] dark:text-[#A1A6B0]">
+                Unlimited repos, full AI remediation, and exclusive MCP server.
+              </p>
+              <ul className="mt-6 space-y-2.5 text-xs text-[#1D1D1F] dark:text-[#E5E7EB]">
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
+                  <span><strong>Unlimited</strong> connected repositories</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
+                  <span><strong>MCP Server unlocked</strong> (all <Counter value={8} duration={0.45} intro={false} /> tools)</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
+                  <span><Counter value={500} duration={0.55} intro={false} /> AI requests / day + Batch Upgrade Planner</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
+                  <span>AI GitHub one-click branch installer &amp; PRs</span>
+                </li>
+              </ul>
+            </div>
+            <button
+              type="button"
+              onClick={onGetStarted}
+              className="mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#0071E3] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ED]"
+            >
+              Upgrade to Pro
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-5 text-center">
+          <button
+            type="button"
+            onClick={() => onNavigate?.('pricing')}
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#0071E3] hover:underline dark:text-[#7AA2FF]"
+          >
+            Compare Free, Pro &amp; Self-Host plans
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </ScrollSection>
+
+      {/* 8. Objection-Handling Mini-FAQ */}
+      <ScrollSection
+        id="mini-faq"
+        sectionKey="mini-faq"
+        className="mx-auto max-w-[820px] px-6 py-8"
+      >
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] dark:text-white">
+            Quick answers
+          </h2>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('faq')}
+            className="text-xs font-medium text-[#0071E3] hover:underline dark:text-[#7AA2FF]"
+          >
+            View all FAQs →
+          </button>
+        </div>
+        <div className="space-y-2.5">
+          {MINI_FAQ.map((item) => {
+            const isOpen = openFaqId === item.id;
+            return (
+              <div key={item.id} className="apple-card overflow-hidden rounded-[18px]">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaqId((cur) => (cur === item.id ? '' : item.id))}
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                >
+                  <span className="font-display text-sm font-semibold text-[#1D1D1F] dark:text-white">
+                    {item.q}
+                  </span>
+                  <motion.span
+                    animate={{ rotate: isOpen ? 180 : 0 }}
+                    transition={{ duration: 0.22, ease: EASE_APPLE }}
+                    className="shrink-0 text-[#6E6E73]"
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                  </motion.span>
+                </button>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      key={`mini-faq-${item.id}`}
+                      variants={accordionPanelVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      className="overflow-hidden border-t border-black/[0.05] bg-[#FBFBFD] dark:border-white/[0.06] dark:bg-[#121318]"
+                    >
+                      <p className="px-5 py-3.5 text-xs leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
+                        {item.a}
+                      </p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </div>
+      </ScrollSection>
+
+      {/* 9. Final High-Converting CTA */}
       <ScrollSection
         id="package"
         sectionKey="package"
-        className="mx-auto max-w-[1120px] px-6 pb-20 pt-4"
+        className="mx-auto max-w-[1120px] px-6 pb-20 pt-10"
       >
         <div className="apple-card flex flex-col items-start justify-between gap-8 rounded-[28px] p-8 sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-xl">
@@ -444,7 +759,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               onClick={onGetStarted}
               className="rounded-full bg-[#1D1D1F] px-6 py-3 text-[13px] font-medium text-white transition-colors hover:bg-black dark:bg-white dark:text-[#121318] dark:hover:bg-slate-200"
             >
-              Open Developer Hub
+              Start Free Now
             </button>
             <a
               href="/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-1.0.0.tgz"

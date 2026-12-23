@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { ArrowLeft, Check, Copy, Download, ExternalLink, FileCode2, ShieldCheck } from 'lucide-react';
+import { EASE_APPLE } from '../lib/motion';
+import { useTheme } from '../lib/theme';
+import { BrandLogo } from './BrandLogo';
 
 interface DocsPageProps {
   standalone?: boolean;
@@ -30,6 +34,16 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
   const [pkgData, setPkgData] = useState<PackageSourceResponse | null>(null);
   const [selectedFile, setSelectedFile] = useState<string>('package.json');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const { theme } = useTheme();
+
+  useEffect(() => {
+    if (!standalone) return;
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [standalone]);
 
   useEffect(() => {
     fetch('/api/registry/source')
@@ -137,7 +151,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           <CodeBlock
             id="qs-install"
             title="Install & authenticate CLI"
-            code={`npm install --save-dev @wideway-studio/next-watch\nnpx widway login --server ${serverOrigin}\nnpx widway scan`}
+            code={`npm install --save-dev @wideway-studio/next-watch\nnpx next-watch login --server ${serverOrigin}\nnpx next-watch scan`}
           />
           <CodeBlock
             id="qs-next"
@@ -161,34 +175,34 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
               </thead>
               <tbody className="divide-y divide-black/[0.05]">
                 <tr>
-                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">widway login</td>
+                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch login</td>
                   <td className="py-3 pr-5 text-[#6E6E73]">Starts device-code authorization and saves your API key locally to <span className="font-mono">~/.widway/config.json</span> (mode <span className="font-mono">0600</span>).</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">widway init</td>
+                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch init</td>
                   <td className="py-3 pr-5 text-[#6E6E73]">Prints the Next.js <span className="font-mono">withWidway()</span> setup snippet for your repository.</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">widway scan</td>
+                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch scan</td>
                   <td className="py-3 pr-5 text-[#6E6E73]">Statically scans manifests, lockfiles, <span className="font-mono">next.config.*</span>, and imports, then pushes the snapshot to your Hub.</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">widway watch</td>
+                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch watch</td>
                   <td className="py-3 pr-5 text-[#6E6E73]">Debounced file watcher that automatically re-scans whenever <span className="font-mono">package.json</span>, lockfiles, or Next config change.</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">widway whoami</td>
+                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch whoami</td>
                   <td className="py-3 pr-5 text-[#6E6E73]">Displays connected server, account email, and API key prefix.</td>
                 </tr>
                 <tr>
-                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">widway logout</td>
+                  <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch logout</td>
                   <td className="py-3 pr-5 text-[#6E6E73]">Removes stored credentials from <span className="font-mono">~/.widway/config.json</span>.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p className="text-xs text-[#6E6E73]">
-            CI/CD tip: pass <span className="font-mono text-[#1D1D1F]">WIDWAY_API_KEY</span> and <span className="font-mono text-[#1D1D1F]">WIDWAY_SERVER_URL</span> as environment secrets instead of running interactive <span className="font-mono">widway login</span>.
+            CI/CD tip: pass <span className="font-mono text-[#1D1D1F]">WIDWAY_API_KEY</span> and <span className="font-mono text-[#1D1D1F]">WIDWAY_SERVER_URL</span> as environment secrets instead of running interactive <span className="font-mono">next-watch login</span>.
           </p>
         </section>
 
@@ -369,7 +383,24 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b border-black/[0.06] bg-[#FBFBFD]/94 px-6 backdrop-blur-md">
+      <motion.header
+        initial={false}
+        animate={{
+          backgroundColor: !scrolled
+            ? 'rgba(255, 255, 255, 0)'
+            : theme === 'dark'
+              ? 'rgba(18, 19, 24, 0.72)'
+              : 'rgba(255, 255, 255, 0.72)',
+          backdropFilter: !scrolled ? 'blur(0px) saturate(1)' : 'blur(20px) saturate(1.6)',
+          borderBottomColor: !scrolled
+            ? 'rgba(0, 0, 0, 0)'
+            : theme === 'dark'
+              ? 'rgba(255, 255, 255, 0.1)'
+              : 'rgba(0, 0, 0, 0.08)',
+        }}
+        transition={{ duration: 0.3, ease: EASE_APPLE }}
+        className="sticky top-0 z-30 flex h-14 items-center justify-between gap-6 border-b px-6"
+      >
         <button
           type="button"
           onClick={onBack}
@@ -378,11 +409,12 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           <ArrowLeft className="h-4 w-4" />
           Back
         </button>
-        <span className="font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F]">
+        <span className="inline-flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white">
+          <BrandLogo size={22} title="next-watch logo" />
           next-watch Docs
         </span>
         <div className="w-16" aria-hidden="true" />
-      </header>
+      </motion.header>
       <main>{content}</main>
     </div>
   );
