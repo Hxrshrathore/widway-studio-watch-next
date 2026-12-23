@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+_Changes added after v1.1.1 will appear here automatically on the next release._
+
+---
+
+## [1.1.1] — 2026-12-23
+
+### Maintenance & Tooling
+- remove unused deps, leftover AI Studio assets, and stale Firestore copy (`31e262c`)
+
 _Changes added after v1.1.0 will appear here automatically on the next release._
 
 ---

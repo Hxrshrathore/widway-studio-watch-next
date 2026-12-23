@@ -1,30 +1,16 @@
-# next-watch v1.1.0
+# next-watch v1.1.1
 
-**Released:** 2026-12-23 · **Bump:** `explicit` · **Previous tag:** none (initial automated release)
+**Released:** 2026-12-23 · **Bump:** `explicit` · **Previous tag:** `v1.1.0`
 
 | Artifact | Version |
 | --- | --- |
-| Web App (`next-watch`) | `1.1.0` |
-| npm Package (`@wideway-studio/next-watch`) | `1.1.0` |
+| Web App (`next-watch`) | `1.1.1` |
+| npm Package (`@wideway-studio/next-watch`) | `1.1.1` |
 
 ## Highlights & Changes
 
-### Added
-- migrate to Next.js 16, wire Upstash/NeonDB/Polar backend, fix scroll jitter, update package docs (`c5d5793`)
-- **auth:** replace Google Auth with email/password authentication (`c81f275`)
-- **mcp:** add MCP client logos and brand visual updates (`e1fb58c`)
-- **cli:** add next-watch binary alias and update branding assets (`2b89af3`)
-- **app:** add public pages, theme toggler, and MCP support (`01ce08c`)
-
-### Refactored & Styling
-- **branding:** rebrand application from Wid-way to next-watch (`4d4ec9b`)
-
 ### Maintenance & Tooling
-- clean up and reorder environment variables in .env.example (`aa54ff0`)
-
-### Other Changes
-- Optimize all pages, Studio views, and modals for mobile devices (`7ab6d91`)
-- first commit (`7262a95`)
+- remove unused deps, leftover AI Studio assets, and stale Firestore copy (`31e262c`)
 
 ## Install `@wideway-studio/next-watch`
 
@@ -34,7 +20,7 @@
 @wideway-studio:registry=https://widway-studio-watch-next.vercel.app/registry/
 ```
 ```bash
-npm install -D @wideway-studio/next-watch@1.1.0
+npm install -D @wideway-studio/next-watch@1.1.1
 ```
 
 ### Local CLI usage
@@ -42,6 +28,12 @@ npm install -D @wideway-studio/next-watch@1.1.0
 npx next-watch scan
 npx next-watch watch
 ```
+
+## Release Artifact Integrity
+
+- **File:** `wideway-studio-next-watch-1.1.1.tgz` (10.4 KB / 10626 bytes)
+- **SHA-256:** `8f94612cc13920b313771eeeff51d8c2ff735d5812612696564b6e924e41f18f`
+- **SRI (SHA-512):** `sha512-skOefigt53t1wnKUeQ3wyITCEoyrXdV77ldykZEMFw/ArlzSKfaAI+7z0m9XyW+JntJQzOmYg7CLAks54rUAWA==`
 
 ## Verification Checklist
 - [x] Root `package.json` and `packages/wid-way-next-watch/package.json` versions synchronized

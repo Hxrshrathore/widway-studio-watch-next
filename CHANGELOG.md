@@ -4,6 +4,13 @@ All notable changes to **next-watch** (the Next.js 16 observatory web app) and *
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and is automatically updated on every release via `scripts/release.mjs` and GitHub Actions.
 
+## [1.1.1] — 2026-12-23
+
+### Maintenance & Tooling
+- remove unused deps, leftover AI Studio assets, and stale Firestore copy (`31e262c`)
+
+---
+
 ## [1.1.0] — 2026-12-23
 
 ### Added
@@ -29,4 +36,3 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 
 ### Added
 - Initial release of next-watch observatory and `@wideway-studio/next-watch` CLI/plugin.
-
