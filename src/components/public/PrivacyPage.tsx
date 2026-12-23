@@ -43,7 +43,7 @@ export const PrivacyPage: React.FC = () => {
             Icon: Trash2,
             color: '#C93400',
             title: 'Account & Deletion',
-            desc: 'When signed in, connected project records and alert preferences live under your isolated /users/{userId}/… Firestore path and can be revoked or removed at any time.',
+            desc: 'When signed in, connected project records and alert preferences are stored per user ID in NeonDB Postgres (Pro) or Upstash Redis (Free, 3-day TTL) and can be revoked or removed at any time.',
           },
         ].map(({ Icon, color, title, desc }) => (
           <div key={title} className="apple-card rounded-[22px] p-6">

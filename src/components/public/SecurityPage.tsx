@@ -36,7 +36,7 @@ export const SecurityPage: React.FC = () => {
             Icon: Lock,
             color: '#1D1D1F',
             title: 'Isolated User Records',
-            desc: 'Firestore records live under /users/{userId}/… with verified-email checks, immutable ownerId, and strict field allowlists.',
+            desc: 'Project, key, and alert records are isolated per user ID in NeonDB Postgres or Upstash Redis with verified-email checks, server-enforced ownership, and strict field allowlists.',
           },
         ].map(({ Icon, color, title, desc }) => (
           <div key={title} className="apple-card rounded-[22px] p-6">
@@ -98,7 +98,7 @@ export const SecurityPage: React.FC = () => {
           </li>
           <li>
             Revoking an API key immediately marks it revoked; revoked keys cannot be re-enabled in
-            Firestore rules or server verification.
+            database state or server verification.
           </li>
         </ul>
       </section>
