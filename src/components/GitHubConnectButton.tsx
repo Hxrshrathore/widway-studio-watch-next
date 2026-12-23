@@ -98,8 +98,8 @@ export const GitHubConnectButton: React.FC<GitHubConnectButtonProps> = ({
 
   const styles =
     variant === 'dark'
-      ? 'bg-[#1D1D1F] text-white hover:bg-black'
-      : 'border border-black/[0.12] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7]';
+      ? 'bg-[#1D1D1F] text-white hover:bg-black dark:bg-[#F5F5F7] dark:text-[#1D1D1F] dark:hover:bg-white'
+      : 'border border-black/[0.12] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-[#F2F3F5] dark:hover:bg-[#252932]';
 
   return (
     <button

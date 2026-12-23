@@ -321,7 +321,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {
               num: '01',
               title: 'Sign in & link CLI',
-              desc: 'Authenticate with Google or GitHub, run next-watch login, and approve the device code once—or issue a scoped API key for CI.',
+              desc: 'Authenticate with GitHub or email, run next-watch login, and approve the device code once—or issue a scoped API key for CI.',
               code: 'npx next-watch login',
             },
             {

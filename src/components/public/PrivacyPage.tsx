@@ -62,8 +62,8 @@ export const PrivacyPage: React.FC = () => {
           <ul className="mt-2.5 list-disc space-y-2 pl-5">
             <li>
               <strong className="font-medium text-[#1D1D1F]">Account identity (optional):</strong>{' '}
-              If you sign in with Google via Firebase Auth, next-watch stores your user ID, email
-              address, display name, and notification preferences.
+              If you sign in with email and password via Firebase Auth, next-watch stores your user
+              ID, email address, display name, and notification preferences.
             </li>
             <li>
               <strong className="font-medium text-[#1D1D1F]">GitHub session (optional):</strong>{' '}
