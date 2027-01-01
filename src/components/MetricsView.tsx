@@ -11,6 +11,8 @@ import { PRIORITY_TEXT_CLASS, SEVERITY_HEX } from '../utils/format';
 import { Counter } from './Counter';
 
 interface BenchmarkResponse {
+  dataSource?: string;
+  note?: string;
   projects: AuditBenchmarkProject[];
   summary: {
     projects: number;
@@ -210,7 +212,9 @@ export const MetricsView: React.FC = () => {
             </div>
           </div>
           <p className="text-[11px] text-[#86868B]">
-            Fixture benchmark table reflects reproducible test projects evaluated against recorded npm audit baselines.
+            <span className="font-semibold text-[#6E6E73]">Baseline Fixture Snapshot:</span>{' '}
+            {bench.note ||
+              'Curated test projects evaluated against recorded npm audit baselines (illustrative static fixture, not live CI telemetry).'}
           </p>
         </section>
       )}

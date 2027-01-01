@@ -77,6 +77,9 @@ No npmjs.com account is required — you can install directly from this server's
    export WIDWAY_API_KEY="wdw_live_YOUR_KEY"
    npx next-watch scan
 
+   # Fail CI if findings meet or exceed HIGH severity (optional JSON output):
+   npx next-watch scan --fail-on HIGH --json
+
    # Watch manifests for changes in dev:
    npx next-watch watch
    ```
@@ -115,6 +118,7 @@ npm run dev
 | `npm test` | Run unit tests (`tsx --test`) |
 | `npm run build` | Production Next.js 16 build |
 | `npm run start` | Start built production server |
+| `npm run tinyasr:download` | Download `tinyasr` WASM + model assets (~36 MB) into `public/tinyasr/` |
 | `npm run db:migrate` | Run `server/db/migrate.ts` against `NEON_DATABASE_URL` |
 | `npm run release:dry` | Preview next SemVer version, changelog, and release notes |
 | `npm run release` | Auto-bump both `package.json` files and regenerate changelogs & `RELEASE_NOTES.md` |
@@ -140,8 +144,9 @@ Copy [`.env.example`](./.env.example) to `.env` locally and mirror the same keys
 | `POLAR_PRODUCT_ID_PRO_ANNUAL` | Polar annual product ID | \$143.71/yr USD (20% off) |
 | `AUTH_SECRET` | NextAuth v5 JWT secret | Generate via `openssl rand -base64 32` |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth & repo sync | Callback: `/auth/callback` |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | Optional AI features | Default model: `gemini-2.5-flash` |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | Optional AI features | Default `auto`: routes cheapest/free-tier first (`gemma-4-26b-a4b-it` → `gemma-4-31b-it` → `gemini-3.1-flash-lite` → `gemini-3.5-flash-lite` → Flash/Gemini 4 reserve) with cooldown failover |
 | `RESEND_API_KEY` / `ALERT_FROM_EMAIL` | Optional inbox email delivery | In-app alert queue works without it |
+| `NEXT_PUBLIC_TINYASR_BASE_URL` | Optional CDN/base URL | Defaults to `/tinyasr` (`npm run tinyasr:download` populates `public/tinyasr/`) |
 | `RAZORPAY_*` | Optional INR/UPI billing | Endpoint: `/api/webhooks/razorpay` |
 
 ---
@@ -190,7 +195,7 @@ You can also trigger **Actions → Automated Release → Run workflow** manually
 
 - **Zero-script static scanning:** Neither the CLI nor the server executes `preinstall`, `install`, `postinstall`, or build scripts from inspected repositories.
 - **Hashed API keys:** `wdw_live_` keys are generated with CSPRNG bytes, displayed once, stored only as SHA-256 hashes, and verified with timing-safe equality.
-- **Vercel serverless caveat:** Real-time SSE listeners (`sseListeners`), single-use `sseTickets`, CLI `deviceSessions`, and GitHub OAuth `pendingStates`/`sessions` currently use in-memory `Map`s. When running across multiple serverless instances, prefer `WIDWAY_API_KEY` for CLI scans until those ephemeral records are moved to Upstash Redis.
+- **Vercel serverless caveat:** Single-use `sseTickets`, CLI `deviceSessions`, and GitHub OAuth `pendingStates`/`sessions` use Upstash Redis with in-memory fallback, while live SSE push listeners (`sseListeners`) remain in-memory per instance. Across multiple serverless instances, prefer `WIDWAY_API_KEY` for CLI scans and refresh the Hub to fetch scans pushed to another instance until SSE is backed by Pub/Sub.
 
 ---
 

@@ -286,6 +286,15 @@ export async function neonUpsertSubscription(sub: {
   return neonGetSubscription(sub.userId);
 }
 
+export async function neonIsUserEmailVerified(userId: string): Promise<boolean> {
+  const sql = getNeonSql();
+  if (!sql || !userId) return false;
+  const rows = (await sql`
+    SELECT email_verified FROM users WHERE id = ${userId} LIMIT 1
+  `) as Array<{ email_verified: string | null }>;
+  return Boolean(rows[0]?.email_verified);
+}
+
 export async function neonRecordBillingEvent(input: {
   id: string;
   provider: 'polar' | 'razorpay';
@@ -302,6 +311,14 @@ export async function neonRecordBillingEvent(input: {
     RETURNING id
   `) as Array<{ id: string }>;
   return rows.length > 0;
+}
+
+export async function neonDeleteBillingEvent(provider: 'polar' | 'razorpay', eventId: string): Promise<void> {
+  const sql = getNeonSql();
+  if (!sql) return;
+  await sql`
+    DELETE FROM billing_events WHERE provider = ${provider} AND event_id = ${eventId}
+  `;
 }
 
 export async function neonInsertApiKey(rec: NeonApiKeyRecord): Promise<void> {
@@ -660,4 +677,154 @@ export async function neonIncrementDailyUsage(ownerId: string, metric: 'ai_calls
     RETURNING count
   `) as Array<{ count: number }>;
   return Number(rows[0]?.count || 1);
+}
+
+export async function neonDecrementDailyUsage(ownerId: string, metric: 'ai_calls' | 'reports'): Promise<void> {
+  const sql = getNeonSql();
+  if (!sql) return;
+  await sql`
+    UPDATE usage_counters
+    SET count = GREATEST(0, count - 1), updated_at = NOW()
+    WHERE owner_id = ${ownerId} AND usage_date = ${todayUtcKey()}::date AND metric = ${metric}
+  `;
+}
+
+// =========================================================
+// Durable Self-Hosted npm Registry (NeonDB Postgres)
+// =========================================================
+export interface NeonRegistryPackageRow {
+  name: string;
+  ownerId: string;
+  ownerLabel: string;
+  description: string;
+  license: string;
+  keywords: string[];
+  readme: string;
+  distTags: Record<string, string>;
+  versions: Record<string, Record<string, unknown>>;
+  time: Record<string, string>;
+}
+
+function mapRegistryRow(r: Record<string, unknown>): NeonRegistryPackageRow {
+  return {
+    name: String(r.name),
+    ownerId: String(r.owner_id),
+    ownerLabel: String(r.owner_label),
+    description: String(r.description || ''),
+    license: String(r.license || 'UNLICENSED'),
+    keywords: Array.isArray(r.keywords) ? r.keywords.map(String) : [],
+    readme: String(r.readme || ''),
+    distTags: (r.dist_tags && typeof r.dist_tags === 'object' ? r.dist_tags : {}) as Record<string, string>,
+    versions: (r.versions && typeof r.versions === 'object' ? r.versions : {}) as Record<string, Record<string, unknown>>,
+    time: (r.time_map && typeof r.time_map === 'object' ? r.time_map : {}) as Record<string, string>,
+  };
+}
+
+export async function neonListRegistryPackages(): Promise<NeonRegistryPackageRow[]> {
+  const sql = getNeonSql();
+  if (!sql) return [];
+  const rows = (await sql`
+    SELECT name, owner_id, owner_label, description, license, keywords, readme, dist_tags, versions, time_map
+    FROM registry_packages
+    ORDER BY name ASC
+    LIMIT 500
+  `) as Array<Record<string, unknown>>;
+  return rows.map(mapRegistryRow);
+}
+
+export async function neonGetRegistryPackage(name: string): Promise<NeonRegistryPackageRow | null> {
+  const sql = getNeonSql();
+  if (!sql) return null;
+  const rows = (await sql`
+    SELECT name, owner_id, owner_label, description, license, keywords, readme, dist_tags, versions, time_map
+    FROM registry_packages
+    WHERE name = ${name}
+    LIMIT 1
+  `) as Array<Record<string, unknown>>;
+  return rows[0] ? mapRegistryRow(rows[0]) : null;
+}
+
+export async function neonCountRegistryPackagesByOwner(ownerId: string): Promise<number> {
+  const sql = getNeonSql();
+  if (!sql) return 0;
+  const rows = (await sql`
+    SELECT COUNT(*)::int AS cnt FROM registry_packages WHERE owner_id = ${ownerId}
+  `) as Array<{ cnt: number }>;
+  return Number(rows[0]?.cnt || 0);
+}
+
+export async function neonUpsertRegistryPackageAndTarball(input: {
+  pkg: NeonRegistryPackageRow;
+  tarball: {
+    fileId: string;
+    version: string;
+    buffer: Buffer;
+    shasum: string;
+    integrity: string;
+    size: number;
+  };
+}): Promise<void> {
+  const sql = getNeonSql();
+  if (!sql) return;
+  const p = input.pkg;
+  const t = input.tarball;
+  await sql`
+    INSERT INTO registry_packages (
+      name, owner_id, owner_label, description, license, keywords, readme, dist_tags, versions, time_map, updated_at
+    ) VALUES (
+      ${p.name}, ${p.ownerId}, ${p.ownerLabel}, ${p.description}, ${p.license},
+      ${JSON.stringify(p.keywords)}::jsonb, ${p.readme},
+      ${JSON.stringify(p.distTags)}::jsonb, ${JSON.stringify(p.versions)}::jsonb, ${JSON.stringify(p.time)}::jsonb, NOW()
+    )
+    ON CONFLICT (name) DO UPDATE SET
+      description = EXCLUDED.description,
+      license = EXCLUDED.license,
+      keywords = EXCLUDED.keywords,
+      readme = EXCLUDED.readme,
+      dist_tags = EXCLUDED.dist_tags,
+      versions = EXCLUDED.versions,
+      time_map = EXCLUDED.time_map,
+      updated_at = NOW()
+  `;
+  await sql`
+    INSERT INTO registry_tarballs (file_id, pkg_name, version, data_base64, shasum, integrity, size_bytes)
+    VALUES (${t.fileId}, ${p.name}, ${t.version}, ${t.buffer.toString('base64')}, ${t.shasum}, ${t.integrity}, ${t.size})
+    ON CONFLICT (file_id) DO NOTHING
+  `;
+}
+
+export async function neonGetRegistryTarball(fileId: string): Promise<{
+  buffer: Buffer;
+  shasum: string;
+  integrity: string;
+  size: number;
+} | null> {
+  const sql = getNeonSql();
+  if (!sql) return null;
+  const rows = (await sql`
+    SELECT data_base64, shasum, integrity, size_bytes
+    FROM registry_tarballs
+    WHERE file_id = ${fileId}
+    LIMIT 1
+  `) as Array<Record<string, unknown>>;
+  const r = rows[0];
+  if (!r || typeof r.data_base64 !== 'string') return null;
+  const buffer = Buffer.from(r.data_base64, 'base64');
+  return {
+    buffer,
+    shasum: String(r.shasum),
+    integrity: String(r.integrity),
+    size: Number(r.size_bytes || buffer.length),
+  };
+}
+
+export async function neonDeleteRegistryPackage(name: string, ownerId: string): Promise<boolean> {
+  const sql = getNeonSql();
+  if (!sql) return false;
+  const rows = (await sql`
+    DELETE FROM registry_packages
+    WHERE name = ${name} AND owner_id = ${ownerId}
+    RETURNING name
+  `) as Array<{ name: string }>;
+  return rows.length > 0;
 }

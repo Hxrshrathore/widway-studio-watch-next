@@ -32,6 +32,7 @@ import {
   todayUtcKey,
 } from './config.ts';
 import {
+  neonDecrementDailyUsage,
   neonDeleteProject,
   neonEnsureUser,
   neonFindApiKeyByHash,
@@ -59,6 +60,7 @@ import {
   type NeonSubscriptionRecord,
 } from './storage/neon.ts';
 import {
+  redisDecrementDailyUsage,
   redisDel,
   redisFindApiKeyByHash,
   redisGetAlertSettings,
@@ -76,6 +78,7 @@ import {
   redisListApiKeys,
   redisListNotifications,
   redisListProjects,
+  redisListProjectsWithKeys,
   redisListRawApiKeys,
   redisListSnapshots,
   redisMarkNotificationsRead,
@@ -330,8 +333,13 @@ export async function verifyCaller(
         try {
           const neonKey = await neonFindApiKeyByHash(incomingHash);
           if (neonKey) {
-            void neonTouchApiKey(neonKey.id).catch(() => {});
-            return { uid: neonKey.ownerId, email: neonKey.ownerEmail, authType: 'apikey', emailVerified: true };
+            // Ensure downgraded accounts cannot authenticate via orphaned Pro Neon keys
+            const sub = await neonGetSubscription(neonKey.ownerId).catch(() => null);
+            if (!sub || sub.tier === 'pro') {
+              void neonTouchApiKey(neonKey.id).catch(() => {});
+              return { uid: neonKey.ownerId, email: neonKey.ownerEmail, authType: 'apikey', emailVerified: true };
+            }
+            return null;
           }
         } catch {
           // Check next store
@@ -544,10 +552,10 @@ export async function migrateUserFromUpstashToNeon(ownerId: string, ownerEmail: 
   }
   await neonEnsureUser({ userId: ownerId, email: ownerEmail });
 
-  const [keys, settings, projects, snapshots, notifications] = await Promise.all([
+  const [keys, settings, projectsWithKeys, snapshots, notifications] = await Promise.all([
     redisListRawApiKeys(ownerId),
     redisGetAlertSettings(ownerId, ownerEmail),
-    redisListProjects(ownerId),
+    redisListProjectsWithKeys(ownerId),
     redisListSnapshots(ownerId, 15),
     redisListNotifications(ownerId),
   ]);
@@ -559,13 +567,13 @@ export async function migrateUserFromUpstashToNeon(ownerId: string, ownerEmail: 
 
   const snapMap = new Map(snapshots.map((s) => [s.id, s]));
   let snapshotsMigrated = 0;
-  for (const p of projects) {
+  for (const { projectKey, project: p } of projectsWithKeys) {
     const snap = snapMap.get(p.snapshotId);
     if (!snap) continue;
     await neonUpsertProjectAndSnapshot({
       ownerId,
       ownerEmail,
-      projectKey: deriveProjectKey({ projectName: p.projectName }),
+      projectKey: projectKey || deriveProjectKey({ projectName: p.projectName }),
       project: p,
       snapshot: snap,
       retentionDays: 90,
@@ -578,7 +586,7 @@ export async function migrateUserFromUpstashToNeon(ownerId: string, ownerEmail: 
   }
 
   return {
-    projectsMigrated: projects.length,
+    projectsMigrated: projectsWithKeys.length,
     snapshotsMigrated,
     keysMigrated: keys.length,
     notificationsMigrated: notifications.length,
@@ -1123,21 +1131,21 @@ export async function sendManualAlertEmail(
 }
 
 // =========================================================
-// Daily AI Usage Counters (Upstash / NeonDB / Local)
+// Daily AI Usage Counters (Tier-aligned + Atomic Reserve/Refund)
 // =========================================================
 export async function getDailyAiCount(ownerId: string): Promise<number> {
-  if (useCloudStorage() && isUpstashConfigured()) {
-    try {
-      const val = await redisGetDailyUsage(ownerId, 'ai_calls');
-      if (val !== null) return val;
-    } catch {
-      // fall through
-    }
-  }
   const plan = await getUserPlan(ownerId);
   if (shouldUseNeonForTier(plan.tier)) {
     try {
       return await neonGetDailyUsage(ownerId, 'ai_calls');
+    } catch {
+      // fall through
+    }
+  }
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      const val = await redisGetDailyUsage(ownerId, 'ai_calls');
+      if (val !== null) return val;
     } catch {
       // fall through
     }
@@ -1148,18 +1156,18 @@ export async function getDailyAiCount(ownerId: string): Promise<number> {
 }
 
 export async function incrementDailyAiCount(ownerId: string): Promise<number> {
-  if (useCloudStorage() && isUpstashConfigured()) {
-    try {
-      const val = await redisIncrementDailyUsage(ownerId, 'ai_calls');
-      if (val !== null) return val;
-    } catch {
-      // fall through
-    }
-  }
   const plan = await getUserPlan(ownerId);
   if (shouldUseNeonForTier(plan.tier)) {
     try {
       return await neonIncrementDailyUsage(ownerId, 'ai_calls');
+    } catch {
+      // fall through
+    }
+  }
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      const val = await redisIncrementDailyUsage(ownerId, 'ai_calls');
+      if (val !== null) return val;
     } catch {
       // fall through
     }
@@ -1170,6 +1178,69 @@ export async function incrementDailyAiCount(ownerId: string): Promise<number> {
   store.aiUsageByOwner[ownerId] = { date, count: nextCount };
   persistLocalStore();
   return nextCount;
+}
+
+export async function refundDailyAiCount(ownerId: string): Promise<void> {
+  const plan = await getUserPlan(ownerId);
+  if (shouldUseNeonForTier(plan.tier)) {
+    try {
+      await neonDecrementDailyUsage(ownerId, 'ai_calls');
+      return;
+    } catch {
+      // fall through
+    }
+  }
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      await redisDecrementDailyUsage(ownerId, 'ai_calls');
+      return;
+    } catch {
+      // fall through
+    }
+  }
+  const date = todayUtcKey();
+  const prev = store.aiUsageByOwner[ownerId];
+  if (prev && prev.date === date && prev.count > 0) {
+    store.aiUsageByOwner[ownerId] = { date, count: prev.count - 1 };
+    persistLocalStore();
+  }
+}
+
+/**
+ * Atomically reserves one daily AI call slot before invoking Gemini so concurrent
+ * requests cannot bypass Free/Pro daily limits. Call `refundDailyAiCount()` if the
+ * downstream AI call fails.
+ */
+export async function reserveDailyAiCall(ownerId: string, tier: PlanTier): Promise<{
+  allowed: boolean;
+  limit: number | null;
+  current: number;
+  remaining: number | null;
+  upgradeTo: PlanTier | null;
+}> {
+  const limit = getPlanDefinition(tier).limits.dailyAiCallsLimit;
+  if (limit === null) {
+    const current = await incrementDailyAiCount(ownerId);
+    return { allowed: true, limit: null, current, remaining: null, upgradeTo: null };
+  }
+  const countAfterReserve = await incrementDailyAiCount(ownerId);
+  if (countAfterReserve > limit) {
+    await refundDailyAiCount(ownerId);
+    return {
+      allowed: false,
+      limit,
+      current: Math.max(0, countAfterReserve - 1),
+      remaining: 0,
+      upgradeTo: tier === 'free' ? 'pro' : null,
+    };
+  }
+  return {
+    allowed: true,
+    limit,
+    current: countAfterReserve,
+    remaining: Math.max(0, limit - countAfterReserve),
+    upgradeTo: null,
+  };
 }
 
 // =========================================================

@@ -16,11 +16,13 @@ import {
   type PlanTier,
 } from '../src/shared/plans.ts';
 
+import { getPackageMeta } from './tarball.ts';
+
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 
 export const MCP_SERVER_INFO = {
   name: 'widway-mcp',
-  version: '1.0.0',
+  version: getPackageMeta().version,
   description: 'next-watch (by Wideway Studio, Ranchi) dependency security, hidden-dependency radar, and remediation MCP server for AI coding agents.',
 };
 
@@ -407,7 +409,7 @@ export async function handleMcpRpcRequest(
         id,
         -32001,
         'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to read MCP resources.',
-        { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/?page=pricing', mcpPath: '/?page=mcp' }
+        { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/pricing', mcpPath: '/?page=mcp' }
       );
     }
     const uri = typeof params.uri === 'string' ? params.uri : '';
@@ -470,7 +472,7 @@ export async function handleMcpRpcRequest(
         id,
         -32001,
         'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to use MCP prompts.',
-        { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/?page=pricing', mcpPath: '/?page=mcp' }
+        { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/pricing', mcpPath: '/?page=mcp' }
       );
     }
     const promptName = typeof params.name === 'string' ? params.name : '';
@@ -535,7 +537,7 @@ export async function handleMcpRpcRequest(
             error: `next-watch MCP Server is only available on the Pro plan ($14.97/month, or $11.98/month billed annually with 20% off) and Self-Host mode. Upgrade in your Developer Hub to unlock all 8 MCP tools.`,
             currentTier: ctx.tier,
             upgradeTo: 'pro',
-            pricingPath: '/?page=pricing',
+            pricingPath: '/pricing',
             mcpPath: '/?page=mcp',
           },
           true

@@ -8,8 +8,41 @@ interface ChangelogPageProps {
 
 const RELEASES = [
   {
+    version: '1.2.0',
+    tag: 'Latest · Reliability, Privacy & Local Voice',
+    date: 'January 2027',
+    summary:
+      'Durable NeonDB-backed npm registry, on-device tinyasr WASM speech-to-text, privacy-first local import scanning, CVSS v3.1 vector scoring, and SSR public routes.',
+    sections: [
+      {
+        title: 'Voice & Studio',
+        items: [
+          'Replaced browser cloud speech recognition with local on-device tinyasr WebAssembly inside a Web Worker (audio never leaves your browser tab).',
+          'Added Cache API persistence, lazy model loading on click, audio/video file transcription, and npm run tinyasr:download helper script.',
+          'Added SSR App Router pages (/pricing, /docs, /changelog, /security, /privacy, /terms, /license, /faq) and cross-instance Hub refresh fallback.',
+        ],
+      },
+      {
+        title: 'Scanner Accuracy & CLI',
+        items: [
+          'CLI extracts bare import specifiers locally instead of uploading raw source code, plus --fail-on <SEVERITY> and --json CI gating flags.',
+          'Comment-stripping JS/TS import scan prevents false-positive phantom dependency findings.',
+          'Real FIRST CVSS v3.0/v3.1 base score calculation, parallel deduplicated OSV hydration, and full dependency graph edges for pnpm-lock.yaml and yarn.lock.',
+        ],
+      },
+      {
+        title: 'Security & Serverless Durability',
+        items: [
+          'Deterministic tarball headers (fixed mtime & sorted entries) prevent EINTEGRITY mismatches across restarts.',
+          'Durable NeonDB Postgres persistence for published /registry/ packages and tarballs (registry_packages + registry_tarballs).',
+          'Fail-closed billing webhooks with rollback, atomic reserve/refund AI quota checks, SameSite=Lax cookies, and verified-email accuracy.',
+        ],
+      },
+    ],
+  },
+  {
     version: '1.0.0',
-    tag: 'Latest · Initial Public Release',
+    tag: 'Initial Public Release',
     date: 'December 2026',
     summary:
       'First production-ready release of @wideway-studio/next-watch by Wideway Studio (Ranchi, Jharkhand).',

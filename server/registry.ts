@@ -10,6 +10,7 @@ import {
   highestSeverity,
 } from '../src/shared/risk.ts';
 import { parseProjectFiles } from '../src/shared/parser.ts';
+import { redisGetJson, redisSetJson } from './storage/upstash.ts';
 
 interface CacheEntry<T> {
   expiresAt: number;
@@ -148,9 +149,38 @@ interface NpmMeta {
   homepage: string | null;
 }
 
+async function getCachedAsync<T>(key: string): Promise<T | null> {
+  loadDiskCache();
+  const entry = memCache.get(key) as CacheEntry<T> | undefined;
+  if (entry) {
+    if (entry.expiresAt > Date.now()) {
+      cacheStats.hits++;
+      return entry.value;
+    }
+    memCache.delete(key);
+  }
+  try {
+    const remote = await redisGetJson<T>(`nw:rcache:${key}`);
+    if (remote !== null) {
+      memCache.set(key, { expiresAt: Date.now() + 60 * 60 * 1000, value: remote });
+      cacheStats.hits++;
+      return remote;
+    }
+  } catch {
+    // Non-fatal L2 cache miss
+  }
+  cacheStats.misses++;
+  return null;
+}
+
+function setCachedAsync<T>(key: string, value: T, ttlMs: number) {
+  setCached(key, value, ttlMs);
+  void redisSetJson(`nw:rcache:${key}`, value, Math.max(60, Math.floor(ttlMs / 1000))).catch(() => {});
+}
+
 async function fetchNpmMeta(name: string, version: string): Promise<{ meta: NpmMeta; fromCache: boolean; ok: boolean }> {
   const key = `npm:${name}@${version}`;
-  const cached = getCached<NpmMeta>(key);
+  const cached = await getCachedAsync<NpmMeta>(key);
   if (cached) {
     return { meta: cached, fromCache: true, ok: true };
   }
@@ -207,7 +237,7 @@ async function fetchNpmMeta(name: string, version: string): Promise<{ meta: NpmM
     }
 
     const meta: NpmMeta = { latestVersion, deprecated, license, description, homepage };
-    setCached(key, meta, NPM_TTL_MS);
+    setCachedAsync(key, meta, NPM_TTL_MS);
     return { meta, fromCache: false, ok: abbrRes.ok || Boolean(verRes?.ok) };
   } catch {
     return {
@@ -224,7 +254,76 @@ async function fetchNpmMeta(name: string, version: string): Promise<{ meta: NpmM
   }
 }
 
-function mapOsvSeverity(vuln: Record<string, unknown>): { severity: SeverityLevel; cvssScore: number | null; cvssVector: string | null } {
+/**
+ * Computes the FIRST CVSS v3.0 / v3.1 Base Score from a vector string.
+ * Returns null if the string is not a supported CVSS v3 vector.
+ */
+export function parseCvssV3Score(raw: string): number | null {
+  const trimmed = raw.trim();
+  const numeric = Number(trimmed);
+  if (trimmed !== '' && Number.isFinite(numeric) && numeric >= 0 && numeric <= 10) {
+    return Math.round(numeric * 10) / 10;
+  }
+  if (!/^CVSS:3\.[01]\//i.test(trimmed)) return null;
+
+  const metrics: Record<string, string> = {};
+  for (const part of trimmed.split('/').slice(1)) {
+    const [k, v] = part.split(':');
+    if (k && v) metrics[k.toUpperCase()] = v.toUpperCase();
+  }
+
+  const avMap: Record<string, number> = { N: 0.85, A: 0.62, L: 0.55, P: 0.2 };
+  const acMap: Record<string, number> = { L: 0.77, H: 0.44 };
+  const uiMap: Record<string, number> = { N: 0.85, R: 0.62 };
+  const ciaMap: Record<string, number> = { N: 0, L: 0.22, H: 0.56 };
+
+  const av = avMap[metrics.AV];
+  const ac = acMap[metrics.AC];
+  const scope = metrics.S;
+  const ui = uiMap[metrics.UI];
+  const c = ciaMap[metrics.C];
+  const i = ciaMap[metrics.I];
+  const a = ciaMap[metrics.A];
+  const prMap: Record<string, number> =
+    scope === 'C'
+      ? { N: 0.85, L: 0.68, H: 0.5 }
+      : { N: 0.85, L: 0.62, H: 0.27 };
+  const pr = prMap[metrics.PR];
+
+  if (
+    av === undefined ||
+    ac === undefined ||
+    pr === undefined ||
+    ui === undefined ||
+    (scope !== 'U' && scope !== 'C') ||
+    c === undefined ||
+    i === undefined ||
+    a === undefined
+  ) {
+    return null;
+  }
+
+  const iss = 1 - (1 - c) * (1 - i) * (1 - a);
+  if (iss <= 0) return 0;
+
+  const impact =
+    scope === 'U'
+      ? 6.42 * iss
+      : 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15);
+  if (impact <= 0) return 0;
+
+  const exploitability = 8.22 * av * ac * pr * ui;
+  const rawScore =
+    scope === 'U'
+      ? Math.min(impact + exploitability, 10)
+      : Math.min(1.08 * (impact + exploitability), 10);
+
+  // FIRST CVSS v3.1 Roundup function
+  const intInput = Math.round(rawScore * 100000);
+  return intInput % 10000 === 0 ? intInput / 100000 : (Math.floor(intInput / 10000) + 1) / 10;
+}
+
+export function mapOsvSeverity(vuln: Record<string, unknown>): { severity: SeverityLevel; cvssScore: number | null; cvssVector: string | null } {
   const dbSpec = vuln.database_specific as { severity?: string } | undefined;
   const sevArr = Array.isArray(vuln.severity) ? (vuln.severity as Array<{ type?: string; score?: string }>) : [];
   let cvssScore: number | null = null;
@@ -233,9 +332,9 @@ function mapOsvSeverity(vuln: Record<string, unknown>): { severity: SeverityLeve
   for (const s of sevArr) {
     if (s.type === 'CVSS_V3' && typeof s.score === 'string') {
       cvssVector = s.score;
-      const numeric = Number(s.score);
-      if (!Number.isNaN(numeric) && numeric >= 0 && numeric <= 10) {
-        cvssScore = numeric;
+      const parsed = parseCvssV3Score(s.score);
+      if (parsed !== null) {
+        cvssScore = parsed;
       }
     }
   }
@@ -277,7 +376,7 @@ function extractAffectedAndFix(vuln: Record<string, unknown>, pkgName: string): 
 
 async function fetchOsvVulnDetail(id: string): Promise<Record<string, unknown> | null> {
   const key = `osv:vuln:${id}`;
-  const cached = getCached<Record<string, unknown>>(key);
+  const cached = await getCachedAsync<Record<string, unknown>>(key);
   if (cached) return cached;
   try {
     const res = await fetchWithRetry(`https://api.osv.dev/v1/vulns/${encodeURIComponent(id)}`, {
@@ -285,7 +384,7 @@ async function fetchOsvVulnDetail(id: string): Promise<Record<string, unknown> |
     });
     if (!res.ok) return null;
     const data = (await res.json()) as Record<string, unknown>;
-    setCached(key, data, OSV_TTL_MS);
+    setCachedAsync(key, data, OSV_TTL_MS);
     return data;
   } catch {
     return null;
@@ -299,15 +398,15 @@ async function queryOsvBatch(
   const toQuery: Array<{ id: string; name: string; version: string }> = [];
   let localCacheHits = 0;
 
-  for (const pkg of packages) {
-    const cached = getCached<Vulnerability[]>(`osv:pkg:${pkg.id}`);
+  await runPool(packages, 12, async (pkg) => {
+    const cached = await getCachedAsync<Vulnerability[]>(`osv:pkg:${pkg.id}`);
     if (cached) {
       vulnsByPkgId.set(pkg.id, cached);
       localCacheHits++;
     } else {
       toQuery.push(pkg);
     }
-  }
+  });
 
   let anyNetworkOk = toQuery.length === 0;
   for (let i = 0; i < toQuery.length; i += OSV_BATCH_SIZE) {
@@ -339,14 +438,25 @@ async function queryOsvBatch(
       };
       const results = payload.results || [];
 
+      // Deduplicate advisory IDs across packages and hydrate concurrently
+      const uniqueVulnIds = Array.from(
+        new Set(
+          chunk.flatMap((_, j) => (results[j]?.vulns || []).slice(0, 5).map((h) => h.id))
+        )
+      );
+      const detailById = new Map<string, Record<string, unknown>>();
+      await runPool(uniqueVulnIds, 6, async (id) => {
+        const detail = await fetchOsvVulnDetail(id);
+        if (detail) detailById.set(id, detail);
+      });
+
       for (let j = 0; j < chunk.length; j++) {
         const pkg = chunk[j];
         const hits = results[j]?.vulns || [];
         const hydrated: Vulnerability[] = [];
 
-        // Hydrate up to 5 advisories per package to keep scans snappy and polite
         for (const h of hits.slice(0, 5)) {
-          const detail = await fetchOsvVulnDetail(h.id);
+          const detail = detailById.get(h.id);
           if (!detail) continue;
           const { severity, cvssScore, cvssVector } = mapOsvSeverity(detail);
           const { affectedRange, fixedVersion } = extractAffectedAndFix(detail, pkg.name);
@@ -370,7 +480,7 @@ async function queryOsvBatch(
           });
         }
 
-        setCached(`osv:pkg:${pkg.id}`, hydrated, OSV_TTL_MS);
+        setCachedAsync(`osv:pkg:${pkg.id}`, hydrated, OSV_TTL_MS);
         vulnsByPkgId.set(pkg.id, hydrated);
       }
     } catch {

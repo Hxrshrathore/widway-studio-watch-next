@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import SpeechRecognition, { useSpeechRecognition } from 'react-speech-recognition';
 import { EASE_APPLE } from '../lib/motion';
 import {
   AlertCircle,
@@ -15,8 +14,24 @@ import {
   ShieldAlert,
   Sparkles,
   Square,
+  Upload,
   X,
 } from 'lucide-react';
+import {
+  decodeAudioFileTo16kMono,
+  isTinyAsrReady,
+  isTinyAsrSupported,
+  loadTinyAsr,
+  transcribeWithTinyAsr,
+} from '../lib/tinyasrClient';
+import {
+  TINYASR_SUPPORTED_LANGS,
+  TINYASR_TARGET_SAMPLE_RATE,
+  computeRmsEnergy,
+  concatFloat32Chunks,
+  resampleLinearTo16k,
+  resolveTinyAsrLang,
+} from '../shared/tinyasr';
 import type { AIAskResult, DependencyNode, ScanSnapshot } from '../shared/types';
 import {
   canAutoSubmitTranscript,
@@ -24,7 +39,6 @@ import {
   getProcessingStepStates,
   getVoiceErrorMessage,
   getVoicePhaseMeta,
-  mergeTranscript,
   type VoiceErrorCode,
   type VoicePhase,
 } from '../shared/voiceSequence';
@@ -48,18 +62,38 @@ const STARTER_QUESTIONS = [
   { text: 'Any copyleft or risky licenses across my snapshots?', Icon: Scale, color: '#9A6700' },
 ];
 
-const DICTATION_LANGUAGES = [
-  { code: 'en-US', label: 'EN-US' },
-  { code: 'en-IN', label: 'EN-IN' },
-  { code: 'en-GB', label: 'EN-GB' },
-  { code: 'es-ES', label: 'ES' },
-  { code: 'fr-FR', label: 'FR' },
-  { code: 'de-DE', label: 'DE' },
-  { code: 'ja-JP', label: 'JA' },
-];
-
 const SILENCE_AUTO_STOP_MS = 1750;
+const SPEECH_RMS_THRESHOLD = 0.018;
 const MAX_RECORDING_MS = 60000;
+
+async function resampleChunksTo16kMono(
+  chunks: Float32Array[],
+  sourceSampleRate: number
+): Promise<Float32Array> {
+  const merged = concatFloat32Chunks(chunks);
+  if (merged.length === 0) return new Float32Array(0);
+  if (Math.abs(sourceSampleRate - TINYASR_TARGET_SAMPLE_RATE) < 1) {
+    return merged;
+  }
+  if (typeof OfflineAudioContext !== 'undefined') {
+    try {
+      const durationSec = merged.length / sourceSampleRate;
+      const targetLength = Math.max(1, Math.ceil(durationSec * TINYASR_TARGET_SAMPLE_RATE));
+      const off = new OfflineAudioContext(1, targetLength, TINYASR_TARGET_SAMPLE_RATE);
+      const buffer = off.createBuffer(1, merged.length, sourceSampleRate);
+      buffer.copyToChannel(merged as Float32Array<ArrayBuffer>, 0);
+      const src = off.createBufferSource();
+      src.buffer = buffer;
+      src.connect(off.destination);
+      src.start();
+      const rendered = await off.startRendering();
+      return rendered.getChannelData(0).slice();
+    } catch {
+      // Fall back to pure linear resampler below
+    }
+  }
+  return resampleLinearTo16k(merged, sourceSampleRate, TINYASR_TARGET_SAMPLE_RATE);
+}
 
 export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
   open,
@@ -71,17 +105,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
   getAuthHeaders,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
-
-  // Live speech-to-text powered directly by react-speech-recognition (no AI transcription)
-  const {
-    transcript,
-    interimTranscript,
-    finalTranscript,
-    listening,
-    resetTranscript,
-    browserSupportsSpeechRecognition,
-    browserSupportsContinuousListening,
-  } = useSpeechRecognition();
+  const audioFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Query & result state
   const [query, setQuery] = useState('');
@@ -90,35 +114,40 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [usedVoiceFlow, setUsedVoiceFlow] = useState(false);
 
-  // Dictation sequence state
+  // On-device tinyasr dictation state
   const [voicePhase, setVoicePhase] = useState<VoicePhase>('idle');
   const [failedStage, setFailedStage] = useState<'capture' | 'transcribe' | 'analyze' | undefined>(
     undefined
   );
   const [elapsedMs, setElapsedMs] = useState(0);
   const [voiceErrorMsg, setVoiceErrorMsg] = useState<string | null>(null);
+  const [voiceStatusDetail, setVoiceStatusDetail] = useState<string | null>(null);
+  const [transcriptText, setTranscriptText] = useState('');
+  const [transcribeMeta, setTranscribeMeta] = useState<string | null>(null);
   const [autoSend, setAutoSend] = useState(true);
   const [language, setLanguage] = useState<string>(() => {
     if (typeof navigator !== 'undefined' && navigator.language) {
-      const matched = DICTATION_LANGUAGES.find(
-        (l) => l.code.toLowerCase() === navigator.language.toLowerCase()
-      );
-      if (matched) return matched.code;
+      return resolveTinyAsrLang(navigator.language);
     }
-    return 'en-US';
+    return 'en';
   });
 
   // Live Web Audio API refs (updated at 60fps without React re-renders)
   const analyserRef = useRef<AnalyserNode | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const processorRef = useRef<ScriptProcessorNode | null>(null);
+  const silentGainRef = useRef<GainNode | null>(null);
+  const pcmChunksRef = useRef<Float32Array[]>([]);
+  const sampleRateRef = useRef<number>(48_000);
+  const hasSpokenRef = useRef(false);
+  const lastSpeechAtRef = useRef(0);
   const sessionIdRef = useRef(0);
   const timerIntervalRef = useRef<number | null>(null);
-  const silenceTimeoutRef = useRef<number | null>(null);
   const maxDurationTimeoutRef = useRef<number | null>(null);
-  const liveTranscriptRef = useRef('');
   const autoSendRef = useRef(autoSend);
   const voicePhaseRef = useRef<VoicePhase>(voicePhase);
+  const stopDictationRef = useRef<(submitAfterStop: boolean) => Promise<void>>(async () => {});
 
   useEffect(() => {
     autoSendRef.current = autoSend;
@@ -133,10 +162,6 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
       window.clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
     }
-    if (silenceTimeoutRef.current !== null) {
-      window.clearTimeout(silenceTimeoutRef.current);
-      silenceTimeoutRef.current = null;
-    }
     if (maxDurationTimeoutRef.current !== null) {
       window.clearTimeout(maxDurationTimeoutRef.current);
       maxDurationTimeoutRef.current = null;
@@ -145,6 +170,25 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
 
   const releaseAudioMonitor = useCallback(() => {
     clearTimers();
+
+    if (processorRef.current) {
+      try {
+        processorRef.current.onaudioprocess = null;
+        processorRef.current.disconnect();
+      } catch {
+        // ignore disconnect errors
+      }
+      processorRef.current = null;
+    }
+
+    if (silentGainRef.current) {
+      try {
+        silentGainRef.current.disconnect();
+      } catch {
+        // ignore disconnect errors
+      }
+      silentGainRef.current = null;
+    }
 
     if (mediaStreamRef.current) {
       for (const track of mediaStreamRef.current.getTracks()) {
@@ -166,17 +210,19 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
     (resetToIdle = true) => {
       sessionIdRef.current += 1;
       releaseAudioMonitor();
-      void SpeechRecognition.abortListening().catch(() => {});
-      resetTranscript();
-      liveTranscriptRef.current = '';
+      pcmChunksRef.current = [];
+      hasSpokenRef.current = false;
       if (resetToIdle) {
         setVoicePhase('idle');
         setFailedStage(undefined);
         setVoiceErrorMsg(null);
+        setVoiceStatusDetail(null);
+        setTranscriptText('');
+        setTranscribeMeta(null);
         setElapsedMs(0);
       }
     },
-    [releaseAudioMonitor, resetTranscript]
+    [releaseAudioMonitor]
   );
 
   // Clean up on open/close
@@ -195,7 +241,6 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
     return () => {
       sessionIdRef.current += 1;
       releaseAudioMonitor();
-      void SpeechRecognition.abortListening().catch(() => {});
     };
   }, [releaseAudioMonitor]);
 
@@ -278,18 +323,74 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
     [snapshots]
   );
 
+  const runTranscription = useCallback(
+    async (pcm16k: Float32Array, submitAfterStop: boolean, mySession: number) => {
+      if (pcm16k.length < 1600) {
+        setFailedStage('capture');
+        setVoiceErrorMsg(getVoiceErrorMessage('no-speech'));
+        setVoicePhase('error');
+        return;
+      }
+
+      setVoicePhase('transcribing');
+      setVoiceStatusDetail('Running tinyasr locally in a Web Worker…');
+
+      try {
+        if (!isTinyAsrReady()) {
+          await loadTinyAsr({
+            onProgress: (ev) => {
+              if (sessionIdRef.current === mySession) {
+                setVoiceStatusDetail(ev.message);
+              }
+            },
+          });
+        }
+        if (sessionIdRef.current !== mySession) return;
+
+        const out = await transcribeWithTinyAsr(pcm16k, language, 4);
+        if (sessionIdRef.current !== mySession) return;
+
+        const spoken = out.text.trim();
+        setTranscribeMeta(`${out.durationSec.toFixed(1)}s audio in ${out.elapsedSec.toFixed(1)}s · on-device`);
+        setTranscriptText(spoken);
+        setVoiceStatusDetail(null);
+
+        if (!canAutoSubmitTranscript(spoken)) {
+          setFailedStage('transcribe');
+          setVoiceErrorMsg(getVoiceErrorMessage('no-speech'));
+          setVoicePhase('error');
+          return;
+        }
+
+        setQuery(spoken);
+        if (submitAfterStop) {
+          void runAsk(spoken, true);
+        } else {
+          setVoicePhase('idle');
+          setTimeout(() => inputRef.current?.focus(), 20);
+        }
+      } catch (err) {
+        if (sessionIdRef.current !== mySession) return;
+        const msg = err instanceof Error ? err.message : undefined;
+        setVoiceStatusDetail(null);
+        setFailedStage('transcribe');
+        setVoiceErrorMsg(getVoiceErrorMessage('transcription-failed', msg));
+        setVoicePhase('error');
+      }
+    },
+    [language, runAsk]
+  );
+
   const stopDictation = useCallback(
     async (submitAfterStop: boolean) => {
       const mySession = sessionIdRef.current;
+      const chunks = pcmChunksRef.current;
+      const sourceRate = sampleRateRef.current;
+      pcmChunksRef.current = [];
+      hasSpokenRef.current = false;
       releaseAudioMonitor();
-      await SpeechRecognition.stopListening().catch(() => {});
 
-      const spoken = mergeTranscript(
-        finalTranscript || liveTranscriptRef.current,
-        interimTranscript
-      ).trim();
-
-      if (!canAutoSubmitTranscript(spoken)) {
+      if (chunks.length === 0) {
         if (submitAfterStop) {
           setFailedStage('capture');
           setVoiceErrorMsg(getVoiceErrorMessage('no-speech'));
@@ -300,60 +401,59 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
         return;
       }
 
-      setQuery(spoken);
-      if (submitAfterStop) {
-        setVoicePhase('transcribing');
-        window.setTimeout(() => {
-          if (sessionIdRef.current === mySession) {
-            void runAsk(spoken, true);
-          }
-        }, 240);
-      } else {
-        setVoicePhase('idle');
-        setTimeout(() => inputRef.current?.focus(), 20);
-      }
+      setVoicePhase('transcribing');
+      setVoiceStatusDetail('Resampling to 16 kHz mono PCM…');
+      const pcm16k = await resampleChunksTo16kMono(chunks, sourceRate);
+      if (sessionIdRef.current !== mySession) return;
+      await runTranscription(pcm16k, submitAfterStop, mySession);
     },
-    [releaseAudioMonitor, finalTranscript, interimTranscript, runAsk]
+    [releaseAudioMonitor, runTranscription]
   );
 
-  // Mirror live transcript from react-speech-recognition directly into the input like Wispr Flow
   useEffect(() => {
-    if (voicePhase !== 'listening') return;
-    const live = mergeTranscript(finalTranscript, interimTranscript) || transcript.trim();
-    if (!live) return;
+    stopDictationRef.current = stopDictation;
+  }, [stopDictation]);
 
-    liveTranscriptRef.current = live;
-    setQuery(live);
+  const handleAudioFileSelected = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
 
-    if (autoSendRef.current) {
-      if (silenceTimeoutRef.current !== null) {
-        window.clearTimeout(silenceTimeoutRef.current);
-      }
+      cancelVoiceSession(false);
       const mySession = sessionIdRef.current;
-      silenceTimeoutRef.current = window.setTimeout(() => {
-        if (sessionIdRef.current !== mySession || voicePhaseRef.current !== 'listening') return;
-        if (canAutoSubmitTranscript(liveTranscriptRef.current)) {
-          void stopDictation(true);
-        }
-      }, SILENCE_AUTO_STOP_MS);
-    }
-  }, [transcript, finalTranscript, interimTranscript, voicePhase, stopDictation]);
+      setError(null);
+      setResult(null);
+      setUsedVoiceFlow(true);
+      setFailedStage(undefined);
+      setVoiceErrorMsg(null);
+      setTranscriptText('');
+      setTranscribeMeta(null);
+      setVoicePhase('transcribing');
+      setVoiceStatusDetail(`Decoding ${file.name} locally…`);
 
-  // If browser ends speech recognition automatically after user pauses
-  const prevListeningRef = useRef(false);
-  useEffect(() => {
-    if (prevListeningRef.current && !listening && voicePhase === 'listening') {
-      const spoken = liveTranscriptRef.current.trim();
-      if (canAutoSubmitTranscript(spoken) && autoSendRef.current) {
-        void stopDictation(true);
-      } else if (canAutoSubmitTranscript(spoken)) {
-        releaseAudioMonitor();
-        setQuery(spoken);
-        setVoicePhase('idle');
+      try {
+        if (!isTinyAsrSupported()) {
+          throw new Error(getVoiceErrorMessage('unsupported-audio'));
+        }
+        const pcm16k = await decodeAudioFileTo16kMono(file);
+        if (sessionIdRef.current !== mySession) return;
+        await runTranscription(pcm16k, autoSendRef.current, mySession);
+      } catch (err) {
+        if (sessionIdRef.current !== mySession) return;
+        setVoiceStatusDetail(null);
+        setFailedStage('transcribe');
+        setVoiceErrorMsg(
+          getVoiceErrorMessage(
+            'transcription-failed',
+            err instanceof Error ? err.message : undefined
+          )
+        );
+        setVoicePhase('error');
       }
-    }
-    prevListeningRef.current = listening;
-  }, [listening, voicePhase, stopDictation, releaseAudioMonitor]);
+    },
+    [cancelVoiceSession, runTranscription]
+  );
 
   const startDictation = useCallback(async () => {
     cancelVoiceSession(false);
@@ -364,83 +464,143 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
     setUsedVoiceFlow(true);
     setFailedStage(undefined);
     setVoiceErrorMsg(null);
+    setVoiceStatusDetail('Requesting microphone access…');
+    setTranscriptText('');
+    setTranscribeMeta(null);
     setElapsedMs(0);
     setQuery('');
-    resetTranscript();
-    liveTranscriptRef.current = '';
+    pcmChunksRef.current = [];
+    hasSpokenRef.current = false;
     setVoicePhase('connecting');
 
-    if (!browserSupportsSpeechRecognition) {
+    if (!isTinyAsrSupported()) {
+      setVoiceStatusDetail(null);
       setFailedStage('capture');
       setVoiceErrorMsg(getVoiceErrorMessage('unsupported-audio'));
       setVoicePhase('error');
       return;
     }
 
-    // Request mic access to power the real-time reactive Web Audio waveform
     if (
-      typeof navigator !== 'undefined' &&
-      navigator.mediaDevices &&
-      typeof navigator.mediaDevices.getUserMedia === 'function'
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== 'function'
     ) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
-        });
-        if (sessionIdRef.current !== mySession) {
-          for (const t of stream.getTracks()) t.stop();
-          return;
-        }
-        mediaStreamRef.current = stream;
-
-        const AudioCtx =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const audioCtx = new AudioCtx();
-        audioContextRef.current = audioCtx;
-        if (audioCtx.state === 'suspended') {
-          await audioCtx.resume().catch(() => {});
-        }
-        const source = audioCtx.createMediaStreamSource(stream);
-        const analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
-        analyser.smoothingTimeConstant = 0.78;
-        source.connect(analyser);
-        analyserRef.current = analyser;
-      } catch (err) {
-        if (sessionIdRef.current !== mySession) return;
-        const name = err instanceof Error ? err.name : '';
-        const code: VoiceErrorCode =
-          name === 'NotAllowedError' || name === 'PermissionDeniedError'
-            ? 'permission-denied'
-            : name === 'NotFoundError' || name === 'DevicesNotFoundError'
-              ? 'no-microphone'
-              : 'unknown';
-        setFailedStage('capture');
-        setVoiceErrorMsg(getVoiceErrorMessage(code));
-        setVoicePhase('error');
-        return;
-      }
-    } else {
+      setVoiceStatusDetail(null);
       setFailedStage('capture');
       setVoiceErrorMsg(getVoiceErrorMessage('unsupported-audio'));
       setVoicePhase('error');
+      return;
+    }
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+    } catch (err) {
+      if (sessionIdRef.current !== mySession) return;
+      const name = err instanceof Error ? err.name : '';
+      const code: VoiceErrorCode =
+        name === 'NotAllowedError' || name === 'PermissionDeniedError'
+          ? 'permission-denied'
+          : name === 'NotFoundError' || name === 'DevicesNotFoundError'
+            ? 'no-microphone'
+            : 'unknown';
+      setVoiceStatusDetail(null);
+      setFailedStage('capture');
+      setVoiceErrorMsg(getVoiceErrorMessage(code));
+      setVoicePhase('error');
+      return;
+    }
+
+    if (sessionIdRef.current !== mySession) {
+      for (const t of stream.getTracks()) t.stop();
+      return;
+    }
+    mediaStreamRef.current = stream;
+
+    // Load tinyasr lazily on first click (and cache locally via Cache API)
+    try {
+      if (!isTinyAsrReady()) {
+        await loadTinyAsr({
+          onProgress: (ev) => {
+            if (sessionIdRef.current === mySession) {
+              setVoiceStatusDetail(ev.message);
+            }
+          },
+        });
+      }
+    } catch (err) {
+      if (sessionIdRef.current !== mySession) return;
+      releaseAudioMonitor();
+      setVoiceStatusDetail(null);
+      setFailedStage('transcribe');
+      setVoiceErrorMsg(
+        getVoiceErrorMessage('network', err instanceof Error ? err.message : undefined)
+      );
+      setVoicePhase('error');
+      return;
+    }
+
+    if (sessionIdRef.current !== mySession) {
+      releaseAudioMonitor();
       return;
     }
 
     try {
-      await SpeechRecognition.startListening({
-        continuous: browserSupportsContinuousListening,
-        interimResults: true,
-        language,
-      });
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      audioContextRef.current = audioCtx;
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume().catch(() => {});
+      }
+      sampleRateRef.current = audioCtx.sampleRate;
+
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.78;
+      source.connect(analyser);
+      analyserRef.current = analyser;
+
+      // Capture mono Float32 PCM frames locally for tinyasr (never sent to any server)
+      const processor = audioCtx.createScriptProcessor(4096, 1, 1);
+      const silentGain = audioCtx.createGain();
+      silentGain.gain.value = 0;
+
+      processor.onaudioprocess = (ev) => {
+        if (sessionIdRef.current !== mySession || voicePhaseRef.current !== 'listening') return;
+        const input = ev.inputBuffer.getChannelData(0);
+        pcmChunksRef.current.push(input.slice());
+        const rms = computeRmsEnergy(input);
+        const now = Date.now();
+        if (rms >= SPEECH_RMS_THRESHOLD) {
+          hasSpokenRef.current = true;
+          lastSpeechAtRef.current = now;
+        } else if (
+          autoSendRef.current &&
+          hasSpokenRef.current &&
+          now - lastSpeechAtRef.current >= SILENCE_AUTO_STOP_MS
+        ) {
+          void stopDictationRef.current(true);
+        }
+      };
+
+      source.connect(processor);
+      processor.connect(silentGain);
+      silentGain.connect(audioCtx.destination);
+      processorRef.current = processor;
+      silentGainRef.current = silentGain;
     } catch (err) {
-      if (sessionIdRef.current !== mySession) return;
       releaseAudioMonitor();
+      setVoiceStatusDetail(null);
       setFailedStage('capture');
       setVoiceErrorMsg(
         getVoiceErrorMessage('unknown', err instanceof Error ? err.message : undefined)
@@ -449,32 +609,20 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
       return;
     }
 
-    if (sessionIdRef.current !== mySession) {
-      releaseAudioMonitor();
-      void SpeechRecognition.abortListening().catch(() => {});
-      return;
-    }
-
+    setVoiceStatusDetail(null);
     setVoicePhase('listening');
     const startedAt = Date.now();
+    lastSpeechAtRef.current = startedAt;
     timerIntervalRef.current = window.setInterval(() => {
       setElapsedMs(Date.now() - startedAt);
     }, 100);
 
     maxDurationTimeoutRef.current = window.setTimeout(() => {
       if (sessionIdRef.current === mySession) {
-        void stopDictation(autoSendRef.current);
+        void stopDictationRef.current(autoSendRef.current);
       }
     }, MAX_RECORDING_MS);
-  }, [
-    cancelVoiceSession,
-    resetTranscript,
-    browserSupportsSpeechRecognition,
-    browserSupportsContinuousListening,
-    language,
-    releaseAudioMonitor,
-    stopDictation,
-  ]);
+  }, [cancelVoiceSession, releaseAudioMonitor]);
 
   const handleMicToggle = () => {
     if (voicePhase === 'connecting' || voicePhase === 'listening') {
@@ -497,9 +645,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
   const phaseMeta = getVoicePhaseMeta(voicePhase);
   const showVoiceStage = phaseMeta.showStage;
   const steps = getProcessingStepStates(voicePhase, failedStage);
-  const displayFinal = finalTranscript.trim() || (!interimTranscript ? transcript.trim() : '');
-  const finalWords = displayFinal ? displayFinal.split(/\s+/) : [];
-  const interimWords = interimTranscript.trim() ? interimTranscript.trim().split(/\s+/) : [];
+  const finalWords = transcriptText ? transcriptText.split(/\s+/) : [];
 
   return (
     <AnimatePresence>
@@ -536,7 +682,15 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
           }`}
         />
 
-        {/* Spotlight Search / Live Dictation / AI Input */}
+        <input
+          ref={audioFileInputRef}
+          type="file"
+          accept="audio/*,video/*"
+          className="sr-only"
+          onChange={(e) => void handleAudioFileSelected(e)}
+        />
+
+        {/* Spotlight Search / On-Device tinyasr Dictation / AI Input */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -581,8 +735,8 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
               type="button"
               onClick={handleMicToggle}
               disabled={voicePhase === 'transcribing' || voicePhase === 'thinking'}
-              aria-label={isListeningOrConnecting ? 'Stop dictation and ask' : 'Start live dictation'}
-              title={isListeningOrConnecting ? 'Stop & Ask' : 'Live dictation (no AI)'}
+              aria-label={isListeningOrConnecting ? 'Stop dictation and transcribe' : 'Start on-device dictation'}
+              title={isListeningOrConnecting ? 'Stop & Transcribe' : 'On-device dictation (tinyasr WASM)'}
               className={`relative inline-flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-45 ${
                 isListeningOrConnecting
                   ? 'voice-mic-active scale-105 text-white'
@@ -657,7 +811,9 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
                     >
                       {phaseMeta.label}
                     </p>
-                    <p className="text-[11px] text-[#6E6E73]">{phaseMeta.sublabel}</p>
+                    <p className="text-[11px] text-[#6E6E73]">
+                      {voiceStatusDetail || transcribeMeta || phaseMeta.sublabel}
+                    </p>
                   </div>
                 </div>
 
@@ -674,7 +830,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
                         aria-label="Dictation language"
                         className="rounded-lg border border-black/[0.08] bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#1D1D1F] outline-none hover:border-[#0071E3]/40"
                       >
-                        {DICTATION_LANGUAGES.map((l) => (
+                        {TINYASR_SUPPORTED_LANGS.map((l) => (
                           <option key={l.code} value={l.code}>
                             {l.label}
                           </option>
@@ -707,19 +863,23 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
                 <VoiceWaveVisualizer phase={voicePhase} analyserRef={analyserRef} />
               </div>
 
-              {/* Live Streaming Transcript Readout (direct from react-speech-recognition) */}
+              {/* Local tinyasr Transcript Readout (audio never leaves the browser) */}
               {voicePhase !== 'error' && (
                 <div
                   data-testid="voice-transcript-box"
                   className="mt-3 min-h-[54px] rounded-xl border border-black/[0.05] bg-white/95 px-3.5 py-2.5 text-[14px] leading-relaxed"
                 >
-                  {finalWords.length === 0 && interimWords.length === 0 ? (
+                  {finalWords.length === 0 ? (
                     <span className="inline-flex items-center gap-2 text-[#86868B]">
                       {voicePhase === 'thinking' && query.trim() ? (
                         <span className="text-[#1D1D1F]">{query.trim()}</span>
+                      ) : voicePhase === 'transcribing' ? (
+                        <span>{voiceStatusDetail || 'Transcribing locally with tinyasr…'}</span>
+                      ) : voicePhase === 'connecting' ? (
+                        <span>{voiceStatusDetail || 'Loading on-device tinyasr model…'}</span>
                       ) : (
                         <>
-                          <span>Start speaking — words stream in live</span>
+                          <span>Speak now — tinyasr transcribes locally on Stop or pause</span>
                           {isListeningOrConnecting && (
                             <span className="voice-caret inline-block h-4 w-[2px] rounded-full bg-[#0071E3]" />
                           )}
@@ -734,11 +894,6 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
                           className="voice-word-in mr-1 font-medium"
                           style={{ animationDelay: `${Math.min(idx * 12, 120)}ms` }}
                         >
-                          {word}
-                        </span>
-                      ))}
-                      {interimWords.map((word, idx) => (
-                        <span key={`i-${idx}-${word}`} className="mr-1 text-[#86868B]">
                           {word}
                         </span>
                       ))}
@@ -887,14 +1042,24 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
                 <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[#86868B]">
                   Suggested questions
                 </p>
-                <button
-                  type="button"
-                  onClick={() => void startDictation()}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0071E3] hover:underline"
-                >
-                  <Mic className="h-3 w-3" />
-                  <span>Dictate live</span>
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => audioFileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
+                  >
+                    <Upload className="h-3 w-3" />
+                    <span>Audio file</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void startDictation()}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0071E3] hover:underline"
+                  >
+                    <Mic className="h-3 w-3" />
+                    <span>Dictate locally</span>
+                  </button>
+                </div>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {STARTER_QUESTIONS.map(({ text, Icon, color }) => (
@@ -1028,7 +1193,7 @@ export const AskWidwayModal: React.FC<AskWidwayModalProps> = ({
 
         {/* Footer hint */}
         <div className="flex items-center justify-between border-t border-black/[0.06] bg-[#FBFBFD] px-5 py-2.5 text-[11px] text-[#86868B]">
-          <span>Live browser speech-to-text · Zero-AI dictation</span>
+          <span>On-device tinyasr WASM speech-to-text · Audio stays in browser</span>
           <span className="font-mono">Esc to close</span>
         </div>
           </motion.div>

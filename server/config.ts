@@ -54,7 +54,7 @@ export function isNeonConfigured(): boolean {
 }
 
 export function getGeminiModelName(): string {
-  return (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim() || 'gemini-2.5-flash';
+  return (process.env.GEMINI_MODEL || 'auto').trim() || 'auto';
 }
 
 function deriveOriginFromRequest(req?: Request): string | null {
@@ -102,7 +102,7 @@ export function getCookieOptions(req?: Request, cookiePath = '/') {
   return {
     httpOnly: true,
     secure,
-    sameSite: (secure ? 'none' : 'lax') as 'none' | 'lax',
+    sameSite: 'lax' as const,
     path: cookiePath,
   };
 }

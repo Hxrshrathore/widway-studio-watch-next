@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { GoogleGenAI } from '@google/genai';
 import type {
   GitHubBranchSummary,
   GitHubInstallFile,
@@ -9,7 +8,7 @@ import type {
   GitHubUserProfile,
 } from '../src/shared/types.ts';
 
-import { getGeminiModelName } from './config.ts';
+import { runStructuredGeminiJson } from './geminiRouter.ts';
 import { getPackageMeta } from './tarball.ts';
 
 const GITHUB_API = 'https://api.github.com';
@@ -309,16 +308,6 @@ export async function generateAiInstallPlan(
       ? `const nextConfig = {\n  reactStrictMode: true,\n};\n\nmodule.exports = nextConfig;\n`
       : `import { withWidway } from '@wideway-studio/next-watch';\n\nexport default withWidway(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}' }\n);\n`;
 
-  const apiKey = process.env['GEMINI_API_KEY'];
-  if (!apiKey || !apiKey.trim()) {
-    throw new Error('GEMINI_API_KEY is not configured in Settings > Secrets.');
-  }
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
-
   const untrustedContext = {
     repository: `${owner}/${repo}`,
     branch,
@@ -354,43 +343,31 @@ export async function generateAiInstallPlan(
     '</untrusted_repo_files>',
   ].join('\n');
 
-  const modelName = getGeminiModelName();
-  const interaction = await ai.interactions.create({
-    model: modelName,
-    input: prompt,
-    system_instruction: systemInstruction,
-    store: false,
-    generation_config: { thinking_level: 'low' },
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema: {
-        type: 'object',
-        properties: {
-          summary: { type: 'string' },
-          commitMessage: { type: 'string' },
-          prTitle: { type: 'string' },
-          prBody: { type: 'string' },
-          nextConfigSummary: { type: 'string' },
-          nextConfigContent: { type: 'string' },
-        },
-        required: ['summary', 'commitMessage', 'prTitle', 'prBody'],
-      },
-    },
-  });
-
-  const rawText = interaction.output_text?.trim();
-  if (!rawText) {
-    throw new Error('The AI installer returned an empty response. Please try again.');
-  }
-  const parsed = JSON.parse(rawText) as {
+  const { parsed, modelUsed } = await runStructuredGeminiJson<{
     summary: string;
     commitMessage: string;
     prTitle: string;
     prBody: string;
     nextConfigSummary?: string;
     nextConfigContent?: string;
-  };
+  }>({
+    task: 'code',
+    systemInstruction,
+    prompt,
+    outputTokenReserve: 2_000,
+    schema: {
+      type: 'object',
+      properties: {
+        summary: { type: 'string' },
+        commitMessage: { type: 'string' },
+        prTitle: { type: 'string' },
+        prBody: { type: 'string' },
+        nextConfigSummary: { type: 'string' },
+        nextConfigContent: { type: 'string' },
+      },
+      required: ['summary', 'commitMessage', 'prTitle', 'prBody'],
+    },
+  });
 
   const files: GitHubInstallFile[] = [
     {
@@ -439,7 +416,7 @@ export async function generateAiInstallPlan(
     prTitle: String(parsed.prTitle || 'Install @wideway-studio/next-watch dependency watcher').slice(0, 140),
     prBody: String(parsed.prBody || 'Installs @wideway-studio/next-watch via next-watch AI Installer.').slice(0, 2000),
     files,
-    modelUsed: modelName,
+    modelUsed,
     registryUrl,
   };
 }
@@ -465,6 +442,17 @@ export async function commitInstallToBranch(
     }
     if (typeof f.content !== 'string' || f.content.length > 100_000) {
       throw new Error(`Invalid content for ${f.path}.`);
+    }
+    if (f.path === 'package.json') {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(f.content);
+      } catch {
+        throw new Error('Refusing to commit invalid JSON to package.json.');
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('package.json must be a JSON object.');
+      }
     }
   }
 

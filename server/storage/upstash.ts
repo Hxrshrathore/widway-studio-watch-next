@@ -165,6 +165,14 @@ export async function redisIncrementDailyUsage(ownerId: string, metric: 'ai_call
   return count;
 }
 
+export async function redisDecrementDailyUsage(ownerId: string, metric: 'ai_calls' | 'reports'): Promise<void> {
+  const redis = getUpstashRedis();
+  if (!redis) return;
+  const key = `nw:usage:${ownerId}:${metric}:${todayUtcKey()}`;
+  const val = await redis.decr(key);
+  if (val < 0) await redis.set(key, 0, { ex: secondsUntilNextUtcDay() });
+}
+
 // =========================================================
 // Identity Linking Map (Shared across Free & Pro)
 // =========================================================
@@ -321,17 +329,23 @@ export async function redisUpsertProjectAndSnapshot(input: {
   }
 }
 
-export async function redisListProjects(ownerId: string): Promise<HubConnectedProject[]> {
+export async function redisListProjectsWithKeys(
+  ownerId: string
+): Promise<Array<{ projectKey: string; project: HubConnectedProject }>> {
   const redis = getUpstashRedis();
   if (!redis) return [];
   const rawMap = await redis.hgetall<Record<string, unknown>>(`nw:u:${ownerId}:projects`);
   if (!rawMap) return [];
-  const out: HubConnectedProject[] = [];
-  for (const val of Object.values(rawMap)) {
+  const out: Array<{ projectKey: string; project: HubConnectedProject }> = [];
+  for (const [projectKey, val] of Object.entries(rawMap)) {
     const p = typeof val === 'string' ? (JSON.parse(val) as HubConnectedProject) : (val as HubConnectedProject);
-    if (p?.id) out.push(p);
+    if (p?.id) out.push({ projectKey, project: p });
   }
-  return out.sort((a, b) => b.lastSyncedAt.localeCompare(a.lastSyncedAt));
+  return out.sort((a, b) => b.project.lastSyncedAt.localeCompare(a.project.lastSyncedAt));
+}
+
+export async function redisListProjects(ownerId: string): Promise<HubConnectedProject[]> {
+  return (await redisListProjectsWithKeys(ownerId)).map((entry) => entry.project);
 }
 
 export async function redisHasProject(ownerId: string, projectKey: string): Promise<boolean> {

@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { generateBatchUpgradePlan, type SnapshotContextInput } from '@/server/ai.ts';
-import { getDailyAiCount, getUserPlan, incrementDailyAiCount } from '@/server/hub.ts';
+import { getUserPlan, refundDailyAiCount, reserveDailyAiCall } from '@/server/hub.ts';
 import { enforceRateLimit, parseJsonBody, requireCaller } from '@/server/http.ts';
-import { canUseFeature, checkQuota } from '@/src/shared/plans.ts';
+import { canUseFeature } from '@/src/shared/plans.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,13 @@ export async function POST(req: Request) {
   if ('response' in auth) return auth.response;
   const { caller } = auth;
 
+  let reserved = false;
   try {
+    const body = await parseJsonBody<{ snapshot?: SnapshotContextInput }>(req);
+    const snapshot = body.snapshot;
+    if (!snapshot || !Array.isArray(snapshot.nodes) || !snapshot.summary) {
+      return NextResponse.json({ error: 'A valid scan snapshot is required.' }, { status: 400 });
+    }
     const plan = await getUserPlan(caller.uid);
     if (!canUseFeature(plan.tier, 'aiBatchPlanner')) {
       return NextResponse.json(
@@ -26,27 +32,18 @@ export async function POST(req: Request) {
         { status: 403 }
       );
     }
-    const quota = checkQuota({
-      tier: plan.tier,
-      resource: 'dailyAiCalls',
-      currentCount: await getDailyAiCount(caller.uid),
-    });
+    const quota = await reserveDailyAiCall(caller.uid, plan.tier);
     if (!quota.allowed) {
       return NextResponse.json(
         { error: `Daily AI limit reached (${quota.limit}/day).`, quota },
         { status: 429 }
       );
     }
-
-    const body = await parseJsonBody<{ snapshot?: SnapshotContextInput }>(req);
-    const snapshot = body.snapshot;
-    if (!snapshot || !Array.isArray(snapshot.nodes) || !snapshot.summary) {
-      return NextResponse.json({ error: 'A valid scan snapshot is required.' }, { status: 400 });
-    }
+    reserved = true;
     const upgradePlan = await generateBatchUpgradePlan(snapshot);
-    await incrementDailyAiCount(caller.uid);
     return NextResponse.json({ plan: upgradePlan });
   } catch (err) {
+    if (reserved) await refundDailyAiCount(caller.uid).catch(() => {});
     const message = err instanceof Error ? err.message : 'Batch upgrade plan generation failed.';
     return NextResponse.json({ error: message }, { status: message.includes('GEMINI_API_KEY') ? 503 : 502 });
   }

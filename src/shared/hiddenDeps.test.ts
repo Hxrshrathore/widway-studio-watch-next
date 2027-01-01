@@ -74,3 +74,31 @@ test('detectHiddenDependencies flags phantom imports, shadowed versions, overrid
   assert.ok(!findings.some((f) => f.packageName === 'crypto'));
   assert.ok(!findings.some((f) => f.packageName === './local'));
 });
+
+test('detectHiddenDependencies ignores commented-out imports and supports pre-extracted importSpecifiers', () => {
+  const pkgJson = JSON.stringify({
+    name: 'privacy-app',
+    dependencies: { next: '15.1.0', react: '19.0.0' },
+  });
+
+  const findings = detectHiddenDependencies({
+    packageJsonText: pkgJson,
+    nodes: [],
+    sourceFiles: {
+      'src/app/page.tsx': `
+        // import ghostOne from 'ghost-line-comment';
+        /* import ghostTwo from 'ghost-block-comment'; */
+        const url = "https://example.com";
+        export default function Page() { return url; }
+      `,
+    },
+    importSpecifiers: {
+      'components/Chart.tsx': ['d3', 'node:fs', './local'],
+    },
+  });
+
+  assert.ok(!findings.some((f) => f.packageName === 'ghost-line-comment'));
+  assert.ok(!findings.some((f) => f.packageName === 'ghost-block-comment'));
+  assert.ok(findings.some((f) => f.kind === 'phantom-import' && f.packageName === 'd3' && f.detectedIn === 'components/Chart.tsx'));
+  assert.ok(!findings.some((f) => f.packageName === 'fs'));
+});

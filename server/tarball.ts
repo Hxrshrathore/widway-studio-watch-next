@@ -68,7 +68,7 @@ function createTarHeader(entryPath: string, size: number, mode = 0o644): Buffer 
   writeOctal(0, 108, 8); // uid
   writeOctal(0, 116, 8); // gid
   writeOctal(size, 124, 12);
-  writeOctal(Math.floor(Date.now() / 1000), 136, 12);
+  writeOctal(0, 136, 12); // Fixed mtime for reproducible shasum/integrity across restarts
   header.fill(0x20, 148, 156); // checksum placeholder spaces
   header[156] = 0x30; // '0' regular file
   Buffer.from('ustar\0', 'ascii').copy(header, 257);
@@ -84,7 +84,8 @@ function createTarHeader(entryPath: string, size: number, mode = 0o644): Buffer 
 function collectFiles(dir: string, baseRel = ''): Array<{ relPath: string; content: Buffer; mode: number }> {
   const results: Array<{ relPath: string; content: Buffer; mode: number }> = [];
   if (!fs.existsSync(dir)) return results;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+  const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  for (const entry of entries) {
     const full = path.join(dir, entry.name);
     const rel = baseRel ? `${baseRel}/${entry.name}` : entry.name;
     if (entry.isDirectory()) {
@@ -148,7 +149,8 @@ export function buildPackageTarball(): BuiltTarball {
 export function buildPackument(origin: string) {
   const meta = getPackageMeta();
   const tb = buildPackageTarball();
-  const tarballUrl = `${origin.replace(/\/$/, '')}/registry/${meta.name}/-/${meta.name}-${meta.version}.tgz`;
+  const shortName = meta.name.startsWith('@') ? meta.name.split('/')[1] || meta.name : meta.name;
+  const tarballUrl = `${origin.replace(/\/$/, '')}/registry/${meta.name}/-/${shortName}-${meta.version}.tgz`;
   return {
     name: meta.name,
     'dist-tags': { latest: meta.version },

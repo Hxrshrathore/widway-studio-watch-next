@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
 import { generateFixAdvice } from '@/server/ai.ts';
-import { getDailyAiCount, getUserPlan, incrementDailyAiCount } from '@/server/hub.ts';
+import { getUserPlan, refundDailyAiCount, reserveDailyAiCall } from '@/server/hub.ts';
 import { enforceRateLimit, parseJsonBody, requireCaller } from '@/server/http.ts';
-import { checkQuota } from '@/src/shared/plans.ts';
 import type { DependencyNode } from '@/src/shared/types.ts';
 
 export const runtime = 'nodejs';
@@ -16,13 +15,15 @@ export async function POST(req: Request) {
   if ('response' in auth) return auth.response;
   const { caller } = auth;
 
+  let reserved = false;
   try {
+    const body = await parseJsonBody<{ node?: DependencyNode }>(req);
+    const node = body.node;
+    if (!node || typeof node.name !== 'string' || typeof node.version !== 'string') {
+      return NextResponse.json({ error: 'A valid dependency node is required.' }, { status: 400 });
+    }
     const plan = await getUserPlan(caller.uid);
-    const quota = checkQuota({
-      tier: plan.tier,
-      resource: 'dailyAiCalls',
-      currentCount: await getDailyAiCount(caller.uid),
-    });
+    const quota = await reserveDailyAiCall(caller.uid, plan.tier);
     if (!quota.allowed) {
       return NextResponse.json(
         {
@@ -33,16 +34,11 @@ export async function POST(req: Request) {
         { status: 429 }
       );
     }
-
-    const body = await parseJsonBody<{ node?: DependencyNode }>(req);
-    const node = body.node;
-    if (!node || typeof node.name !== 'string' || typeof node.version !== 'string') {
-      return NextResponse.json({ error: 'A valid dependency node is required.' }, { status: 400 });
-    }
+    reserved = true;
     const advice = await generateFixAdvice(node);
-    await incrementDailyAiCount(caller.uid);
     return NextResponse.json({ advice });
   } catch (err) {
+    if (reserved) await refundDailyAiCount(caller.uid).catch(() => {});
     const message = err instanceof Error ? err.message : 'AI advisory request failed.';
     return NextResponse.json({ error: message }, { status: message.includes('GEMINI_API_KEY') ? 503 : 502 });
   }

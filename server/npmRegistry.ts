@@ -2,13 +2,43 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import semver from 'semver';
+import { isNeonConfigured, isSelfHostMode } from './config.ts';
+import {
+  neonCountRegistryPackagesByOwner,
+  neonDeleteRegistryPackage,
+  neonGetRegistryPackage,
+  neonGetRegistryTarball,
+  neonListRegistryPackages,
+  neonUpsertRegistryPackageAndTarball,
+  type NeonRegistryPackageRow,
+} from './storage/neon.ts';
 import { buildPackageTarball } from './tarball.ts';
 
 const REGISTRY_DIR = path.resolve(process.cwd(), '.cache');
 const TARBALL_DIR = path.join(REGISTRY_DIR, 'registry-tarballs');
 const REGISTRY_INDEX_FILE = path.join(REGISTRY_DIR, 'widway_npm_registry.json');
-const MAX_TARBALL_BYTES = 5 * 1024 * 1024; // 5 MB safety limit per published version
+const MAX_TARBALL_BYTES = 3 * 1024 * 1024; // 3 MB safety limit (fits Vercel 4.5 MB JSON body cap)
 const BUILTIN_PKG_NAME = '@wideway-studio/next-watch';
+
+function useNeonRegistry(): boolean {
+  return !isSelfHostMode() && isNeonConfigured();
+}
+
+function rowToStoredPackage(row: NeonRegistryPackageRow): StoredRegistryPackage {
+  return {
+    name: row.name,
+    ownerId: row.ownerId,
+    ownerLabel: row.ownerLabel,
+    source: 'published',
+    description: row.description,
+    license: row.license,
+    keywords: row.keywords,
+    readme: row.readme,
+    distTags: row.distTags,
+    versions: row.versions as unknown as Record<string, StoredVersionMeta>,
+    time: row.time,
+  };
+}
 
 const PACKAGE_NAME_RE = /^(?:@[a-z0-9][a-z0-9._-]{0,63}\/)?[a-z0-9][a-z0-9._-]{0,127}$/;
 
@@ -97,9 +127,18 @@ export function buildTarballDownloadUrl(origin: string, pkgName: string, filenam
   return `${cleanOrigin}/registry/${pkgName}/-/${filename}`;
 }
 
+function getBuiltinPublishedIso(): string {
+  try {
+    const pkgPath = path.resolve(process.cwd(), 'packages/wid-way-next-watch/package.json');
+    return fs.statSync(pkgPath).mtime.toISOString();
+  } catch {
+    return '2026-01-01T00:00:00.000Z';
+  }
+}
+
 export function getBuiltinPackageRecord(): StoredRegistryPackage {
   const tb = buildPackageTarball();
-  const nowIso = '2026-12-01T00:00:00.000Z';
+  const nowIso = getBuiltinPublishedIso();
   const filename = sanitizeTarballFilename(BUILTIN_PKG_NAME, tb.version);
   return {
     name: BUILTIN_PKG_NAME,
@@ -521,8 +560,215 @@ export function deleteRegistryPackage(pkgName: string, ownerId: string): { ok: b
   return { ok: true, status: 200 };
 }
 
-export function listRegistrySummary() {
-  return getAllPackages().map((pkg) => {
+// =========================================================
+// Async Cloud-Durable Registry Operations (NeonDB -> Local fallback)
+// =========================================================
+export async function getAllPackagesAsync(): Promise<StoredRegistryPackage[]> {
+  if (!useNeonRegistry()) return getAllPackages();
+  const builtin = getBuiltinPackageRecord();
+  const map = new Map<string, StoredRegistryPackage>();
+  map.set(builtin.name, builtin);
+  try {
+    const rows = await neonListRegistryPackages();
+    for (const row of rows) {
+      if (row.name !== builtin.name) map.set(row.name, rowToStoredPackage(row));
+    }
+  } catch {
+    return getAllPackages();
+  }
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.source !== b.source) return a.source === 'builtin' ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+export async function getPackageRecordAsync(pkgName: string): Promise<StoredRegistryPackage | null> {
+  const check = validatePackageName(pkgName);
+  if (!check.valid) return null;
+  if (check.normalized === BUILTIN_PKG_NAME) return getBuiltinPackageRecord();
+  if (!useNeonRegistry()) return getPackageRecord(check.normalized);
+  try {
+    const row = await neonGetRegistryPackage(check.normalized);
+    return row ? rowToStoredPackage(row) : null;
+  } catch {
+    return getPackageRecord(check.normalized);
+  }
+}
+
+export async function countPublishedByOwnerAsync(ownerId: string): Promise<number> {
+  if (!useNeonRegistry()) return countPublishedByOwner(ownerId);
+  try {
+    return await neonCountRegistryPackagesByOwner(ownerId);
+  } catch {
+    return countPublishedByOwner(ownerId);
+  }
+}
+
+export async function getPackageTarballBufferAsync(
+  pkgName: string,
+  filename: string
+): Promise<{ buffer: Buffer; shasum: string; integrity: string; size: number; downloadName: string } | null> {
+  const pkg = await getPackageRecordAsync(pkgName);
+  if (!pkg) return null;
+  if (pkg.source === 'builtin') return getPackageTarballBuffer(pkgName, filename);
+  if (!useNeonRegistry()) return getPackageTarballBuffer(pkgName, filename);
+
+  const verMeta = Object.values(pkg.versions).find((v) => v.filename === filename);
+  if (!verMeta || !verMeta.tarballFileId) return null;
+  try {
+    const tb = await neonGetRegistryTarball(verMeta.tarballFileId);
+    if (!tb) return null;
+    return { ...tb, downloadName: verMeta.filename };
+  } catch {
+    return getPackageTarballBuffer(pkgName, filename);
+  }
+}
+
+export async function publishRegistryPackageAsync(input: PublishInput): Promise<PublishResult> {
+  if (!useNeonRegistry()) return publishRegistryPackage(input);
+
+  const check = validatePackageName(input.pkgName);
+  if (!check.valid) return { ok: false, status: 400, error: check.error || 'Invalid package name.' };
+  const normalizedName = check.normalized;
+  if (normalizedName === BUILTIN_PKG_NAME) {
+    return {
+      ok: false,
+      status: 403,
+      error: `${BUILTIN_PKG_NAME} is managed directly by the next-watch server and cannot be overwritten.`,
+    };
+  }
+
+  const existingRow = await neonGetRegistryPackage(normalizedName);
+  const existing = existingRow ? rowToStoredPackage(existingRow) : null;
+  if (existing && existing.ownerId !== input.ownerId) {
+    return { ok: false, status: 403, error: 'You do not have permission to publish to this package.' };
+  }
+
+  const versionsObj = input.payload.versions;
+  if (!versionsObj || typeof versionsObj !== 'object' || Array.isArray(versionsObj)) {
+    return { ok: false, status: 400, error: 'Publish payload must include a versions map.' };
+  }
+  const versionKeys = Object.keys(versionsObj as Record<string, unknown>);
+  if (versionKeys.length !== 1) {
+    return { ok: false, status: 400, error: 'Publish exactly one version per request.' };
+  }
+  const version = versionKeys[0];
+  if (!semver.valid(version)) {
+    return { ok: false, status: 400, error: `Invalid semver version "${version}".` };
+  }
+  if (existing?.versions[version]) {
+    return { ok: false, status: 409, error: `Version ${normalizedName}@${version} is already published.` };
+  }
+
+  const attachments = input.payload._attachments;
+  if (!attachments || typeof attachments !== 'object' || Array.isArray(attachments)) {
+    return { ok: false, status: 400, error: 'Publish payload must include base64 _attachments tarball data.' };
+  }
+  const attachmentEntries = Object.entries(attachments as Record<string, unknown>);
+  const firstAttachment = attachmentEntries[0]?.[1] as { data?: unknown } | undefined;
+  if (!firstAttachment || typeof firstAttachment.data !== 'string' || !firstAttachment.data.trim()) {
+    return { ok: false, status: 400, error: 'Tarball attachment must include base64 data.' };
+  }
+  const tgzBuffer = Buffer.from(firstAttachment.data, 'base64');
+  if (tgzBuffer.length === 0 || tgzBuffer.length > MAX_TARBALL_BYTES) {
+    return { ok: false, status: 413, error: `Tarball must be between 1 byte and ${MAX_TARBALL_BYTES / (1024 * 1024)} MB.` };
+  }
+
+  const shasum = crypto.createHash('sha1').update(tgzBuffer).digest('hex');
+  const integrity = `sha512-${crypto.createHash('sha512').update(tgzBuffer).digest('base64')}`;
+  const fileId = computeTarballFileId(normalizedName, version);
+  const manifest = (versionsObj as Record<string, Record<string, unknown>>)[version] || {};
+  const nowIso = new Date().toISOString();
+  const distTagsIn =
+    input.payload['dist-tags'] && typeof input.payload['dist-tags'] === 'object'
+      ? (input.payload['dist-tags'] as Record<string, string>)
+      : {};
+  const licenseRaw = manifest.license;
+  const license =
+    typeof licenseRaw === 'string'
+      ? licenseRaw.slice(0, 64)
+      : licenseRaw && typeof (licenseRaw as { type?: string }).type === 'string'
+        ? String((licenseRaw as { type: string }).type).slice(0, 64)
+        : 'UNLICENSED';
+  const description = typeof manifest.description === 'string' ? manifest.description.slice(0, 320) : '';
+  const keywords = Array.isArray(manifest.keywords)
+    ? manifest.keywords.filter((k): k is string => typeof k === 'string').slice(0, 20)
+    : [];
+
+  const verMeta: StoredVersionMeta = {
+    name: normalizedName,
+    version,
+    description,
+    license,
+    type: typeof manifest.type === 'string' ? manifest.type : undefined,
+    main: typeof manifest.main === 'string' ? manifest.main : undefined,
+    types: typeof manifest.types === 'string' ? manifest.types : undefined,
+    bin: manifest.bin && typeof manifest.bin === 'object' ? (manifest.bin as Record<string, string>) : undefined,
+    keywords,
+    engines: manifest.engines && typeof manifest.engines === 'object' ? (manifest.engines as Record<string, string>) : undefined,
+    dependencies: manifest.dependencies && typeof manifest.dependencies === 'object' ? (manifest.dependencies as Record<string, string>) : undefined,
+    peerDependencies: manifest.peerDependencies && typeof manifest.peerDependencies === 'object' ? (manifest.peerDependencies as Record<string, string>) : undefined,
+    publishedAt: nowIso,
+    shasum,
+    integrity,
+    size: tgzBuffer.length,
+    tarballFileId: fileId,
+    filename: sanitizeTarballFilename(normalizedName, version),
+  };
+
+  const nextRow: NeonRegistryPackageRow = existing
+    ? {
+        name: normalizedName,
+        ownerId: existing.ownerId,
+        ownerLabel: existing.ownerLabel,
+        description: description || existing.description,
+        license: license || existing.license,
+        keywords: keywords.length ? keywords : existing.keywords,
+        readme: typeof input.payload.readme === 'string' ? input.payload.readme.slice(0, 32000) : existing.readme,
+        distTags: { ...existing.distTags, ...distTagsIn, latest: distTagsIn.latest || version },
+        versions: { ...(existing.versions as unknown as Record<string, Record<string, unknown>>), [version]: verMeta as unknown as Record<string, unknown> },
+        time: { ...existing.time, modified: nowIso, [version]: nowIso },
+      }
+    : {
+        name: normalizedName,
+        ownerId: input.ownerId,
+        ownerLabel: input.ownerLabel,
+        description,
+        license,
+        keywords,
+        readme: typeof input.payload.readme === 'string' ? input.payload.readme.slice(0, 32000) : '',
+        distTags: { latest: version, ...distTagsIn },
+        versions: { [version]: verMeta as unknown as Record<string, unknown> },
+        time: { created: nowIso, modified: nowIso, [version]: nowIso },
+      };
+
+  await neonUpsertRegistryPackageAndTarball({
+    pkg: nextRow,
+    tarball: { fileId, version, buffer: tgzBuffer, shasum, integrity, size: tgzBuffer.length },
+  });
+
+  return { ok: true, name: normalizedName, version, shasum, integrity, size: tgzBuffer.length };
+}
+
+export async function deleteRegistryPackageAsync(
+  pkgName: string,
+  ownerId: string
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  if (!useNeonRegistry()) return deleteRegistryPackage(pkgName, ownerId);
+  const check = validatePackageName(pkgName);
+  if (!check.valid) return { ok: false, status: 400, error: check.error };
+  if (check.normalized === BUILTIN_PKG_NAME) {
+    return { ok: false, status: 403, error: 'Built-in package cannot be deleted.' };
+  }
+  const existing = await neonGetRegistryPackage(check.normalized);
+  if (!existing) return { ok: false, status: 404, error: 'Package not found.' };
+  if (existing.ownerId !== ownerId) return { ok: false, status: 403, error: 'Only the package owner can unpublish.' };
+  const deleted = await neonDeleteRegistryPackage(check.normalized, ownerId);
+  return deleted ? { ok: true, status: 200 } : { ok: false, status: 404, error: 'Package not found.' };
+}
+
+function summarizePackages(pkgs: StoredRegistryPackage[]) {
+  return pkgs.map((pkg) => {
     const latest = pkg.distTags.latest || Object.keys(pkg.versions)[0] || '0.0.0';
     const meta = pkg.versions[latest];
     return {
@@ -543,4 +789,12 @@ export function listRegistrySummary() {
       filename: meta?.filename || sanitizeTarballFilename(pkg.name, latest),
     };
   });
+}
+
+export function listRegistrySummary() {
+  return summarizePackages(getAllPackages());
+}
+
+export async function listRegistrySummaryAsync() {
+  return summarizePackages(await getAllPackagesAsync());
 }

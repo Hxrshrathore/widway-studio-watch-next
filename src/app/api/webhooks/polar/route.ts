@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { updateUserPlan } from '@/server/hub.ts';
 import { verifyPolarSignature } from '@/server/storage/billing.ts';
-import { neonFindUserByProviderSubscription, neonRecordBillingEvent } from '@/server/storage/neon.ts';
+import { neonDeleteBillingEvent, neonFindUserByProviderSubscription, neonRecordBillingEvent } from '@/server/storage/neon.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -33,13 +33,19 @@ export async function POST(req: Request) {
   const data = (event.data && typeof event.data === 'object' ? event.data : {}) as Record<string, unknown>;
   const eventId = webhookId || `${eventType}:${String(data.id || Date.now())}`;
 
-  const fresh = await neonRecordBillingEvent({
-    id: `bev_${crypto.randomBytes(8).toString('hex')}`,
-    provider: 'polar',
-    eventId,
-    eventType,
-    payload: event,
-  }).catch(() => true);
+  let fresh = false;
+  try {
+    fresh = await neonRecordBillingEvent({
+      id: `bev_${crypto.randomBytes(8).toString('hex')}`,
+      provider: 'polar',
+      eventId,
+      eventType,
+      payload: event,
+    });
+  } catch (err) {
+    console.error('Polar billing event persistence failed:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Unable to record billing event. Retry later.' }, { status: 500 });
+  }
   if (!fresh) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
@@ -59,44 +65,53 @@ export async function POST(req: Request) {
       metadata.billingCycle === 'annual' || data.recurring_interval === 'year' ? 'annual' : 'monthly';
     const periodEnd = typeof data.current_period_end === 'string' ? data.current_period_end : null;
     const customerId = typeof data.customer_id === 'string' ? data.customer_id : null;
+    const customerEmail = typeof data.customer_email === 'string' ? data.customer_email : undefined;
 
-    if (eventType === 'subscription.active' || eventType === 'subscription.uncanceled' || eventType === 'order.paid') {
-      await updateUserPlan(userId, {
-        tier: 'pro',
-        billingCycle: cycle,
-        status: 'active',
-        billingProvider: 'polar',
-        providerCustomerId: customerId,
-        providerSubscriptionId: subId,
-        currentPeriodEnd: periodEnd,
-      });
-    } else if (eventType === 'subscription.updated') {
-      const subStatus = String(data.status || '');
-      if (subStatus === 'active' || subStatus === 'trialing') {
+    try {
+      if (eventType === 'subscription.active' || eventType === 'subscription.uncanceled' || eventType === 'order.paid') {
         await updateUserPlan(userId, {
           tier: 'pro',
           billingCycle: cycle,
-          status: subStatus,
+          status: 'active',
           billingProvider: 'polar',
           providerCustomerId: customerId,
           providerSubscriptionId: subId,
           currentPeriodEnd: periodEnd,
+          email: customerEmail,
         });
-      } else if (subStatus === 'past_due') {
+      } else if (eventType === 'subscription.updated') {
+        const subStatus = String(data.status || '');
+        if (subStatus === 'active' || subStatus === 'trialing') {
+          await updateUserPlan(userId, {
+            tier: 'pro',
+            billingCycle: cycle,
+            status: subStatus,
+            billingProvider: 'polar',
+            providerCustomerId: customerId,
+            providerSubscriptionId: subId,
+            currentPeriodEnd: periodEnd,
+            email: customerEmail,
+          });
+        } else if (subStatus === 'past_due') {
+          await updateUserPlan(userId, {
+            status: 'past_due',
+            billingProvider: 'polar',
+            providerSubscriptionId: subId,
+          });
+        }
+      } else if (eventType === 'subscription.canceled' || eventType === 'subscription.revoked') {
         await updateUserPlan(userId, {
-          status: 'past_due',
+          tier: eventType === 'subscription.revoked' ? 'free' : undefined,
+          status: 'canceled',
           billingProvider: 'polar',
           providerSubscriptionId: subId,
+          currentPeriodEnd: periodEnd,
         });
       }
-    } else if (eventType === 'subscription.canceled' || eventType === 'subscription.revoked') {
-      await updateUserPlan(userId, {
-        tier: eventType === 'subscription.revoked' ? 'free' : undefined,
-        status: 'canceled',
-        billingProvider: 'polar',
-        providerSubscriptionId: subId,
-        currentPeriodEnd: periodEnd,
-      });
+    } catch (err) {
+      await neonDeleteBillingEvent('polar', eventId).catch(() => {});
+      console.error('Polar subscription update failed:', err instanceof Error ? err.message : err);
+      return NextResponse.json({ error: 'Unable to apply subscription update. Retry later.' }, { status: 500 });
     }
   }
 

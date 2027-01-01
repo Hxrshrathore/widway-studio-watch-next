@@ -276,6 +276,25 @@ function parseNpmLockfile(
   };
 }
 
+function linkGraphEdges(
+  nodeMap: Map<string, ParsedPackage>,
+  rawEdges: Map<string, string[]>,
+  projectName: string
+) {
+  for (const [parentId, children] of rawEdges.entries()) {
+    const parent = nodeMap.get(parentId);
+    if (!parent) continue;
+    for (const childId of children) {
+      if (childId === parentId) continue;
+      const child = nodeMap.get(childId);
+      if (!child) continue;
+      if (!parent.dependencies.includes(childId)) parent.dependencies.push(childId);
+      if (!child.dependents.includes(parentId)) child.dependents.push(parentId);
+    }
+  }
+  computeDepthsAndPaths(projectName, nodeMap);
+}
+
 function parseYarnLock(
   projectName: string,
   projectVersion: string,
@@ -284,18 +303,20 @@ function parseYarnLock(
   warnings: string[]
 ): ParsedProjectGraph {
   const nodeMap = new Map<string, ParsedPackage>();
-  const blocks = text.split(/\n(?=\S)/);
+  const byName = new Map<string, string>();
+  const rawDepsSpec = new Map<string, Array<{ name: string; version: string }>>();
+  const blocks = text.split(/\r?\n(?=\S)/);
   let parsedCount = 0;
 
   for (const block of blocks) {
-    const lines = block.split('\n');
+    const lines = block.split(/\r?\n/);
     const header = lines[0]?.trim();
     if (!header || header.startsWith('#') || header.startsWith('__metadata')) continue;
-    const versionMatch = block.match(/^\s+version\s+"?([^"\s]+)"?/m);
+    const versionMatch = block.match(/^\s+version:?\s+"?([^"\s]+)"?/m);
     if (!versionMatch) continue;
     const version = versionMatch[1];
 
-    const spec = header.split(',')[0].replace(/^"|"$/g, '');
+    const spec = header.split(',')[0].replace(/^"|"$/g, '').replace(/:$/, '');
     const atIdx = spec.lastIndexOf('@');
     if (atIdx <= 0) continue;
     const name = spec.slice(0, atIdx).replace(/^"|"$/g, '');
@@ -309,17 +330,51 @@ function parseYarnLock(
         requestedRange: directInfo?.range ?? null,
         scope: directInfo?.scope ?? 'prod',
         direct: Boolean(directInfo),
-        depth: directInfo ? 1 : 2,
+        depth: directInfo ? 1 : 99,
         dependencies: [],
         dependents: [],
-        paths: directInfo ? [[projectName, name]] : [[projectName, '(transitive)', name]],
+        paths: [],
       });
+      if (!byName.has(name) || directInfo) byName.set(name, id);
       parsedCount++;
     }
+
+    // Parse indented dependencies / optionalDependencies maps (Yarn v1 & Berry)
+    let inDeps = false;
+    const list = rawDepsSpec.get(id) || [];
+    for (const rawLine of lines.slice(1)) {
+      if (/^\s{2}(?:dependencies|optionalDependencies):?\s*$/.test(rawLine)) {
+        inDeps = true;
+        continue;
+      }
+      if (/^\s{2}\S/.test(rawLine)) {
+        inDeps = false;
+        continue;
+      }
+      if (inDeps) {
+        const depMatch = rawLine.match(/^\s{4}["']?([^"':\s]+)["']?:?\s+["']?([^"'\s]+)["']?/);
+        if (depMatch) {
+          list.push({ name: depMatch[1], version: cleanVersion(depMatch[2]) });
+        }
+      }
+    }
+    if (list.length > 0) rawDepsSpec.set(id, list);
   }
 
   if (parsedCount === 0) {
     warnings.push('Could not extract entries from yarn.lock.');
+  } else {
+    const rawEdges = new Map<string, string[]>();
+    for (const [parentId, deps] of rawDepsSpec.entries()) {
+      const children: string[] = [];
+      for (const dep of deps) {
+        const exactId = `${dep.name}@${dep.version}`;
+        if (nodeMap.has(exactId)) children.push(exactId);
+        else if (byName.has(dep.name)) children.push(byName.get(dep.name)!);
+      }
+      if (children.length > 0) rawEdges.set(parentId, Array.from(new Set(children)));
+    }
+    linkGraphEdges(nodeMap, rawEdges, projectName);
   }
 
   return {
@@ -339,31 +394,97 @@ function parsePnpmLock(
   warnings: string[]
 ): ParsedProjectGraph {
   const nodeMap = new Map<string, ParsedPackage>();
-  const regex = /^\s{2,4}['"]?\/?((?:@[^/\s'"]+\/)?[^@\s'":(]+)[@/]([0-9]+\.[0-9]+\.[0-9]+[^'"\s:()]*)/gm;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(text)) !== null) {
-    const name = match[1];
-    const version = match[2];
-    const id = `${name}@${version}`;
-    if (!nodeMap.has(id)) {
-      const directInfo = directScopeMap.get(name);
-      nodeMap.set(id, {
-        id,
-        name,
-        version,
-        requestedRange: directInfo?.range ?? null,
-        scope: directInfo?.scope ?? 'prod',
-        direct: Boolean(directInfo),
-        depth: directInfo ? 1 : 2,
-        dependencies: [],
-        dependents: [],
-        paths: directInfo ? [[projectName, name]] : [[projectName, '(transitive)', name]],
-      });
+  const byName = new Map<string, string>();
+  const rawDepsSpec = new Map<string, Array<{ name: string; version: string }>>();
+
+  const lines = text.split(/\r?\n/);
+  let section: 'none' | 'packages' | 'snapshots' | 'other' = 'none';
+  let currentId: string | null = null;
+  let inDeps = false;
+
+  const parsePkgKey = (rawKey: string): { name: string; version: string } | null => {
+    const cleaned = rawKey.trim().replace(/:$/, '').replace(/^['"]|['"]$/g, '').replace(/^\//, '');
+    // Match both legacy "/name/1.2.3" and modern "name@1.2.3(peer@...)" formats
+    const m = cleaned.match(/^((?:@[^/\s@()]+\/)?[^@\s/()]+)[@/]([0-9]+\.[0-9]+\.[0-9]+[^'"\s:()]*)/);
+    if (!m) return null;
+    return { name: m[1], version: m[2] };
+  };
+
+  for (const line of lines) {
+    if (/^\S/.test(line)) {
+      if (line.startsWith('packages:')) section = 'packages';
+      else if (line.startsWith('snapshots:')) section = 'snapshots';
+      else section = 'other';
+      currentId = null;
+      inDeps = false;
+      continue;
+    }
+
+    if (section !== 'packages' && section !== 'snapshots') continue;
+
+    // Top-level entry inside packages: or snapshots: (2-space indent)
+    if (/^\s{2}[^\s]/.test(line)) {
+      const entry = parsePkgKey(line);
+      inDeps = false;
+      if (!entry) {
+        currentId = null;
+        continue;
+      }
+      const id = `${entry.name}@${entry.version}`;
+      currentId = id;
+      if (!nodeMap.has(id)) {
+        const directInfo = directScopeMap.get(entry.name);
+        nodeMap.set(id, {
+          id,
+          name: entry.name,
+          version: entry.version,
+          requestedRange: directInfo?.range ?? null,
+          scope: directInfo?.scope ?? 'prod',
+          direct: Boolean(directInfo),
+          depth: directInfo ? 1 : 99,
+          dependencies: [],
+          dependents: [],
+          paths: [],
+        });
+        if (!byName.has(entry.name) || directInfo) byName.set(entry.name, id);
+      }
+      continue;
+    }
+
+    if (!currentId) continue;
+
+    if (/^\s{4}(?:dependencies|optionalDependencies):\s*$/.test(line)) {
+      inDeps = true;
+      continue;
+    }
+    if (/^\s{4}\S/.test(line)) {
+      inDeps = false;
+      continue;
+    }
+    if (inDeps && /^\s{6}\S/.test(line)) {
+      const depMatch = line.match(/^\s{6}['"]?([^'":\s]+)['"]?:\s*['"]?([^'"\s(]+)/);
+      if (depMatch) {
+        const list = rawDepsSpec.get(currentId) || [];
+        list.push({ name: depMatch[1], version: cleanVersion(depMatch[2]) });
+        rawDepsSpec.set(currentId, list);
+      }
     }
   }
 
   if (nodeMap.size === 0) {
     warnings.push('Could not extract package entries from pnpm-lock.yaml.');
+  } else {
+    const rawEdges = new Map<string, string[]>();
+    for (const [parentId, deps] of rawDepsSpec.entries()) {
+      const children: string[] = [];
+      for (const dep of deps) {
+        const exactId = `${dep.name}@${dep.version}`;
+        if (nodeMap.has(exactId)) children.push(exactId);
+        else if (byName.has(dep.name)) children.push(byName.get(dep.name)!);
+      }
+      if (children.length > 0) rawEdges.set(parentId, Array.from(new Set(children)));
+    }
+    linkGraphEdges(nodeMap, rawEdges, projectName);
   }
 
   return {

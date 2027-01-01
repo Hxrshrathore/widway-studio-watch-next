@@ -43,6 +43,8 @@ export async function GET() {
       : 1;
 
   return NextResponse.json({
+    dataSource: 'illustrative-baseline',
+    note: 'Curated fixture benchmark projects evaluated against recorded npm audit baselines.',
     projects: AUDIT_BENCHMARKS,
     summary: {
       ...totals,

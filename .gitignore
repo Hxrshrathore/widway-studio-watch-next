@@ -12,3 +12,5 @@ next-env.d.ts
 .aistudio/
 .env*
 !.env.example
+public/tinyasr/*.wasm
+public/tinyasr/*.gz

@@ -1,13 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getDefaultPlanForDeployment, getDefaultReportingModeForDeployment } from '@/server/config.ts';
 import { getRequestOrigin } from '@/server/http.ts';
-import { getAllPackages } from '@/server/npmRegistry.ts';
+import { getAllPackagesAsync } from '@/server/npmRegistry.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
-  const pkgs = getAllPackages();
+  const pkgs = await getAllPackagesAsync();
   return NextResponse.json({
     service: 'next-watch npm Registry',
     protocol: 'npm-v1',

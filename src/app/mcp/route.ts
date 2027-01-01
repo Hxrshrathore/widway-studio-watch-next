@@ -75,7 +75,7 @@ export async function POST(req: Request) {
         data: {
           currentTier: userPlan.tier,
           upgradeTo: 'pro',
-          pricingPath: '/?page=pricing',
+          pricingPath: '/pricing',
           mcpPath: '/?page=mcp',
         },
       },

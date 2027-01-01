@@ -7,6 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "tinyasr:download": "node scripts/download-tinyasr.mjs",
     "db:migrate": "tsx server/db/migrate.ts",
     "test": "tsx --test server/*.test.ts src/shared/*.test.ts src/lib/*.test.ts",
     "clean": "node -e \"const fs=require('fs'); for(const p of ['.next','dist','dist-server','server.js']) fs.rmSync(p,{recursive:true,force:true});\"",
@@ -30,7 +31,6 @@
     "next-auth": "^5.0.0-beta.32",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "react-speech-recognition": "^4.0.1",
     "semver": "^7.8.6",
     "three": "^0.188.0"
   },
@@ -39,7 +39,6 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/react-speech-recognition": "^3.9.6",
     "@types/semver": "^7.8.0",
     "@types/three": "^0.188.0",
     "postcss": "^8.5.3",

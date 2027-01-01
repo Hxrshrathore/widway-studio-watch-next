@@ -92,3 +92,56 @@ axios@^0.21.1:
   assert.equal(parsed.packages.length, 1);
   assert.equal(parsed.packages[0].version, '0.21.1');
 });
+
+test('parses pnpm-lock.yaml v9 snapshots with dependency edges and depths', () => {
+  const pkgJson = JSON.stringify({
+    name: 'pnpm-app',
+    version: '1.0.0',
+    dependencies: { express: '^4.18.2' },
+  });
+  const pnpmLock = `lockfileVersion: '9.0'
+snapshots:
+  express@4.18.2:
+    dependencies:
+      qs: 6.11.0
+  qs@6.11.0:
+    dependencies:
+      side-channel: 1.0.4
+  side-channel@1.0.4: {}
+`;
+  const parsed = parseProjectFiles(pkgJson, pnpmLock, 'pnpm-lock.yaml');
+  assert.equal(parsed.lockfileFormat, 'pnpm-lock');
+  assert.equal(parsed.packages.length, 3);
+  const express = parsed.packages.find((p) => p.name === 'express');
+  const qs = parsed.packages.find((p) => p.name === 'qs');
+  const sideChannel = parsed.packages.find((p) => p.name === 'side-channel');
+  assert.equal(express?.depth, 1);
+  assert.equal(qs?.depth, 2);
+  assert.equal(sideChannel?.depth, 3);
+  assert.deepEqual(sideChannel?.paths[0], ['pnpm-app', 'express', 'qs', 'side-channel']);
+});
+
+test('parses yarn.lock dependency edges and transitive depths', () => {
+  const pkgJson = JSON.stringify({
+    name: 'yarn-graph',
+    version: '1.0.0',
+    dependencies: { express: '^4.18.2' },
+  });
+  const yarnLock = `
+express@^4.18.2:
+  version "4.18.2"
+  resolved "https://registry.yarnpkg.com/express/-/express-4.18.2.tgz"
+  dependencies:
+    qs "6.11.0"
+
+qs@6.11.0:
+  version "6.11.0"
+  resolved "https://registry.yarnpkg.com/qs/-/qs-6.11.0.tgz"
+`;
+  const parsed = parseProjectFiles(pkgJson, yarnLock, 'yarn.lock');
+  const express = parsed.packages.find((p) => p.name === 'express');
+  const qs = parsed.packages.find((p) => p.name === 'qs');
+  assert.equal(express?.depth, 1);
+  assert.equal(qs?.depth, 2);
+  assert.deepEqual(qs?.paths[0], ['yarn-graph', 'express', 'qs']);
+});

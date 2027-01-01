@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     integrity: tb.integrity,
     files: tb.files,
     registryUrl: `${origin}/registry/`,
-    tarballUrl: `${origin}/registry/@wideway-studio/next-watch/-/@wideway-studio/next-watch-${tb.version}.tgz`,
+    tarballUrl: `${origin}/registry/@wideway-studio/next-watch/-/next-watch-${tb.version}.tgz`,
     emailProviderConfigured: isEmailProviderConfigured(),
   });
 }

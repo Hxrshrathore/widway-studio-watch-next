@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Eye, X } from 'lucide-react';
 import { GooeyMascot, type MascotMood } from './GooeyMascot';
 import { BrandLogo } from './BrandLogo';
 import { EASE_APPLE, SPRING_SNAPPY } from '../lib/motion';
-import type { PublicRoute } from '../shared/publicPages';
+import { getPublicRouteUrl, type PublicRoute } from '../shared/publicPages';
 import {
   AUTO_NUDGE_VISIBLE_MS,
   getPitchesForContext,
@@ -228,7 +228,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
     if (onNavigate) {
       onNavigate(pitch.action.route);
     } else {
-      window.location.assign(`/?page=${pitch.action.route}`);
+      window.location.assign(getPublicRouteUrl(pitch.action.route));
     }
   };
 

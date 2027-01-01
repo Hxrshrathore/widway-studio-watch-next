@@ -26,8 +26,75 @@ export interface HiddenDepScanInput {
   nodes: DependencyNode[];
   /** Optional map of relative source file paths -> contents (safe static text) */
   sourceFiles?: Record<string, string>;
+  /** Optional pre-extracted map of relative file paths -> bare import specifiers (privacy-first CLI mode) */
+  importSpecifiers?: Record<string, string[]>;
   /** Optional raw next.config.* contents */
   nextConfigText?: string | null;
+}
+
+/**
+ * Single-pass comment stripper that preserves single/double/backtick string literals
+ * so commented-out imports never create false-positive phantom dependency findings
+ * and URLs inside strings (e.g. "https://...") are kept intact.
+ */
+export function stripJsComments(source: string): string {
+  const out: string[] = [];
+  const len = source.length;
+  let i = 0;
+  while (i < len) {
+    const ch = source[i];
+    const next = source[i + 1];
+    // Preserve string literals
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      out.push(ch);
+      i++;
+      while (i < len) {
+        const sc = source[i];
+        out.push(sc);
+        if (sc === '\\' && i + 1 < len) {
+          out.push(source[i + 1]);
+          i += 2;
+          continue;
+        }
+        i++;
+        if (sc === quote) break;
+      }
+      continue;
+    }
+    // Strip // line comments
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < len && source[i] !== '\n') i++;
+      continue;
+    }
+    // Strip /* block comments */
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < len && !(source[i] === '*' && source[i + 1] === '/')) i++;
+      i += 2;
+      out.push(' ');
+      continue;
+    }
+    out.push(ch);
+    i++;
+  }
+  return out.join('');
+}
+
+const IMPORT_STATEMENT_RE =
+  /(?:^|[\s;{}()])(?:import\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?|export\s+(?:type\s+)?[\s\S]*?\s+from\s+|require\s*\(\s*|import\s*\(\s*)['"]([^'"]+)['"]/g;
+
+export function extractImportSpecifiers(source: string): string[] {
+  const cleaned = stripJsComments(source);
+  const specs = new Set<string>();
+  IMPORT_STATEMENT_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = IMPORT_STATEMENT_RE.exec(cleaned)) !== null) {
+    const raw = match[1];
+    if (raw) specs.add(raw);
+  }
+  return Array.from(specs);
 }
 
 export function detectFramework(packageJsonText: string, nextConfigText?: string | null): 'nextjs' | 'vite' | 'node' | 'unknown' {
@@ -133,27 +200,34 @@ export function detectHiddenDependencies(input: HiddenDepScanInput): HiddenDepen
     }
   }
 
-  // 4. Static scan of optional Next.js config and source files for phantom / undeclared imports
-  const filesToScan: Array<[string, string]> = [];
+  // 4. Static scan of optional Next.js config, pre-extracted specifiers, and raw source files
+  const entriesToCheck: Array<[string, string[]]> = [];
   if (input.nextConfigText && input.nextConfigText.trim()) {
-    filesToScan.push(['next.config', input.nextConfigText]);
+    entriesToCheck.push(['next.config', extractImportSpecifiers(input.nextConfigText)]);
+  }
+  if (input.importSpecifiers) {
+    for (const [filePath, list] of Object.entries(input.importSpecifiers).slice(0, 200)) {
+      if (Array.isArray(list)) {
+        const safeList = list
+          .filter((s): s is string => typeof s === 'string' && s.length > 0 && s.length <= 214)
+          .slice(0, 120);
+        entriesToCheck.push([filePath.slice(0, 120), safeList]);
+      }
+    }
   }
   if (input.sourceFiles) {
-    for (const [filePath, content] of Object.entries(input.sourceFiles).slice(0, 60)) {
+    for (const [filePath, content] of Object.entries(input.sourceFiles).slice(0, 120)) {
       if (typeof content === 'string') {
-        filesToScan.push([filePath.slice(0, 120), content.slice(0, 60000)]);
+        entriesToCheck.push([filePath.slice(0, 120), extractImportSpecifiers(content.slice(0, 80000))]);
       }
     }
   }
 
-  const importRegex = /(?:import\s+(?:[\s\S]*?\s+from\s+)?|export\s+[\s\S]*?\s+from\s+|require\s*\(\s*|import\s*\(\s*)['"]([^'"]+)['"]/g;
   const nextPluginHints = ['webpack', 'swc', 'babel', 'postcss', 'tailwind', 'sharp', 'sentry', 'eslint', 'next-'];
 
-  for (const [filePath, content] of filesToScan) {
-    let match: RegExpExecArray | null;
-    importRegex.lastIndex = 0;
-    while ((match = importRegex.exec(content)) !== null) {
-      const rootPkg = extractPackageRoot(match[1]);
+  for (const [filePath, specifiers] of entriesToCheck) {
+    for (const spec of specifiers) {
+      const rootPkg = extractPackageRoot(spec);
       if (!rootPkg) continue;
 
       if (!directDeps.has(rootPkg)) {

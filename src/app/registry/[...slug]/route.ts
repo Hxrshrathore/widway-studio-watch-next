@@ -3,12 +3,12 @@ import { getUserPlan } from '@/server/hub.ts';
 import { getRequestOrigin, parseJsonBody, requireCaller } from '@/server/http.ts';
 import {
   buildRegistryPackument,
-  countPublishedByOwner,
-  deleteRegistryPackage,
-  getAllPackages,
-  getPackageRecord,
-  getPackageTarballBuffer,
-  publishRegistryPackage,
+  countPublishedByOwnerAsync,
+  deleteRegistryPackageAsync,
+  getAllPackagesAsync,
+  getPackageRecordAsync,
+  getPackageTarballBufferAsync,
+  publishRegistryPackageAsync,
   searchRegistryPackages,
 } from '@/server/npmRegistry.ts';
 import { checkQuota } from '@/src/shared/plans.ts';
@@ -40,7 +40,7 @@ async function handleGetOrHead(req: Request, method: 'GET' | 'HEAD') {
   if (rel === '-/v1/search') {
     const text = url.searchParams.get('text') || '';
     const size = Number(url.searchParams.get('size') || '20');
-    const objects = searchRegistryPackages(getAllPackages(), text, size);
+    const objects = searchRegistryPackages(await getAllPackagesAsync(), text, size);
     return NextResponse.json({ objects, total: objects.length, time: new Date().toISOString() });
   }
 
@@ -68,7 +68,7 @@ async function handleGetOrHead(req: Request, method: 'GET' | 'HEAD') {
     const tail = rel.slice(tarballIdx + tarballMarker.length);
     const parts = tail.split('/');
     const requestedFile = parts.length === 1 ? decodeSegment(parts[0]) : decodeSegment(tail);
-    const tb = getPackageTarballBuffer(pkgName, requestedFile);
+    const tb = await getPackageTarballBufferAsync(pkgName, requestedFile);
     if (!tb) {
       return NextResponse.json({ error: `Tarball not found for ${pkgName}` }, { status: 404 });
     }
@@ -99,7 +99,7 @@ async function handleGetOrHead(req: Request, method: 'GET' | 'HEAD') {
     requestedVersion = parts[1];
   }
 
-  const pkg = getPackageRecord(pkgName);
+  const pkg = await getPackageRecordAsync(pkgName);
   if (!pkg) {
     return NextResponse.json({ error: `Package "${pkgName}" not found in next-watch registry.` }, { status: 404 });
   }
@@ -145,12 +145,12 @@ export async function PUT(req: Request) {
 
   const pkgName = decodeSegment(rel);
   const plan = await getUserPlan(caller.uid);
-  const existing = getPackageRecord(pkgName);
+  const existing = await getPackageRecordAsync(pkgName);
   if (!existing) {
     const quota = checkQuota({
       tier: plan.tier,
       resource: 'publishedPackages',
-      currentCount: countPublishedByOwner(caller.uid),
+      currentCount: await countPublishedByOwnerAsync(caller.uid),
     });
     if (!quota.allowed) {
       return NextResponse.json(
@@ -164,7 +164,7 @@ export async function PUT(req: Request) {
   }
 
   const payload = await parseJsonBody<Record<string, unknown>>(req);
-  const pub = publishRegistryPackage({
+  const pub = await publishRegistryPackageAsync({
     pkgName,
     ownerId: caller.uid,
     ownerLabel: caller.email,
@@ -198,7 +198,7 @@ export async function DELETE(req: Request) {
   const revIdx = rel.indexOf('/-rev/');
   const pkgRaw = revIdx !== -1 ? rel.slice(0, revIdx) : rel;
   const pkgName = decodeSegment(pkgRaw);
-  const result = deleteRegistryPackage(pkgName, auth.caller.uid);
+  const result = await deleteRegistryPackageAsync(pkgName, auth.caller.uid);
   if (!result.ok) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }

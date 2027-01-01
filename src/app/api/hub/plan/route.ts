@@ -8,7 +8,7 @@ import {
   updateUserPlan,
 } from '@/server/hub.ts';
 import { parseJsonBody, requireCaller } from '@/server/http.ts';
-import { countPublishedByOwner } from '@/server/npmRegistry.ts';
+import { countPublishedByOwnerAsync } from '@/server/npmRegistry.ts';
 import { getDailyReportCount, getEnvAdapterStatus } from '@/server/reporting.ts';
 import { getBillingStatus } from '@/server/storage/billing.ts';
 import {
@@ -29,14 +29,14 @@ export async function GET(req: Request) {
 
   const plan = await getUserPlan(caller.uid);
   const planDef = getPlanDefinition(plan.tier);
-  const [projects, keys, dailyReports, dailyAiCalls] = await Promise.all([
+  const [projects, keys, dailyReports, dailyAiCalls, publishedCount] = await Promise.all([
     getOwnerProjects(caller.uid),
     listApiKeys(caller.uid),
     getDailyReportCount(caller.uid, plan.tier),
     getDailyAiCount(caller.uid),
+    countPublishedByOwnerAsync(caller.uid),
   ]);
   const activeKeyCount = keys.filter((k) => !k.revoked).length;
-  const publishedCount = countPublishedByOwner(caller.uid);
 
   return NextResponse.json({
     plan,

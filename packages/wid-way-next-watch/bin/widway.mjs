@@ -28,26 +28,91 @@ function getFlag(args, name) {
   return null;
 }
 
-function readSourceFiles(rootDir) {
-  const sourceFiles = {};
-  const candidates = ['app', 'pages', 'src'];
+function stripJsComments(source) {
+  const out = [];
+  const len = source.length;
+  let i = 0;
+  while (i < len) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      out.push(ch);
+      i++;
+      while (i < len) {
+        const sc = source[i];
+        out.push(sc);
+        if (sc === '\\' && i + 1 < len) {
+          out.push(source[i + 1]);
+          i += 2;
+          continue;
+        }
+        i++;
+        if (sc === quote) break;
+      }
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < len && source[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < len && !(source[i] === '*' && source[i + 1] === '/')) i++;
+      i += 2;
+      out.push(' ');
+      continue;
+    }
+    out.push(ch);
+    i++;
+  }
+  return out.join('');
+}
+
+const IMPORT_STATEMENT_RE =
+  /(?:^|[\s;{}()])(?:import\s+(?:type\s+)?(?:[\s\S]*?\s+from\s+)?|export\s+(?:type\s+)?[\s\S]*?\s+from\s+|require\s*\(\s*|import\s*\(\s*)['"]([^'"]+)['"]/g;
+
+function extractLocalSpecifiers(source) {
+  const cleaned = stripJsComments(source);
+  const found = new Set();
+  IMPORT_STATEMENT_RE.lastIndex = 0;
+  let match;
+  while ((match = IMPORT_STATEMENT_RE.exec(cleaned)) !== null) {
+    const spec = match[1];
+    if (!spec || spec.startsWith('.') || spec.startsWith('/') || spec.startsWith('@/') || spec.startsWith('~/') || spec.startsWith('node:')) {
+      continue;
+    }
+    found.add(spec);
+  }
+  return Array.from(found).slice(0, 120);
+}
+
+/**
+ * Extracts only bare import specifiers locally so proprietary application source
+ * code never leaves the developer machine or CI runner.
+ */
+function readImportSpecifiers(rootDir) {
+  const importSpecifiers = {};
+  const candidates = ['app', 'pages', 'src', 'components', 'lib', 'server', 'utils'];
   const exts = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
   let count = 0;
 
   function walk(dir) {
-    if (count >= 45 || !fs.existsSync(dir)) return;
+    if (count >= 150 || !fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (count >= 45) return;
-      if (entry.name === 'node_modules' || entry.name === '.next' || entry.name === '.git') continue;
+      if (count >= 150) return;
+      if (entry.name === 'node_modules' || entry.name === '.next' || entry.name === '.git' || entry.name === 'dist') continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full);
       } else if (entry.isFile() && exts.has(path.extname(entry.name))) {
         try {
           const stat = fs.statSync(full);
-          if (stat.size <= 64000) {
+          if (stat.size <= 131072) {
             const rel = path.relative(rootDir, full).replace(/\\/g, '/');
-            sourceFiles[rel] = fs.readFileSync(full, 'utf8');
+            const specs = extractLocalSpecifiers(fs.readFileSync(full, 'utf8'));
+            if (specs.length > 0) importSpecifiers[rel] = specs;
             count += 1;
           }
         } catch {
@@ -58,7 +123,20 @@ function readSourceFiles(rootDir) {
   }
 
   for (const c of candidates) walk(path.join(rootDir, c));
-  return sourceFiles;
+  return { importSpecifiers, filesScanned: count };
+}
+
+const SEVERITY_RANK = { LOW: 1, MODERATE: 2, MEDIUM: 2, HIGH: 3, CRITICAL: 4 };
+
+function exceedsSeverityThreshold(snapshot, thresholdRaw) {
+  const minRank = SEVERITY_RANK[String(thresholdRaw || '').toUpperCase()];
+  if (!minRank) return false;
+  const bySev = snapshot?.summary?.bySeverity || {};
+  for (const [sev, count] of Object.entries(bySev)) {
+    if ((SEVERITY_RANK[sev] || 0) >= minRank && Number(count) > 0) return true;
+  }
+  const hidden = Array.isArray(snapshot?.hiddenDependencies) ? snapshot.hiddenDependencies : [];
+  return hidden.some((h) => (SEVERITY_RANK[h.severity] || 0) >= minRank);
 }
 
 function findNextConfig(rootDir) {
@@ -101,6 +179,8 @@ async function cmdLogin(args) {
 async function cmdScan(args) {
   const cfg = readConfig();
   const quiet = args.includes('--quiet');
+  const jsonOutput = args.includes('--json');
+  const failOn = getFlag(args, '--fail-on');
   const serverUrl = (getFlag(args, '--server') || process.env.WIDWAY_SERVER_URL || cfg.serverUrl || 'https://widway-studio-watch-next.vercel.app').replace(/\/$/, '');
   const apiKey = getFlag(args, '--key') || process.env.WIDWAY_API_KEY || cfg.apiKey;
   const label = getFlag(args, '--label') || undefined;
@@ -130,10 +210,10 @@ async function cmdScan(args) {
   }
 
   const nextConfigText = findNextConfig(rootDir);
-  const sourceFiles = readSourceFiles(rootDir);
+  const { importSpecifiers, filesScanned } = readImportSpecifiers(rootDir);
 
-  if (!quiet) {
-    console.log(`Scanning ${path.basename(rootDir)} (lockfile: ${lockfileName || 'none'}, source files scanned: ${Object.keys(sourceFiles).length})...`);
+  if (!quiet && !jsonOutput) {
+    console.log(`Scanning ${path.basename(rootDir)} (lockfile: ${lockfileName || 'none'}, import metadata from ${filesScanned} files; source stays local)...`);
   }
 
   const res = await fetch(`${serverUrl}/api/registry/ingest`, {
@@ -147,7 +227,7 @@ async function cmdScan(args) {
       lockfileText,
       lockfileName,
       nextConfigText,
-      sourceFiles,
+      importSpecifiers,
       label,
       sourceType: nextConfigText ? 'registry-hook' : 'cli',
     }),
@@ -158,11 +238,20 @@ async function cmdScan(args) {
     throw new Error(data.error || `Ingest failed (${res.status})`);
   }
 
-  if (!quiet) {
+  if (jsonOutput) {
+    console.log(JSON.stringify(data.snapshot, null, 2));
+  } else if (!quiet) {
     const s = data.snapshot.summary;
     const h = (data.snapshot.hiddenDependencies || []).length;
     console.log(`Synced "${data.snapshot.projectName}" → Risk ${s.projectRiskScore}/100 · ${s.totalVulnerabilities} advisories · ${h} hidden deps`);
     console.log(`Notification queued: ${data.notification.title} (email: ${data.notification.emailStatus})`);
+  }
+
+  if (failOn && exceedsSeverityThreshold(data.snapshot, failOn)) {
+    if (!quiet && !jsonOutput) {
+      console.error(`Policy gate failed: findings detected at or above ${String(failOn).toUpperCase()}.`);
+    }
+    process.exitCode = 1;
   }
 }
 
@@ -226,7 +315,7 @@ async function main() {
     else if (cmd === 'logout') await cmdLogout();
     else if (cmd === 'init') cmdInit();
     else {
-      console.log('Usage: next-watch <login | init | scan | watch | whoami | logout> [--server URL] [--key KEY] [--label NAME]');
+      console.log('Usage: next-watch <login | init | scan | watch | whoami | logout> [--server URL] [--key KEY] [--label NAME] [--fail-on CRITICAL|HIGH|MODERATE|LOW] [--json]');
     }
   } catch (err) {
     console.error(`next-watch error: ${err instanceof Error ? err.message : String(err)}`);

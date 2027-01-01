@@ -179,3 +179,16 @@ CREATE TABLE IF NOT EXISTS registry_packages (
   time_map JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS registry_tarballs (
+  file_id TEXT PRIMARY KEY,
+  pkg_name TEXT NOT NULL REFERENCES registry_packages(name) ON DELETE CASCADE,
+  version TEXT NOT NULL,
+  data_base64 TEXT NOT NULL,
+  shasum TEXT NOT NULL,
+  integrity TEXT NOT NULL,
+  size_bytes INT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_registry_tarballs_pkg ON registry_tarballs (pkg_name);

@@ -40,6 +40,16 @@ export function getPublicPageMeta(id: PublicPageId): PublicPageMeta {
   return PUBLIC_PAGES.find((p) => p.id === id) || PUBLIC_PAGES[0];
 }
 
+const STANDALONE_CLEAN_PAGES = new Set<PublicPageId>([
+  'pricing',
+  'changelog',
+  'security',
+  'privacy',
+  'terms',
+  'license',
+  'faq',
+]);
+
 export function parsePublicRouteFromSearch(search: string): PublicRoute | null {
   const params = new URLSearchParams(search);
   const page = params.get('page');
@@ -49,8 +59,17 @@ export function parsePublicRouteFromSearch(search: string): PublicRoute | null {
   return null;
 }
 
+export function parsePublicRouteFromLocation(pathname: string, search: string): PublicRoute | null {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  if (cleanPath === '/docs') return 'docs';
+  const slug = cleanPath.startsWith('/') ? cleanPath.slice(1) : cleanPath;
+  if (isPublicPageId(slug) && STANDALONE_CLEAN_PAGES.has(slug)) return slug;
+  return parsePublicRouteFromSearch(search);
+}
+
 export function getPublicRouteUrl(route: PublicRoute): string {
   if (route === 'landing') return '/';
-  if (route === 'docs') return '/?view=docs';
-  return `/?page=${route}`;
+  if (route === 'docs') return '/docs';
+  if (route === 'registry' || route === 'mcp') return `/?page=${route}`;
+  return `/${route}`;
 }

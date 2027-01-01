@@ -36,24 +36,24 @@ export function getVoicePhaseMeta(phase: VoicePhase): VoicePhaseMeta {
   switch (phase) {
     case 'connecting':
       return {
-        label: 'Starting microphone…',
-        sublabel: 'Initializing live speech-to-text',
+        label: 'Starting local voice…',
+        sublabel: 'Initializing on-device tinyasr WASM',
         isActive: true,
         showStage: true,
         accentHex: '#0071E3',
       };
     case 'listening':
       return {
-        label: 'Listening live…',
-        sublabel: 'Words appear as you speak',
+        label: 'Listening locally…',
+        sublabel: 'Audio stays inside your browser tab',
         isActive: true,
         showStage: true,
         accentHex: '#0071E3',
       };
     case 'transcribing':
       return {
-        label: 'Finalizing transcript…',
-        sublabel: 'Locking in your spoken words',
+        label: 'Transcribing on-device…',
+        sublabel: 'Running tinyasr in a Web Worker',
         isActive: true,
         showStage: true,
         accentHex: '#2563EB',
@@ -126,11 +126,11 @@ export function getVoiceErrorMessage(code: VoiceErrorCode, detail?: string): str
     case 'no-microphone':
       return 'No microphone was detected on this device. Connect a mic or type your question instead.';
     case 'unsupported-audio':
-      return 'Live browser speech-to-text is not supported here. Try Chrome, Edge, or Safari, or type your question below.';
+      return 'On-device speech-to-text (tinyasr) needs WebAssembly, Web Workers, and DecompressionStream. Try Chrome, Edge, or Safari, or type your question below.';
     case 'no-speech':
       return 'No speech was detected. Try speaking a bit closer to your microphone.';
     case 'network':
-      return 'Network hiccup interrupted browser speech recognition. Please try again.';
+      return 'Failed to load local tinyasr model assets. Run `npm run tinyasr:download` or check your network connection.';
     case 'transcription-failed':
       return custom || 'Unable to capture live speech right now.';
     case 'ai-failed':

@@ -32,7 +32,7 @@ import { LicensePage } from './components/public/LicensePage';
 import { FaqPage } from './components/public/FaqPage';
 import {
   getPublicRouteUrl,
-  parsePublicRouteFromSearch,
+  parsePublicRouteFromLocation,
   type PublicPageId,
   type PublicRoute,
 } from './shared/publicPages';
@@ -93,7 +93,10 @@ export default function App() {
   const initialParams = new URLSearchParams(window.location.search);
   const initialViewParam = initialParams.get('view');
   const initialCliCode = initialParams.get('cli_code');
-  const initialPublicRoute = parsePublicRouteFromSearch(window.location.search);
+  const initialPublicRoute = parsePublicRouteFromLocation(
+    window.location.pathname,
+    window.location.search
+  );
 
   const { data: session, status: sessionStatus } = useSession();
   const authUser = session?.user?.email ? session.user : null;
@@ -281,7 +284,10 @@ export default function App() {
     const onPopState = () => {
       const params = new URLSearchParams(window.location.search);
       const nextView = params.get('view');
-      const nextPublic = parsePublicRouteFromSearch(window.location.search);
+      const nextPublic = parsePublicRouteFromLocation(
+        window.location.pathname,
+        window.location.search
+      );
       if (nextPublic === 'docs') {
         setScreen('docs');
       } else if (nextPublic && nextPublic !== 'landing') {
@@ -399,6 +405,30 @@ export default function App() {
     if (screen === 'app' && (authUser || githubUser || isPreview)) {
       refreshHub();
     }
+  }, [screen, authUser, githubUser, isPreview, refreshHub]);
+
+  // Cross-instance serverless fallback: refresh Hub state when tab regains focus
+  // or periodically while visible so CLI scans pushed to another instance show up.
+  useEffect(() => {
+    if (screen !== 'app' || (!authUser && !githubUser && !isPreview)) return;
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshHub();
+      }
+    };
+
+    const pollInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshHub();
+      }
+    }, 45_000);
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(pollInterval);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [screen, authUser, githubUser, isPreview, refreshHub]);
 
   // Real-time Server-Sent Events (SSE) for live CLI / Next.js watcher pop-up alerts

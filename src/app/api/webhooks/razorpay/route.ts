@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { updateUserPlan } from '@/server/hub.ts';
 import { verifyRazorpaySignature } from '@/server/storage/billing.ts';
-import { neonFindUserByProviderSubscription, neonRecordBillingEvent } from '@/server/storage/neon.ts';
+import { neonDeleteBillingEvent, neonFindUserByProviderSubscription, neonRecordBillingEvent } from '@/server/storage/neon.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -31,13 +31,19 @@ export async function POST(req: Request) {
   const subEntity = (event.payload as { subscription?: { entity?: Record<string, unknown> } } | undefined)?.subscription?.entity;
   const eventId = eventIdHeader || `${eventType}:${String(subEntity?.id || '')}:${String(event.created_at || Date.now())}`;
 
-  const fresh = await neonRecordBillingEvent({
-    id: `bev_${crypto.randomBytes(8).toString('hex')}`,
-    provider: 'razorpay',
-    eventId,
-    eventType,
-    payload: event,
-  }).catch(() => true);
+  let fresh = false;
+  try {
+    fresh = await neonRecordBillingEvent({
+      id: `bev_${crypto.randomBytes(8).toString('hex')}`,
+      provider: 'razorpay',
+      eventId,
+      eventType,
+      payload: event,
+    });
+  } catch (err) {
+    console.error('Razorpay billing event persistence failed:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Unable to record billing event. Retry later.' }, { status: 500 });
+  }
   if (!fresh) {
     return NextResponse.json({ ok: true, duplicate: true });
   }
@@ -56,31 +62,37 @@ export async function POST(req: Request) {
         ? new Date(subEntity.current_end * 1000).toISOString()
         : null;
 
-    if (eventType === 'subscription.activated' || eventType === 'subscription.charged' || eventType === 'subscription.resumed') {
-      await updateUserPlan(userId, {
-        tier: 'pro',
-        billingCycle: cycle,
-        status: 'active',
-        billingProvider: 'razorpay',
-        providerSubscriptionId: subId,
-        providerCustomerId: typeof subEntity?.customer_id === 'string' ? subEntity.customer_id : null,
-        currentPeriodEnd: periodEnd,
-        email: typeof notes.email === 'string' ? notes.email : undefined,
-      });
-    } else if (eventType === 'subscription.cancelled' || eventType === 'subscription.completed' || eventType === 'subscription.expired') {
-      await updateUserPlan(userId, {
-        tier: 'free',
-        status: eventType === 'subscription.cancelled' ? 'canceled' : 'expired',
-        billingProvider: 'razorpay',
-        providerSubscriptionId: subId,
-        currentPeriodEnd: periodEnd,
-      });
-    } else if (eventType === 'subscription.halted' || eventType === 'subscription.pending') {
-      await updateUserPlan(userId, {
-        status: 'past_due',
-        billingProvider: 'razorpay',
-        providerSubscriptionId: subId,
-      });
+    try {
+      if (eventType === 'subscription.activated' || eventType === 'subscription.charged' || eventType === 'subscription.resumed') {
+        await updateUserPlan(userId, {
+          tier: 'pro',
+          billingCycle: cycle,
+          status: 'active',
+          billingProvider: 'razorpay',
+          providerSubscriptionId: subId,
+          providerCustomerId: typeof subEntity?.customer_id === 'string' ? subEntity.customer_id : null,
+          currentPeriodEnd: periodEnd,
+          email: typeof notes.email === 'string' ? notes.email : undefined,
+        });
+      } else if (eventType === 'subscription.cancelled' || eventType === 'subscription.completed' || eventType === 'subscription.expired') {
+        await updateUserPlan(userId, {
+          tier: 'free',
+          status: eventType === 'subscription.cancelled' ? 'canceled' : 'expired',
+          billingProvider: 'razorpay',
+          providerSubscriptionId: subId,
+          currentPeriodEnd: periodEnd,
+        });
+      } else if (eventType === 'subscription.halted' || eventType === 'subscription.pending') {
+        await updateUserPlan(userId, {
+          status: 'past_due',
+          billingProvider: 'razorpay',
+          providerSubscriptionId: subId,
+        });
+      }
+    } catch (err) {
+      await neonDeleteBillingEvent('razorpay', eventId).catch(() => {});
+      console.error('Razorpay subscription update failed:', err instanceof Error ? err.message : err);
+      return NextResponse.json({ error: 'Unable to apply subscription update. Retry later.' }, { status: 500 });
     }
   }
 

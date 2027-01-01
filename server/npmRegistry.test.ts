@@ -10,6 +10,7 @@ import {
   searchRegistryPackages,
   validatePackageName,
 } from './npmRegistry.ts';
+import { buildPackageTarball, buildPackument } from './tarball.ts';
 
 test('validatePackageName accepts valid npm names and blocks traversal', () => {
   assert.equal(validatePackageName('@wideway-studio/next-watch').valid, true);
@@ -46,4 +47,19 @@ test('searchRegistryPackages and packument builder return npm-compatible metadat
 
   const empty = searchRegistryPackages([builtin], 'nonexistent-xyz-pkg');
   assert.equal(empty.length, 0);
+});
+
+test('buildPackageTarball produces deterministic checksums and canonical tarball URL', () => {
+  const first = buildPackageTarball();
+  const second = buildPackageTarball();
+  assert.equal(first.shasum, second.shasum);
+  assert.equal(first.integrity, second.integrity);
+  assert.equal(first.size, second.size);
+
+  const packument = buildPackument('https://example.test');
+  const ver = packument['dist-tags'].latest;
+  assert.equal(
+    packument.versions[ver].dist.tarball,
+    `https://example.test/registry/@wideway-studio/next-watch/-/next-watch-${ver}.tgz`
+  );
 });

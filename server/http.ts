@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
-import { getAppUrl, isAllowedRequestOrigin } from './config.ts';
+import { getAppUrl, isAllowedRequestOrigin, isNeonConfigured } from './config.ts';
 import { resolveUnifiedUserId, verifyCaller, type VerifiedCaller } from './hub.ts';
 import { SESSION_COOKIE_NAME, getSession, type GitHubSessionUser } from './oauthHelpers.ts';
 import { evaluateRateLimit } from './rateLimit.ts';
+import { neonIsUserEmailVerified } from './storage/neon.ts';
 
 export function getRequestOrigin(req: Request): string {
   return getAppUrl(req);
@@ -96,10 +97,13 @@ export async function buildNextAuthCaller(): Promise<VerifiedCaller | null> {
     const userId = session?.user?.id;
     const email = session?.user?.email;
     if (!userId || !email) return null;
+    const emailVerified = isNeonConfigured()
+      ? await neonIsUserEmailVerified(userId).catch(() => false)
+      : false;
     return {
       uid: userId,
       email,
-      emailVerified: true,
+      emailVerified,
       authType: 'nextauth',
     };
   } catch {

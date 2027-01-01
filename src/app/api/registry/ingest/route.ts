@@ -23,6 +23,7 @@ export async function POST(req: Request) {
       lockfileName?: unknown;
       nextConfigText?: unknown;
       sourceFiles?: unknown;
+      importSpecifiers?: unknown;
       label?: unknown;
       sourceType?: unknown;
       repoFullName?: unknown;
@@ -82,8 +83,12 @@ export async function POST(req: Request) {
         packageJsonText: body.packageJsonText,
         nodes: baseSnapshot.nodes,
         nextConfigText: typeof body.nextConfigText === 'string' ? body.nextConfigText : null,
+        importSpecifiers:
+          body.importSpecifiers && typeof body.importSpecifiers === 'object' && !Array.isArray(body.importSpecifiers)
+            ? (body.importSpecifiers as Record<string, string[]>)
+            : undefined,
         sourceFiles:
-          body.sourceFiles && typeof body.sourceFiles === 'object'
+          body.sourceFiles && typeof body.sourceFiles === 'object' && !Array.isArray(body.sourceFiles)
             ? (body.sourceFiles as Record<string, string>)
             : undefined,
       }),
