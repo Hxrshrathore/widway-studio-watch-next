@@ -23,8 +23,9 @@
     "@neondatabase/serverless": "^1.0.2",
     "@upstash/ratelimit": "^2.0.5",
     "@upstash/redis": "^1.34.9",
+    "@wideway-studio/next-watch": "^1.1.0",
     "dotenv": "^17.2.3",
-    "framer-motion": "^15.0.3",
+    "framer-motion": "^15.1.0",
     "lenis": "^1.3.32",
     "lucide-react": "^0.546.0",
     "next": "^16.5.3",
@@ -41,9 +42,9 @@
     "@types/react-dom": "^19.3.0",
     "@types/semver": "^7.8.0",
     "@types/three": "^0.188.0",
-    "postcss": "^8.5.3",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.3",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.18",
     "typescript": "^7.0.2"
   }
 }

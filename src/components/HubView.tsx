@@ -308,15 +308,23 @@ export const HubView: React.FC<HubViewProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={simLoading}
-          onClick={handleSimulateNextPush}
-          className="inline-flex w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#1D1D1F] px-5 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-60 sm:w-auto"
-        >
-          {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {simLoading ? 'Syncing Next.js Repo…' : 'Simulate Next.js Push'}
-        </button>
+        <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
+          <a
+            href="/onboarding"
+            className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-black/[0.1] bg-white px-4 py-2.5 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] sm:flex-none"
+          >
+            Setup Guide
+          </a>
+          <button
+            type="button"
+            disabled={simLoading}
+            onClick={handleSimulateNextPush}
+            className="inline-flex flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#1D1D1F] px-5 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-black disabled:opacity-60 sm:flex-none"
+          >
+            {simLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {simLoading ? 'Syncing Next.js Repo…' : 'Simulate Next.js Push'}
+          </button>
+        </div>
       </section>
 
       {/* GitHub Connected Repos & AI One-Click Branch Installer */}

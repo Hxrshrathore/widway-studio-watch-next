@@ -78,15 +78,33 @@ function deriveOriginFromRequest(req?: Request): string | null {
   }
 }
 
+function isLocalDevOrigin(origin: string | null): origin is string {
+  if (!origin || process.env.NODE_ENV === 'production') return false;
+  try {
+    const parsed = new URL(origin);
+    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
 export function getAppUrl(req?: Request): string {
+  const reqOrigin = deriveOriginFromRequest(req);
+  if (isLocalDevOrigin(reqOrigin)) {
+    return reqOrigin;
+  }
   const configured = (process.env.APP_URL || '').trim();
   if (configured && /^https?:\/\//i.test(configured)) {
     return configured.replace(/\/+$/, '');
   }
-  return deriveOriginFromRequest(req) || 'http://localhost:3000';
+  return reqOrigin || 'http://localhost:3000';
 }
 
 export function isHttpsRequest(req?: Request): boolean {
+  const reqOrigin = deriveOriginFromRequest(req);
+  if (isLocalDevOrigin(reqOrigin)) {
+    return reqOrigin.startsWith('https:');
+  }
   const configured = (process.env.APP_URL || '').trim();
   if (configured && /^https:\/\//i.test(configured)) return true;
   if (req) {

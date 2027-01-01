@@ -36,6 +36,10 @@ import {
   type PublicPageId,
   type PublicRoute,
 } from './shared/publicPages';
+import {
+  hasCompletedOnboarding,
+  shouldAutoStartOnboarding,
+} from './shared/onboarding';
 import { HubView } from './components/HubView';
 import { OverviewView } from './components/OverviewView';
 import { DependencyScene3D } from './components/DependencyScene3D';
@@ -348,19 +352,21 @@ export default function App() {
     }
   }, [snapshots]);
 
-  const refreshGitHubStatus = useCallback(async () => {
+  const refreshGitHubStatus = useCallback(async (): Promise<GitHubUserProfile | null> => {
     try {
       const res = await fetch('/api/auth/github/status', { credentials: 'include' });
-      if (!res.ok) return;
+      if (!res.ok) return null;
       const data = (await res.json()) as {
         connected?: boolean;
         configured?: boolean;
         user?: GitHubUserProfile | null;
       };
       setGithubConfigured(Boolean(data.configured));
-      setGithubUser(data.connected && data.user ? data.user : null);
+      const user = data.connected && data.user ? data.user : null;
+      setGithubUser(user);
+      return user;
     } catch {
-      // Ignore offline status check
+      return null;
     }
   }, []);
 
@@ -716,15 +722,59 @@ export default function App() {
       return mail ? mail.split('@')[0] : undefined;
     };
 
+    const routeAfterSignIn = async (initialKey: string, label?: string) => {
+      if (pendingCliCode) {
+        goToDashboard('hub', { preview: false, userLabel: label });
+        return;
+      }
+      let userKey = initialKey;
+      if (!userKey) {
+        try {
+          const sessRes = await fetch('/api/auth/session', { credentials: 'include' });
+          const sessData = sessRes.ok ? await sessRes.json() : null;
+          if (typeof sessData?.user?.email === 'string') {
+            userKey = sessData.user.email;
+          }
+        } catch {
+          // fall through
+        }
+      }
+      if (userKey && !hasCompletedOnboarding(userKey)) {
+        try {
+          const res = await fetch('/api/hub/state', { credentials: 'include' });
+          const data = res.ok ? await res.json() : null;
+          const count = Array.isArray(data?.projects) ? data.projects.length : 0;
+          if (
+            shouldAutoStartOnboarding({
+              completed: false,
+              connectedProjectCount: count,
+              hasPendingCliCode: Boolean(pendingCliCode),
+            })
+          ) {
+            window.location.assign('/onboarding');
+            return;
+          }
+        } catch {
+          window.location.assign('/onboarding');
+          return;
+        }
+      }
+      goToDashboard('hub', { preview: false, userLabel: label });
+    };
+
     return (
       <>
         <LoginPage
           cliCode={pendingCliCode}
           onBackToLanding={() => navigatePublic('landing')}
-          onSignedIn={() => goToDashboard('hub', { preview: false, userLabel: deriveUserLabel() })}
+          onSignedIn={async () => {
+            await routeAfterSignIn(authUser?.email || '', deriveUserLabel());
+          }}
           onGitHubSignedIn={async () => {
-            await refreshGitHubStatus();
-            goToDashboard('hub', { preview: false, userLabel: deriveUserLabel() });
+            const gh = await refreshGitHubStatus();
+            const ghKey = gh?.email || (gh ? `gh:${gh.login}` : '');
+            const ghLabel = gh?.name?.split(' ')[0] || gh?.login || deriveUserLabel();
+            await routeAfterSignIn(ghKey, ghLabel);
           }}
           onEnterPreview={() =>
             goToDashboard(pendingCliCode ? 'hub' : 'overview', { preview: true })
