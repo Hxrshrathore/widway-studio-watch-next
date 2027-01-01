@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+_Changes added after v1.2.1 will appear here automatically on the next release._
+
+---
+
+## [1.2.1] — 2027-01-01
+
+### Fixed
+- release 1.2.1 with tinyasr voice, durable registry, security hardening, and clean URLs (`227be2d`)
+
 _Changes added after v1.2.0 will appear here automatically on the next release._
 
 ---

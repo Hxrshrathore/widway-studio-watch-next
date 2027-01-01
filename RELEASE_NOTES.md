@@ -1,16 +1,16 @@
-# next-watch v1.2.0
+# next-watch v1.2.1
 
-**Released:** 2026-12-23 · **Bump:** `explicit` · **Previous tag:** `v1.1.2`
+**Released:** 2027-01-01 · **Bump:** `explicit` · **Previous tag:** `v1.2.0`
 
 | Artifact | Version |
 | --- | --- |
-| Web App (`next-watch`) | `1.2.0` |
-| npm Package (`@wideway-studio/next-watch`) | `1.2.0` |
+| Web App (`next-watch`) | `1.2.1` |
+| npm Package (`@wideway-studio/next-watch`) | `1.2.1` |
 
 ## Highlights & Changes
 
-### Added
-- migrate authentication from Firebase to NextAuth and add NeonDB schema (`69270ed`)
+### Fixed
+- release 1.2.1 with tinyasr voice, durable registry, security hardening, and clean URLs (`227be2d`)
 
 ## Install `@wideway-studio/next-watch`
 
@@ -20,7 +20,7 @@
 @wideway-studio:registry=https://widway-studio-watch-next.vercel.app/registry/
 ```
 ```bash
-npm install -D @wideway-studio/next-watch@1.2.0
+npm install -D @wideway-studio/next-watch@1.2.1
 ```
 
 ### Local CLI usage
@@ -31,9 +31,9 @@ npx next-watch watch
 
 ## Release Artifact Integrity
 
-- **File:** `wideway-studio-next-watch-1.2.0.tgz` (10.5 KB / 10707 bytes)
-- **SHA-256:** `45dcd1af8a47dea72b4645fcc691f8587ce3005169998ab7af545c7d22062714`
-- **SRI (SHA-512):** `sha512-jnDHhIt4ZKg2tqqRyVJ+QdMfNdfBGJyK2g7k2lPeBDPrdRKfZAQRl8Bkh5cFnNUxRzXDApBr0fiZp+sSSPoaFA==`
+- **File:** `wideway-studio-next-watch-1.2.1.tgz` (11.6 KB / 11841 bytes)
+- **SHA-256:** `3035183e2ffd4636a045d89882002fd7c850e7d34dd8a760c18d621d900db4b6`
+- **SRI (SHA-512):** `sha512-F2kVjdJVGMAjOZt2enk7GU5NJBonFmXA8DSXjYxPtr6B/+7ZYvQwxxRWam9p1fiPoYba8R7nKXwgXcpis/22cw==`
 
 ## Verification Checklist
 - [x] Root `package.json` and `packages/wid-way-next-watch/package.json` versions synchronized
