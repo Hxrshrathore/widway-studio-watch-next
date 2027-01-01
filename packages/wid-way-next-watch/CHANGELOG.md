@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+_Changes added after v1.3.0 will appear here automatically on the next release._
+
+---
+
+## [1.3.0] — 2027-01-01
+
+### Added
+- add multi-step /onboarding wizard, selective repo sync, and dev OAuth origin fix (`246dc50`)
+
 _Changes added after v1.2.1 will appear here automatically on the next release._
 
 ---

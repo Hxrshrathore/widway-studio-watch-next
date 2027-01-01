@@ -4,6 +4,13 @@ All notable changes to **next-watch** (the Next.js 16 observatory web app) and *
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and is automatically updated on every release via `scripts/release.mjs` and GitHub Actions.
 
+## [1.3.0] — 2027-01-01
+
+### Added
+- add multi-step /onboarding wizard, selective repo sync, and dev OAuth origin fix (`246dc50`)
+
+---
+
 ## [1.2.1] — 2027-01-01
 
 ### Fixed

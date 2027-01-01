@@ -1,16 +1,16 @@
-# next-watch v1.2.1
+# next-watch v1.3.0
 
-**Released:** 2027-01-01 · **Bump:** `explicit` · **Previous tag:** `v1.2.0`
+**Released:** 2027-01-01 · **Bump:** `explicit` · **Previous tag:** `v1.2.1`
 
 | Artifact | Version |
 | --- | --- |
-| Web App (`next-watch`) | `1.2.1` |
-| npm Package (`@wideway-studio/next-watch`) | `1.2.1` |
+| Web App (`next-watch`) | `1.3.0` |
+| npm Package (`@wideway-studio/next-watch`) | `1.3.0` |
 
 ## Highlights & Changes
 
-### Fixed
-- release 1.2.1 with tinyasr voice, durable registry, security hardening, and clean URLs (`227be2d`)
+### Added
+- add multi-step /onboarding wizard, selective repo sync, and dev OAuth origin fix (`246dc50`)
 
 ## Install `@wideway-studio/next-watch`
 
@@ -20,7 +20,7 @@
 @wideway-studio:registry=https://widway-studio-watch-next.vercel.app/registry/
 ```
 ```bash
-npm install -D @wideway-studio/next-watch@1.2.1
+npm install -D @wideway-studio/next-watch@1.3.0
 ```
 
 ### Local CLI usage
@@ -31,9 +31,9 @@ npx next-watch watch
 
 ## Release Artifact Integrity
 
-- **File:** `wideway-studio-next-watch-1.2.1.tgz` (11.6 KB / 11841 bytes)
-- **SHA-256:** `3035183e2ffd4636a045d89882002fd7c850e7d34dd8a760c18d621d900db4b6`
-- **SRI (SHA-512):** `sha512-F2kVjdJVGMAjOZt2enk7GU5NJBonFmXA8DSXjYxPtr6B/+7ZYvQwxxRWam9p1fiPoYba8R7nKXwgXcpis/22cw==`
+- **File:** `wideway-studio-next-watch-1.3.0.tgz` (11.6 KB / 11906 bytes)
+- **SHA-256:** `e50ad88f5c6642129f2f370c3af1f3384b18339f33fb99c4033f53856d495aae`
+- **SRI (SHA-512):** `sha512-d7zQ1QbjKZhW1k6Dm/ezzwqfva0/1IfGft+Zgd7WAN1zwcU+alHih+hElHpTCXqRLd8enUytoThLrJkarVjTwg==`
 
 ## Verification Checklist
 - [x] Root `package.json` and `packages/wid-way-next-watch/package.json` versions synchronized
