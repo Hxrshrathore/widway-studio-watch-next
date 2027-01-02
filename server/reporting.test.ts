@@ -49,4 +49,15 @@ test('ingestReport derives storage mode strictly from tier and enforces Free dai
     assert.match(upstash.response.report.adapter, /^upstash-redis/);
     assert.equal(upstash.response.quota.limit, 25);
   }
+
+  // Identical follow-up report within 5 min is deduplicated without incrementing quota
+  const dup = await ingestReport({
+    ownerId: 'test-owner-upstash',
+    tier: 'free',
+    rawPayload: { projectName: 'free-app', totalDeps: 35, vulnCount: 0, hiddenDepCount: 0, riskScore: 10 },
+  });
+  assert.equal(dup.ok, true);
+  if (dup.ok) {
+    assert.equal((dup.response as { deduplicated?: boolean }).deduplicated, true);
+  }
 });

@@ -19,7 +19,7 @@ import {
   handleMcpRpcRequest,
   type JsonRpcRequest,
 } from '@/server/mcp.ts';
-import { getPlanDefinition } from '@/src/shared/plans.ts';
+import { FREE_MCP_TOOLS, getPlanDefinition } from '@/src/shared/plans.ts';
 import type { DependencyNode } from '@/src/shared/types.ts';
 
 export const runtime = 'nodejs';
@@ -33,8 +33,9 @@ export async function GET(req: Request) {
     protocolVersion: MCP_PROTOCOL_VERSION,
     serverInfo: MCP_SERVER_INFO,
     endpoint: `${origin}/mcp`,
-    planRequired: 'pro',
-    availableOn: ['pro', 'selfhost'],
+    planRequired: 'free-basic-pro-full',
+    freeTools: FREE_MCP_TOOLS,
+    availableOn: ['free', 'pro', 'selfhost'],
     authentication: 'Authorization: Bearer <wdw_live_api_key>',
     tools: MCP_TOOLS.map((t) => ({
       name: t.name,
@@ -70,8 +71,7 @@ export async function POST(req: Request) {
       id,
       error: {
         code: -32001,
-        message:
-          'next-depwatcher MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to connect Claude Code, Cursor, VS Code, or Windsurf.',
+        message: 'MCP Server access is disabled for your current plan.',
         data: {
           currentTier: userPlan.tier,
           upgradeTo: 'pro',

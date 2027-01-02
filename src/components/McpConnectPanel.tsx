@@ -8,7 +8,7 @@ import type { PlanTier } from '../shared/plans';
 interface McpToolSummary {
   name: string;
   title: string;
-  tierRequired: 'pro';
+  tierRequired: 'free' | 'pro';
   usesAi?: boolean;
   description: string;
 }
@@ -135,7 +135,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
         <div className="min-w-0">
           <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0071E3]">
             <PlugZap className="h-3.5 w-3.5 shrink-0" />
-            MCP Server · Pro Plan &amp; Self-Host
+            MCP Server · 2 Basic on Free, All 8 on Pro
           </p>
           <h2 className="mt-1 font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F] sm:text-xl">
             Connect Claude Code, Cursor, or VS Code
@@ -154,7 +154,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
           className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#0077ED] disabled:opacity-60"
         >
           {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-          {isLocked ? 'Verify 403 Gate' : 'Test Live MCP'}
+          {isLocked ? 'Test 2 Free Tools' : 'Test Live MCP'}
         </button>
       </div>
 
@@ -163,10 +163,12 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
           <div className="flex items-start gap-2.5 text-xs text-[#1D1D1F]">
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#0071E3]" />
             <div>
-              <p className="font-semibold">MCP Server is locked on the Free plan</p>
+              <p className="font-semibold">2 basic read-only MCP tools are unlocked on Free</p>
               <p className="mt-0.5 text-[11px] text-[#6E6E73]">
-                Upgrade to Pro ($14.97/mo · $11.98/mo billed annually with 20% off) to unlock all 8
-                coding-agent tools, resources, and prompts.
+                Try <span className="font-mono">widway_list_projects</span> and{' '}
+                <span className="font-mono">widway_get_project_findings</span> free. Upgrade to Pro
+                ($14.97/mo · $9.99/mo Founding Developer offer for the first 25 subscribers) to unlock
+                all 8 agentic tools, resources, and prompts.
               </p>
             </div>
           </div>
@@ -279,7 +281,9 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
             Exposed MCP Tools (<Counter value={tools.length} duration={0.6} />)
           </p>
           <div className="grid gap-2.5 md:grid-cols-2">
-            {tools.map((t) => (
+            {tools.map((t) => {
+              const toolLocked = isLocked && t.tierRequired !== 'free';
+              return (
               <div
                 key={t.name}
                 className="min-w-0 rounded-xl border border-black/[0.06] bg-[#FBFBFD] p-3.5 text-xs"
@@ -290,18 +294,19 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
                   </code>
                   <span
                     className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      isLocked
+                      toolLocked
                         ? 'bg-[#0071E3]/10 text-[#0071E3]'
                         : 'bg-[#248A3D]/10 text-[#166534]'
                     }`}
                   >
-                    {isLocked && <Lock className="h-2.5 w-2.5" />}
-                    {isLocked ? 'PRO ONLY' : 'UNLOCKED'}
+                    {toolLocked && <Lock className="h-2.5 w-2.5" />}
+                    {toolLocked ? 'PRO ONLY' : 'UNLOCKED'}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-[#6E6E73]">{t.description}</p>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

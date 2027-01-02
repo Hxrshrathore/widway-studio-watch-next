@@ -41,8 +41,10 @@ export interface StoredReport extends ValidatedReportPayload {
 }
 
 const MAX_REPORTS_PER_OWNER = 30;
+const REPORT_DEDUPE_WINDOW_MS = 5 * 60 * 1000;
 const reportsByOwner = new Map<string, StoredReport[]>();
 const dailyCountByOwner = new Map<string, { day: string; count: number }>();
+const lastReportByOwner = new Map<string, { sig: string; at: number; report: StoredReport }>();
 
 export function getEnvAdapterStatus() {
   return {
@@ -152,6 +154,37 @@ export async function ingestReport(input: {
   const planDef = getPlanDefinition(input.tier);
   const reportingMode: ReportingMode = isSelfHostMode() ? 'selfhost' : planDef.defaultReportingMode;
 
+  const reportSig = [
+    validated.data.projectName,
+    validated.data.packageVersion,
+    validated.data.totalDeps,
+    validated.data.vulnCount,
+    validated.data.hiddenDepCount,
+    validated.data.riskScore,
+    validated.data.framework,
+  ].join('|');
+  const prevDup = lastReportByOwner.get(input.ownerId);
+  if (prevDup && prevDup.sig === reportSig && Date.now() - prevDup.at < REPORT_DEDUPE_WINDOW_MS) {
+    const currentDailyDup = await getDailyReportCount(input.ownerId, input.tier);
+    return {
+      ok: true as const,
+      status: 200,
+      response: {
+        accepted: true,
+        deduplicated: true,
+        persistedExternally: prevDup.report.persistedExternally,
+        note: 'Identical report received within the last 5 minutes; deduplicated to protect free-tier quota.',
+        requiredEnvVars: REPORTING_ADAPTER_META[reportingMode].envVars,
+        report: prevDup.report,
+        quota: checkQuota({
+          tier: input.tier,
+          resource: 'dailyReports',
+          currentCount: currentDailyDup,
+        }),
+      },
+    };
+  }
+
   const currentDaily = await getDailyReportCount(input.ownerId, input.tier);
   const quota = checkQuota({
     tier: input.tier,
@@ -163,7 +196,7 @@ export async function ingestReport(input: {
     return {
       ok: false as const,
       status: 429,
-      error: `Daily report limit reached (${quota.limit}/day on ${input.tier} plan). Upgrade to Pro for 10,000 reports/day.`,
+      error: `Daily report limit reached (${quota.limit}/day on ${input.tier} plan). Upgrade to Pro for 1,000 reports/day.`,
       quota,
     };
   }
@@ -207,6 +240,11 @@ export async function ingestReport(input: {
     adapter,
     persistedExternally,
   };
+  lastReportByOwner.set(input.ownerId, { sig: reportSig, at: Date.now(), report: record });
+  if (lastReportByOwner.size > 500) {
+    const oldest = lastReportByOwner.keys().next().value;
+    if (oldest) lastReportByOwner.delete(oldest);
+  }
 
   if (!persistedExternally) {
     const prev = reportsByOwner.get(input.ownerId) || [];

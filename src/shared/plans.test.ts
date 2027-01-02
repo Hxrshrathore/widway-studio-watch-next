@@ -29,7 +29,7 @@ test('defaults SaaS to free tier, monthly cycle, and upstash reporting mode (wit
   assert.equal(normalizeReportingMode('dummy-upstash'), 'upstash');
 });
 
-test('enforces tighter free tier limits (3 repos, 1 key, 1 pkg, 25 reports, 2 daily AI calls) and Pro-only MCP gating', () => {
+test('enforces zero-fixed-cost Free and Pro limits with 2 basic MCP tools on Free', () => {
   assert.equal(checkQuota({ tier: 'free', resource: 'projects', currentCount: 2 }).allowed, true);
   assert.equal(checkQuota({ tier: 'free', resource: 'projects', currentCount: 2 }).remaining, 1);
 
@@ -49,11 +49,16 @@ test('enforces tighter free tier limits (3 repos, 1 key, 1 pkg, 25 reports, 2 da
   assert.equal(aiBlocked.upgradeTo, 'pro');
 
   assert.equal(getPlanDefinition('free').limits.retentionDays, 3);
+  assert.equal(getPlanDefinition('free').limits.mcpToolsLimit, 2);
   assert.equal(canUseFeature('free', 'aiBatchPlanner'), false);
   assert.equal(canUseFeature('free', 'aiGitHubAutoInstall'), false);
-  assert.equal(canUseFeature('free', 'mcpServerAccess'), false);
+  assert.equal(canUseFeature('free', 'mcpServerAccess'), true);
   assert.equal(canUseFeature('free', 'mcpAdvancedTools'), false);
 
+  const proLimits = getPlanDefinition('pro').limits;
+  assert.equal(proLimits.dailyAiCallsLimit, 50);
+  assert.equal(proLimits.dailyReportsLimit, 1000);
+  assert.equal(proLimits.mcpToolsLimit, null);
   assert.equal(canUseFeature('pro', 'aiBatchPlanner'), true);
   assert.equal(canUseFeature('pro', 'aiGitHubAutoInstall'), true);
   assert.equal(canUseFeature('pro', 'mcpServerAccess'), true);

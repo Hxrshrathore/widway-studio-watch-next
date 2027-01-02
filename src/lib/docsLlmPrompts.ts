@@ -71,7 +71,7 @@ Header: \`Authorization: Bearer <YOUR_WDW_LIVE_API_KEY>\`
   return `### Connect Any MCP-Compatible AI Client (Pro & Self-Host)
 - Transport: Streamable HTTP (JSON-RPC 2.0, protocol \`2025-03-26\`)
 - Endpoint: \`${endpoint}\`
-- Auth header: \`Authorization: Bearer <YOUR_WDW_LIVE_API_KEY>\` (Free-tier keys receive HTTP 403)
+- Auth header: \`Authorization: Bearer <YOUR_WDW_LIVE_API_KEY>\` (Free includes 2 read-only tools; Pro & Self-Host unlock all 8)
 - 8 tools: \`widway_list_projects\`, \`widway_get_project_findings\`, \`widway_get_fix_command\`, \`widway_list_alerts\`, \`widway_mark_alert_read\`, \`widway_generate_batch_upgrade_plan\`, \`widway_explain_vulnerability\`, \`widway_ask_advisor\`
 - 3 resources: \`widway://projects\`, \`widway://alerts\`, \`widway://plan\``;
 }
@@ -95,7 +95,7 @@ You are helping me self-host **next-depwatcher** (maintained by Hxrshrathore, ht
 - **Built-in npm Registry:** ${registryUrl}
 - **MCP Endpoint:** ${serverOrigin}/mcp
 - \`DEPLOYMENT_MODE=selfhost\`: Local-first unlimited mode (no billing required).
-- \`DEPLOYMENT_MODE=saas\` (default): Free tier uses **Upstash Redis** (3 repos, 2 AI/day, 3-day TTL); Pro tier uses **NeonDB Postgres** (unlimited repos, 500 AI/day, 90-day retention, full MCP server) with **Polar** / **Razorpay** billing.
+- \`DEPLOYMENT_MODE=saas\` (default): Free tier uses **Upstash Redis** (3 repos, 2 AI/day, 25 reports/day, 2 basic MCP tools, 3-day TTL); Pro tier uses **NeonDB Postgres** (unlimited repos, 50 AI/day, 1,000 reports/day, 90-day retention, all 8 MCP tools) with **Polar** / **Razorpay** billing.
 
 ## Required Environment Variables
 \`\`\`ini
@@ -162,7 +162,7 @@ You are helping me install and configure **next-depwatcher** (unscoped npm packa
 ## What next-depwatcher Does
 - **Zero-script static scanner** — reads \`package.json\`, lockfiles (\`package-lock.json\`, \`pnpm-lock.yaml\`, \`yarn.lock\`), \`next.config.*\`, and imports locally without executing any \`preinstall\`, \`install\`, \`postinstall\`, or build scripts.
 - **5 hidden-dependency checks:** phantom imports, Next.js build plugins, shadowed duplicate lockfile versions, risky lifecycle hooks, and manual \`overrides\`/\`resolutions\` pins.
-- **Plans:** Free (3 repos, 1 API key, 2 AI/day, 3-day history) · Pro (\$14.97/mo or \$11.98/mo annual — unlimited repos, 500 AI/day, Batch Upgrade Planner, AI GitHub PR installer, full 8-tool MCP server).
+- **Plans:** Free (3 repos, 1 API key, 2 AI/day, 25 reports/day, 2 basic read-only MCP tools, 3-day history) · Pro (\$14.97/mo, \$143.71/yr, or \$9.99/mo Founding Developer for first 25 subscribers — unlimited repos, 50 AI/day, 1,000 reports/day, Batch Upgrade Planner, GitHub PR automation, all 8 MCP tools).
 - **Dashboard:** ${serverOrigin}
 - **Built-in Registry:** ${registryUrl}
 

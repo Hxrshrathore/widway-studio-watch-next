@@ -243,8 +243,8 @@ claude mcp add --transport http next-depwatcher "https://widway-studio-watch-nex
 
 | Plan | Price | Storage | Repos | AI Calls / Day | History | MCP Server |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Free** | \$0 | Upstash Redis | 3 max | 2 / day | 3 days | — |
-| **Pro** | \$14.97/mo (\$11.98/mo annual, -20%) | NeonDB Postgres | Unlimited | 500 / day | 90 days | All 8 tools |
+| **Free** | \$0 | Upstash Redis | 3 max | 2 / day | 3 days | 2 basic read-only |
+| **Pro** | \$14.97/mo (\$143.71/yr, -20%; \$9.99/mo Founding Developer for first 25) | NeonDB Postgres | Unlimited | 50 / day | 90 days | All 8 tools |
 | **Self-Host** | \$0 forever | Local store | Unlimited | BYO key | 365 days | All 8 tools |
 
 ---

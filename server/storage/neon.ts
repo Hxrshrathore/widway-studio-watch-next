@@ -28,7 +28,7 @@ export interface NeonSubscriptionRecord {
   billingCycle: BillingCycle;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired';
   reportingMode: ReportingMode;
-  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual';
+  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual' | 'coupon';
   providerCustomerId: string | null;
   providerSubscriptionId: string | null;
   currentPeriodEnd: string | null;
@@ -206,6 +206,77 @@ export async function neonCreateCredentialsUser(input: {
       updated_at = NOW()
   `;
   return { id: input.userId, email: cleanEmail, displayName: name };
+}
+
+export async function neonCountFoundingSubscribers(): Promise<number> {
+  const sql = getNeonSql();
+  if (!sql) return 0;
+  const rows = (await sql`
+    SELECT COUNT(DISTINCT user_id)::int AS claimed
+    FROM subscriptions
+    WHERE tier = 'pro'
+      AND status IN ('active', 'trialing')
+      AND billing_provider IN ('polar', 'razorpay')
+  `) as Array<{ claimed: number | string }>;
+  const n = Number(rows[0]?.claimed ?? 0);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
+}
+
+export async function neonRedeemCouponAtomic(input: {
+  couponId: string;
+  userId: string;
+  email: string;
+  discountPercent: number;
+  maxRedemptions: number;
+}): Promise<
+  | { status: 'redeemed'; totalAfter: number }
+  | { status: 'already_redeemed'; total: number }
+  | { status: 'exhausted'; total: number }
+> {
+  const sql = getNeonSql();
+  if (!sql) throw new Error('NEON_DATABASE_URL is not configured.');
+  await neonEnsureUser({ userId: input.userId, email: input.email });
+
+  const rows = (await sql`
+    WITH lock_row AS (
+      SELECT pg_advisory_xact_lock(hashtext(${input.couponId}))
+    ),
+    existing AS (
+      SELECT 1 FROM coupon_redemptions
+      WHERE coupon_id = ${input.couponId} AND user_id = ${input.userId}
+    ),
+    cnt AS (
+      SELECT COUNT(*)::int AS total
+      FROM coupon_redemptions, lock_row
+      WHERE coupon_id = ${input.couponId}
+    ),
+    ins AS (
+      INSERT INTO coupon_redemptions (coupon_id, user_id, email, discount_percent, redeemed_at)
+      SELECT ${input.couponId}, ${input.userId}, ${input.email}, ${input.discountPercent}, NOW()
+      FROM cnt
+      WHERE NOT EXISTS (SELECT 1 FROM existing) AND cnt.total < ${input.maxRedemptions}
+      RETURNING coupon_id
+    )
+    SELECT
+      EXISTS (SELECT 1 FROM existing) AS already_redeemed,
+      (SELECT COUNT(*)::int FROM ins) > 0 AS inserted,
+      (SELECT total FROM cnt) AS total_before
+  `) as Array<{ already_redeemed: boolean; inserted: boolean; total_before: number | string }>;
+
+  const r = rows[0];
+  const totalBefore = Number(r?.total_before ?? 0);
+  if (r?.already_redeemed) return { status: 'already_redeemed', total: totalBefore };
+  if (r?.inserted) return { status: 'redeemed', totalAfter: totalBefore + 1 };
+  return { status: 'exhausted', total: totalBefore };
+}
+
+export async function neonRollbackCouponRedemption(couponId: string, userId: string): Promise<void> {
+  const sql = getNeonSql();
+  if (!sql) return;
+  await sql`
+    DELETE FROM coupon_redemptions
+    WHERE coupon_id = ${couponId} AND user_id = ${userId}
+  `;
 }
 
 export async function neonGetSubscription(userId: string): Promise<NeonSubscriptionRecord | null> {

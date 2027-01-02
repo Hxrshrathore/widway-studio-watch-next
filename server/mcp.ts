@@ -48,9 +48,13 @@ export interface McpToolDef {
   name: string;
   title: string;
   description: string;
-  tierRequired: 'pro';
+  tierRequired: 'free' | 'pro';
   usesAi?: boolean;
   inputSchema: Record<string, unknown>;
+}
+
+export function isMcpToolUnlocked(tool: Pick<McpToolDef, 'tierRequired'>, tier: PlanTier): boolean {
+  return tool.tierRequired === 'free' || canUseFeature(tier, 'mcpAdvancedTools');
 }
 
 export const MCP_TOOLS: readonly McpToolDef[] = [
@@ -59,7 +63,7 @@ export const MCP_TOOLS: readonly McpToolDef[] = [
     title: 'List Connected Projects',
     description:
       'List repositories connected to your next-depwatcher workspace along with risk scores, vulnerability counts, hidden dependency counts, framework, and snapshot IDs.',
-    tierRequired: 'pro',
+    tierRequired: 'free',
     inputSchema: {
       type: 'object',
       properties: {},
@@ -71,7 +75,7 @@ export const MCP_TOOLS: readonly McpToolDef[] = [
     title: 'Get Project Vulnerabilities & Hidden Deps',
     description:
       'Inspect vulnerabilities, hidden/phantom dependencies, risky lifecycle scripts, license flags, and shortest dependency paths for one repository.',
-    tierRequired: 'pro',
+    tierRequired: 'free',
     inputSchema: {
       type: 'object',
       properties: {
@@ -335,7 +339,7 @@ async function checkAiQuotaOrError(ctx: McpExecutionContext) {
       allowed: false as const,
       response: toolText(
         {
-          error: `Daily AI request limit reached (${quota.limit}/day on ${ctx.tier} plan). Upgrade to Pro ($14.97/mo or 20% off annual) for 500 AI calls/day and full MCP agent tooling.`,
+          error: `Daily AI request limit reached (${quota.limit}/day on ${ctx.tier} plan). Upgrade to Pro ($14.97/mo, or $9.99/mo Founding Developer offer for the first 25 subscribers) for 50 AI calls/day and all 8 MCP tools.`,
           upgradeTo: quota.upgradeTo,
           quota,
         },
@@ -383,19 +387,21 @@ export async function handleMcpRpcRequest(
   }
 
   if (method === 'tools/list') {
-    const hasMcp = canUseFeature(ctx.tier, 'mcpServerAccess');
     return okResult(id, {
-      tools: MCP_TOOLS.map((t) => ({
-        name: t.name,
-        title: t.title,
-        description: hasMcp ? t.description : `[Pro Plan Required] ${t.description}`,
-        inputSchema: t.inputSchema,
-        annotations: {
-          tierRequired: t.tierRequired,
-          unlocked: hasMcp,
-          usesAi: Boolean(t.usesAi),
-        },
-      })),
+      tools: MCP_TOOLS.map((t) => {
+        const unlocked = isMcpToolUnlocked(t, ctx.tier);
+        return {
+          name: t.name,
+          title: t.title,
+          description: unlocked ? t.description : `[Pro Plan Required] ${t.description}`,
+          inputSchema: t.inputSchema,
+          annotations: {
+            tierRequired: t.tierRequired,
+            unlocked,
+            usesAi: Boolean(t.usesAi),
+          },
+        };
+      }),
     });
   }
 
@@ -404,11 +410,11 @@ export async function handleMcpRpcRequest(
   }
 
   if (method === 'resources/read') {
-    if (!canUseFeature(ctx.tier, 'mcpServerAccess')) {
+    if (!canUseFeature(ctx.tier, 'mcpAdvancedTools')) {
       return errResult(
         id,
         -32001,
-        'next-depwatcher MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to read MCP resources.',
+        'MCP resources require Pro ($14.97/month, or $9.99/month Founding Developer offer for the first 25 subscribers). Free includes 2 basic read-only tools: widway_list_projects and widway_get_project_findings.',
         { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/pricing', mcpPath: '/?page=mcp' }
       );
     }
@@ -467,11 +473,11 @@ export async function handleMcpRpcRequest(
   }
 
   if (method === 'prompts/get') {
-    if (!canUseFeature(ctx.tier, 'mcpServerAccess')) {
+    if (!canUseFeature(ctx.tier, 'mcpAdvancedTools')) {
       return errResult(
         id,
         -32001,
-        'next-depwatcher MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to use MCP prompts.',
+        'MCP guided prompts require Pro ($14.97/month, or $9.99/month Founding Developer offer for the first 25 subscribers). Free includes 2 basic read-only tools.',
         { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/pricing', mcpPath: '/?page=mcp' }
       );
     }
@@ -529,12 +535,12 @@ export async function handleMcpRpcRequest(
       return errResult(id, -32602, `Unknown MCP tool: "${toolName}".`);
     }
 
-    if (!canUseFeature(ctx.tier, 'mcpServerAccess')) {
+    if (!isMcpToolUnlocked(def, ctx.tier)) {
       return okResult(
         id,
         toolText(
           {
-            error: `next-depwatcher MCP Server is only available on the Pro plan ($14.97/month, or $11.98/month billed annually with 20% off) and Self-Host mode. Upgrade in your Developer Hub to unlock all 8 MCP tools.`,
+            error: `Tool "${toolName}" requires Pro ($14.97/month, $11.98/month annual, or $9.99/month Founding Developer offer for the first 25 subscribers) or Self-Host mode. Your Free plan includes 2 basic read-only tools: widway_list_projects and widway_get_project_findings.`,
             currentTier: ctx.tier,
             upgradeTo: 'pro',
             pricingPath: '/pricing',

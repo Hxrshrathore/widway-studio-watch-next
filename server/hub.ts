@@ -97,7 +97,7 @@ export interface StoredUserPlan {
   billingCycle: BillingCycle;
   reportingMode: ReportingMode;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired';
-  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual';
+  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual' | 'coupon';
   currentPeriodEnd: string | null;
   storageBackend: 'selfhost-local' | 'upstash' | 'neon';
   updatedAt: string;
@@ -1180,7 +1180,55 @@ export async function incrementDailyAiCount(ownerId: string): Promise<number> {
   return nextCount;
 }
 
+const GLOBAL_AI_BUCKET = '__global__';
+let globalDailyAiLocal = { date: '', count: 0 };
+
+export function getGlobalDailyAiLimit(): number | null {
+  if (isSelfHostMode()) return null;
+  const raw = process.env.GLOBAL_DAILY_AI_LIMIT;
+  if (raw === undefined || raw.trim() === '') return 500;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.floor(n);
+}
+
+async function incrementGlobalAiCount(): Promise<number> {
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      const val = await redisIncrementDailyUsage(GLOBAL_AI_BUCKET, 'ai_calls');
+      if (val !== null) return val;
+    } catch {
+      // fall through
+    }
+  }
+  const date = todayUtcKey();
+  if (globalDailyAiLocal.date !== date) {
+    globalDailyAiLocal = { date, count: 1 };
+  } else {
+    globalDailyAiLocal.count += 1;
+  }
+  return globalDailyAiLocal.count;
+}
+
+async function decrementGlobalAiCount(): Promise<void> {
+  if (useCloudStorage() && isUpstashConfigured()) {
+    try {
+      await redisDecrementDailyUsage(GLOBAL_AI_BUCKET, 'ai_calls');
+      return;
+    } catch {
+      // fall through
+    }
+  }
+  const date = todayUtcKey();
+  if (globalDailyAiLocal.date === date && globalDailyAiLocal.count > 0) {
+    globalDailyAiLocal.count -= 1;
+  }
+}
+
 export async function refundDailyAiCount(ownerId: string): Promise<void> {
+  if (getGlobalDailyAiLimit() !== null) {
+    await decrementGlobalAiCount().catch(() => {});
+  }
   const plan = await getUserPlan(ownerId);
   if (shouldUseNeonForTier(plan.tier)) {
     try {
@@ -1207,9 +1255,9 @@ export async function refundDailyAiCount(ownerId: string): Promise<void> {
 }
 
 /**
- * Atomically reserves one daily AI call slot before invoking Gemini so concurrent
- * requests cannot bypass Free/Pro daily limits. Call `refundDailyAiCount()` if the
- * downstream AI call fails.
+ * Atomically reserves one daily AI call slot (per-user AND global SaaS budget cap)
+ * before invoking Gemini so concurrent requests cannot exceed free-tier infrastructure
+ * budgets. Call `refundDailyAiCount()` if the downstream AI call fails.
  */
 export async function reserveDailyAiCall(ownerId: string, tier: PlanTier): Promise<{
   allowed: boolean;
@@ -1217,15 +1265,24 @@ export async function reserveDailyAiCall(ownerId: string, tier: PlanTier): Promi
   current: number;
   remaining: number | null;
   upgradeTo: PlanTier | null;
+  globalCapHit?: boolean;
 }> {
   const limit = getPlanDefinition(tier).limits.dailyAiCallsLimit;
-  if (limit === null) {
-    const current = await incrementDailyAiCount(ownerId);
-    return { allowed: true, limit: null, current, remaining: null, upgradeTo: null };
-  }
+  const globalLimit = getGlobalDailyAiLimit();
+
   const countAfterReserve = await incrementDailyAiCount(ownerId);
-  if (countAfterReserve > limit) {
-    await refundDailyAiCount(ownerId);
+  if (limit !== null && countAfterReserve > limit) {
+    const plan = await getUserPlan(ownerId);
+    if (shouldUseNeonForTier(plan.tier)) await neonDecrementDailyUsage(ownerId, 'ai_calls').catch(() => {});
+    else if (useCloudStorage() && isUpstashConfigured()) await redisDecrementDailyUsage(ownerId, 'ai_calls').catch(() => {});
+    else {
+      const date = todayUtcKey();
+      const prev = store.aiUsageByOwner[ownerId];
+      if (prev && prev.date === date && prev.count > 0) {
+        store.aiUsageByOwner[ownerId] = { date, count: prev.count - 1 };
+        persistLocalStore();
+      }
+    }
     return {
       allowed: false,
       limit,
@@ -1234,11 +1291,27 @@ export async function reserveDailyAiCall(ownerId: string, tier: PlanTier): Promi
       upgradeTo: tier === 'free' ? 'pro' : null,
     };
   }
+
+  if (globalLimit !== null) {
+    const globalAfter = await incrementGlobalAiCount();
+    if (globalAfter > globalLimit) {
+      await refundDailyAiCount(ownerId);
+      return {
+        allowed: false,
+        limit: globalLimit,
+        current: Math.max(0, globalAfter - 1),
+        remaining: 0,
+        upgradeTo: null,
+        globalCapHit: true,
+      };
+    }
+  }
+
   return {
     allowed: true,
     limit,
     current: countAfterReserve,
-    remaining: Math.max(0, limit - countAfterReserve),
+    remaining: limit === null ? null : Math.max(0, limit - countAfterReserve),
     upgradeTo: null,
   };
 }

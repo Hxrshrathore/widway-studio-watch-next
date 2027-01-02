@@ -41,12 +41,15 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   billing_cycle TEXT NOT NULL DEFAULT 'monthly' CHECK (billing_cycle IN ('monthly', 'annual')),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'trialing', 'past_due', 'canceled', 'expired')),
   reporting_mode TEXT NOT NULL DEFAULT 'neon' CHECK (reporting_mode IN ('selfhost', 'upstash', 'neon')),
-  billing_provider TEXT NOT NULL DEFAULT 'none' CHECK (billing_provider IN ('none', 'polar', 'razorpay', 'simulated', 'manual')),
+  billing_provider TEXT NOT NULL DEFAULT 'none' CHECK (billing_provider IN ('none', 'polar', 'razorpay', 'simulated', 'manual', 'coupon')),
   provider_customer_id TEXT,
   provider_subscription_id TEXT,
   current_period_end TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE subscriptions DROP CONSTRAINT IF EXISTS subscriptions_billing_provider_check;
+ALTER TABLE subscriptions ADD CONSTRAINT subscriptions_billing_provider_check CHECK (billing_provider IN ('none', 'polar', 'razorpay', 'simulated', 'manual', 'coupon'));
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_subscriptions_provider_sub
   ON subscriptions (billing_provider, provider_subscription_id)
@@ -192,3 +195,14 @@ CREATE TABLE IF NOT EXISTS registry_tarballs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_registry_tarballs_pkg ON registry_tarballs (pkg_name);
+
+CREATE TABLE IF NOT EXISTS coupon_redemptions (
+  coupon_id TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL DEFAULT '',
+  discount_percent INT NOT NULL CHECK (discount_percent BETWEEN 1 AND 100),
+  redeemed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (coupon_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_coupon ON coupon_redemptions (coupon_id, redeemed_at DESC);

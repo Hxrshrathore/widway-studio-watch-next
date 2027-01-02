@@ -4,6 +4,7 @@ import {
   getDefaultReportingModeForDeployment,
   getDeploymentMode,
 } from '@/server/config.ts';
+import { getLiveFoundingOfferStatus } from '@/server/coupons.ts';
 import { getEnvAdapterStatus } from '@/server/reporting.ts';
 import { getBillingStatus } from '@/server/storage/billing.ts';
 import {
@@ -18,12 +19,14 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  const foundingOffer = await getLiveFoundingOfferStatus();
   return NextResponse.json({
     deploymentMode: getDeploymentMode(),
     defaultPlan: getDefaultPlanForDeployment(),
     defaultBillingCycle: DEFAULT_BILLING_CYCLE,
     defaultReportingMode: getDefaultReportingModeForDeployment(),
     annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
+    foundingOffer,
     plans: PLAN_LIST.map((p) => ({
       ...p,
       pricing: {

@@ -34,6 +34,7 @@ interface McpToolItem {
   name: string;
   title: string;
   description: string;
+  tierRequired?: 'free' | 'pro';
   usesAi?: boolean;
 }
 
@@ -53,12 +54,14 @@ const FALLBACK_TOOLS: readonly McpToolItem[] = [
   {
     name: 'widway_list_projects',
     title: 'List Connected Projects',
+    tierRequired: 'free',
     description:
       'List repositories connected to your next-depwatcher workspace along with risk scores, vulnerability counts, hidden dependency counts, and snapshot IDs.',
   },
   {
     name: 'widway_get_project_findings',
     title: 'Get Project Vulnerabilities & Hidden Deps',
+    tierRequired: 'free',
     description:
       'Inspect vulnerabilities, hidden/phantom dependencies, risky lifecycle scripts, license flags, and shortest dependency paths for one repository.',
   },
@@ -360,9 +363,8 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
             </AnimatePresence>
             <div className="mt-4 flex flex-col justify-between gap-2 text-xs text-[#6E6E73] sm:flex-row sm:items-center">
               <p>
-                Requires an active Pro API key (<span className="font-mono text-[#1D1D1F]">wdw_live_…</span>).
-                Free-plan keys receive HTTP <span className="font-mono text-[#1D1D1F]">403</span> with
-                an upgrade response.
+                Free keys (<span className="font-mono text-[#1D1D1F]">wdw_live_…</span>) unlock the 2
+                read-only discovery tools; the other 6 fix, alert &amp; AI tools require Pro or Self-Host.
               </p>
               <button
                 type="button"
@@ -464,9 +466,17 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
                   {tool.name}
                 </code>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#6E6E73]">
-                  <Lock className="h-3 w-3 text-[#0071E3]" />
-                  Pro
-                  {tool.usesAi ? ' · AI' : ''}
+                  {tool.tierRequired === 'free' ? (
+                    <span className="rounded-full bg-[#248A3D]/12 px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
+                      Free &amp; Pro
+                    </span>
+                  ) : (
+                    <>
+                      <Lock className="h-3 w-3 text-[#0071E3]" />
+                      Pro
+                      {tool.usesAi ? ' · AI' : ''}
+                    </>
+                  )}
                 </span>
               </div>
               <h3 className="mt-2 font-display text-sm font-semibold text-[#1D1D1F]">
@@ -569,9 +579,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
                   <td className="py-2.5 pr-4 text-[#6E6E73]">
                     MCP Server (<span className="font-mono text-[#1D1D1F]">/mcp</span>)
                   </td>
-                  <td className="py-2.5 px-3 text-[#86868B]">
-                    <Minus className="h-3.5 w-3.5" />
-                  </td>
+                  <td className="py-2.5 px-3 font-mono font-medium text-[#248A3D]">2 basic</td>
                   <td className="py-2.5 pl-3 font-semibold text-[#248A3D]">All 8 tools</td>
                 </tr>
                 <tr>
@@ -587,7 +595,7 @@ export const McpPage: React.FC<McpPageProps> = ({ onNavigate, onGetStarted }) =>
                     <Counter value={2} suffix=" / day" duration={0.5} />
                   </td>
                   <td className="py-2.5 pl-3 font-mono font-semibold text-[#0071E3]">
-                    <Counter value={500} suffix=" / day" duration={0.65} />
+                    <Counter value={50} suffix=" / day" duration={0.65} />
                   </td>
                 </tr>
                 <tr>

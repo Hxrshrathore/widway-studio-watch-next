@@ -35,7 +35,7 @@ export interface UpstashPlanRecord {
   billingCycle: BillingCycle;
   reportingMode: ReportingMode;
   status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'expired';
-  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual';
+  billingProvider: 'none' | 'polar' | 'razorpay' | 'simulated' | 'manual' | 'coupon';
   updatedAt: string;
 }
 

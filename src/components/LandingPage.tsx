@@ -24,6 +24,7 @@ import { useTheme } from '../lib/theme';
 import { useHoverAccordion } from '../lib/useHoverAccordion';
 import {
   ANNUAL_DISCOUNT_PERCENT,
+  FOUNDING_DEVELOPER_OFFER,
   computePlanPrice,
   type BillingCycle,
 } from '../shared/plans';
@@ -44,8 +45,8 @@ const MINI_FAQ = [
   },
   {
     id: 'mcp-pro',
-    q: 'Why is the MCP coding-agent server exclusive to Pro and Self-Host?',
-    a: 'Free lets you test dependency scans and alerts on up to 3 personal repos. Pro ($14.97/mo · 20% off annual) unlocks unlimited repos, 500 daily AI requests, and direct Streamable HTTP MCP access for Claude Code, Cursor, VS Code, and Windsurf.',
+    q: 'What MCP coding-agent tools are included on Free vs Pro?',
+    a: 'Free includes 2 basic read-only MCP tools (widway_list_projects and widway_get_project_findings) on up to 3 repos so you can test Claude Code, Cursor, VS Code, or Windsurf right away. Pro ($14.97/mo · 20% off annual, or $9.99/mo Founding Developer for the first 25 subscribers) unlocks unlimited repos, 50 daily AI requests, and all 8 MCP tools.',
   },
   {
     id: 'selfhost',
@@ -68,8 +69,36 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const { openId: openFaqId, getItemProps: getFaqItemProps, toggle: toggleFaq } = useHoverAccordion('');
 
   const [origin, setOrigin] = useState('https://widway-studio-watch-next.vercel.app');
+  const [founding, setFounding] = useState<{
+    claimed: number;
+    remaining: number;
+    maxSubscribers: number;
+    available: boolean;
+  }>({
+    claimed: 0,
+    remaining: FOUNDING_DEVELOPER_OFFER.maxSubscribers,
+    maxSubscribers: FOUNDING_DEVELOPER_OFFER.maxSubscribers,
+    available: true,
+  });
   useEffect(() => {
     setOrigin(window.location.origin);
+    let active = true;
+    fetch('/api/plans', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.foundingOffer) return;
+        const f = data.foundingOffer;
+        setFounding({
+          claimed: Number(f.claimed ?? 0),
+          remaining: Number(f.remaining ?? FOUNDING_DEVELOPER_OFFER.maxSubscribers),
+          maxSubscribers: Number(f.maxSubscribers ?? FOUNDING_DEVELOPER_OFFER.maxSubscribers),
+          available: Boolean(f.available),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
   const installCmd = `npm install -D ${origin}/registry/next-depwatcher/-/latest.tgz`;
   const endpoint = `${origin}/mcp`;
@@ -534,16 +563,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <div className="max-w-xl">
                 <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
                   <PlugZap className="h-3.5 w-3.5" />
-                  Model Context Protocol · Pro Plan Exclusive
+                  Model Context Protocol · 2 Free Tools, All 8 on Pro
                 </p>
                 <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white sm:text-3xl">
                   Let Claude Code, Cursor &amp; VS Code fix bugs for you.
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-                  Connect your AI coding agent directly to next-depwatcher&apos;s{' '}
-                  <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
-                  inspect advisories, trace phantom imports, and apply exact package fixes. Available
-                  on Pro ($14.97/mo · 20% off annual) and Self-Host.
+                  Connect your AI coding agent to next-depwatcher&apos;s{' '}
+                  <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint.
+                  Free includes 2 read-only tools to try it out; Pro ($14.97/mo · $9.99/mo Founding
+                  Developer offer for the first 25) and Self-Host unlock all 8.
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap gap-3">
@@ -660,11 +689,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 shrink-0 text-[#248A3D]" />
-                  <span>Limited AI: <Counter value={2} duration={0.45} intro={false} /> requests / day</span>
+                  <span>AI remediation preview: <Counter value={2} duration={0.45} intro={false} /> requests / day</span>
                 </li>
-                <li className="flex items-center gap-2 text-[#86868B]">
-                  <Minus className="h-3.5 w-3.5 shrink-0" />
-                  <span>No MCP coding-agent server</span>
+                <li className="flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[#248A3D]" />
+                  <span><Counter value={2} duration={0.45} intro={false} /> basic read-only MCP tools</span>
                 </li>
               </ul>
             </div>
@@ -716,11 +745,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
-                  <span><Counter value={500} duration={0.55} intro={false} /> AI requests / day + Batch Upgrade Planner</span>
+                  <span><Counter value={50} duration={0.55} intro={false} /> AI requests / day + Batch Upgrade Planner</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <Check className="h-3.5 w-3.5 shrink-0 text-[#0071E3]" />
-                  <span>AI GitHub one-click branch installer &amp; PRs</span>
+                  <span>GitHub PR automation &amp; 1,000 reports / day</span>
                 </li>
               </ul>
             </div>
@@ -733,6 +762,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
+        </div>
+
+        {/* Founding Developer Offer (Live DB count) */}
+        <div className="apple-card mt-5 flex flex-col items-start justify-between gap-3 rounded-[20px] border border-[#0071E3]/25 bg-[#F0F7FF]/80 px-5 py-4 dark:border-[#4f7cff]/30 dark:bg-[#151D2F] sm:flex-row sm:items-center">
+          <div className="space-y-1 text-xs">
+            <p className="font-semibold text-[#0071E3] dark:text-[#7AA2FF]">
+              {FOUNDING_DEVELOPER_OFFER.label} ·{' '}
+              {founding.available
+                ? `${founding.remaining} of ${founding.maxSubscribers} spots left`
+                : `Sold out (${founding.maxSubscribers}/${founding.maxSubscribers})`}
+            </p>
+            <p className="text-[#1D1D1F] dark:text-[#E5E7EB]">
+              Lock in Pro at <strong className="font-mono">{FOUNDING_DEVELOPER_OFFER.priceLabel}/month</strong>{' '}
+              <span className="text-[#86868B] line-through">{FOUNDING_DEVELOPER_OFFER.regularPriceLabel}/mo</span>{' '}
+              — full MCP, unlimited repos, AI remediation &amp; 90-day history while subscribed.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!founding.available}
+            onClick={onGetStarted}
+            className="shrink-0 rounded-full bg-[#0071E3] px-4 py-2 text-[11px] font-medium text-white hover:bg-[#0077ED] disabled:cursor-not-allowed disabled:bg-[#86868B]"
+          >
+            {founding.available ? `Claim ${FOUNDING_DEVELOPER_OFFER.priceLabel}/mo` : 'Sold Out'}
+          </button>
         </div>
 
         <div className="mt-5 text-center">

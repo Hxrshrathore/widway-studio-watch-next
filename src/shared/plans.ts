@@ -4,6 +4,22 @@ export type ReportingMode = 'selfhost' | 'upstash' | 'neon';
 
 export const ANNUAL_DISCOUNT_PERCENT = 20;
 
+export const FOUNDING_DEVELOPER_OFFER = {
+  label: 'Founding Developer',
+  priceMonthly: 9.99,
+  priceLabel: '$9.99',
+  regularPriceMonthly: 14.97,
+  regularPriceLabel: '$14.97',
+  maxSubscribers: 25,
+  badge: 'First 25 subscribers',
+  note: 'Locked-in price while subscribed. Regular Pro pricing remains $14.97/month.',
+} as const;
+
+export const FREE_MCP_TOOLS = [
+  'widway_list_projects',
+  'widway_get_project_findings',
+] as const;
+
 export interface PlanLimits {
   /** null means unlimited */
   maxProjects: number | null;
@@ -16,6 +32,8 @@ export interface PlanLimits {
   aiGitHubAutoInstall: boolean;
   mcpServerAccess: boolean;
   mcpAdvancedTools: boolean;
+  /** null means all 8 MCP tools */
+  mcpToolsLimit: number | null;
 }
 
 export interface PlanDefinition {
@@ -72,6 +90,7 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
       aiGitHubAutoInstall: true,
       mcpServerAccess: true,
       mcpAdvancedTools: true,
+      mcpToolsLimit: null,
     },
     features: [
       'Full npm-compatible registry (/registry/)',
@@ -101,21 +120,23 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
       retentionDays: 3,
       aiBatchPlanner: false,
       aiGitHubAutoInstall: false,
-      mcpServerAccess: false,
+      mcpServerAccess: true,
       mcpAdvancedTools: false,
+      mcpToolsLimit: 2,
     },
     features: [
       'Up to 3 connected repositories',
       '1 scoped API key & 1 published package',
-      'Limited AI: 2 grounded requests / day',
+      'AI remediation preview (2 requests / day)',
       '25 dependency reports / day (3-day history)',
-      'Basic email & in-app vulnerability alerts',
+      '2 basic read-only MCP tools (list & findings)',
+      'Basic email alerts & dashboard analytics',
     ],
   },
   pro: {
     id: 'pro',
     name: 'Pro',
-    tagline: 'Unlimited repos, full AI remediation, and exclusive MCP coding-agent server.',
+    tagline: 'Unlimited repos, full AI remediation, and all 8 MCP coding-agent tools.',
     priceMonthly: 14.97,
     priceLabel: '$14.97',
     annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT,
@@ -127,21 +148,22 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
       maxProjects: null,
       maxApiKeys: 25,
       maxPublishedPackages: 100,
-      dailyReportsLimit: 10000,
-      dailyAiCallsLimit: 500,
+      dailyReportsLimit: 1000,
+      dailyAiCallsLimit: 50,
       retentionDays: 90,
       aiBatchPlanner: true,
       aiGitHubAutoInstall: true,
       mcpServerAccess: true,
       mcpAdvancedTools: true,
+      mcpToolsLimit: null,
     },
     features: [
       'Unlimited connected repositories',
-      'MCP server unlocked (all 8 coding-agent tools)',
-      'Full AI suite: 500 requests / day + Batch Upgrade Planner',
-      'AI GitHub one-click branch installer & PR planner',
-      '25 API keys, 100 packages & 10,000 reports / day',
-      '90-day durable retention in NeonDB Postgres',
+      'Full MCP server (all 8 coding-agent tools)',
+      'Full AI remediation (50 requests / day) + Batch Upgrade Planner',
+      'GitHub PR automation & one-click installer',
+      '25 API keys, 100 packages & 1,000 reports / day',
+      '90-day history · Advanced alerts & analytics',
     ],
   },
 };

@@ -180,7 +180,7 @@ function makeContext(tier: 'free' | 'pro' | 'selfhost'): McpExecutionContext {
   };
 }
 
-test('MCP locks all tools, resources, and prompts on Free tier', async () => {
+test('MCP unlocks 2 basic read-only tools on Free and locks advanced tools, resources, and prompts', async () => {
   const ctx = makeContext('free');
   const init = await handleMcpRpcRequest({ jsonrpc: '2.0', id: 1, method: 'initialize' }, ctx);
   assert.equal((init?.result as { protocolVersion: string }).protocolVersion, MCP_PROTOCOL_VERSION);
@@ -188,7 +188,26 @@ test('MCP locks all tools, resources, and prompts on Free tier', async () => {
   const list = await handleMcpRpcRequest({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, ctx);
   const tools = (list?.result as { tools: Array<{ name: string; annotations: { unlocked: boolean; tierRequired: string } }> }).tools;
   assert.equal(tools.length, 8);
-  assert.ok(tools.every((t) => t.annotations.tierRequired === 'pro' && !t.annotations.unlocked));
+  const unlockedNames = tools.filter((t) => t.annotations.unlocked).map((t) => t.name).sort();
+  assert.deepEqual(unlockedNames, ['widway_get_project_findings', 'widway_list_projects']);
+  assert.equal(tools.filter((t) => t.annotations.tierRequired === 'pro' && !t.annotations.unlocked).length, 6);
+
+  const freeListCall = await handleMcpRpcRequest(
+    { jsonrpc: '2.0', id: 21, method: 'tools/call', params: { name: 'widway_list_projects', arguments: {} } },
+    ctx
+  );
+  assert.equal((freeListCall?.result as { isError: boolean }).isError, false);
+
+  const freeFindingsCall = await handleMcpRpcRequest(
+    {
+      jsonrpc: '2.0',
+      id: 22,
+      method: 'tools/call',
+      params: { name: 'widway_get_project_findings', arguments: { project: 'acme' } },
+    },
+    ctx
+  );
+  assert.equal((freeFindingsCall?.result as { isError: boolean }).isError, false);
 
   const fixBlocked = await handleMcpRpcRequest(
     {

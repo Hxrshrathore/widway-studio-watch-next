@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Check, Database, Layers, Minus, PlugZap, Server, Zap } from 'lucide-react';
 import {
   ANNUAL_DISCOUNT_PERCENT,
+  FOUNDING_DEVELOPER_OFFER,
   PLAN_LIST,
   REPORTING_ADAPTER_META,
   computePlanPrice,
@@ -26,6 +27,40 @@ const PLAN_ICONS: Record<PlanTier, React.FC<{ className?: string }>> = {
 
 export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStarted }) => {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('annual');
+  const [founding, setFounding] = useState<{
+    claimed: number;
+    remaining: number;
+    maxSubscribers: number;
+    available: boolean;
+    badge: string;
+  }>({
+    claimed: 0,
+    remaining: FOUNDING_DEVELOPER_OFFER.maxSubscribers,
+    maxSubscribers: FOUNDING_DEVELOPER_OFFER.maxSubscribers,
+    available: true,
+    badge: FOUNDING_DEVELOPER_OFFER.badge,
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/plans', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.foundingOffer) return;
+        const f = data.foundingOffer;
+        setFounding({
+          claimed: Number(f.claimed ?? 0),
+          remaining: Number(f.remaining ?? FOUNDING_DEVELOPER_OFFER.maxSubscribers),
+          maxSubscribers: Number(f.maxSubscribers ?? FOUNDING_DEVELOPER_OFFER.maxSubscribers),
+          available: Boolean(f.available),
+          badge: typeof f.badge === 'string' ? f.badge : FOUNDING_DEVELOPER_OFFER.badge,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="mx-auto max-w-[1120px] space-y-8 px-4 py-8 sm:space-y-12 sm:px-6 sm:py-12">
@@ -38,9 +73,9 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
           Start free. Upgrade when you scale.
         </h1>
         <p className="mx-auto max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Try next-depwatcher free on up to 3 repositories with essential alerts and 2 daily AI requests.
-          Upgrade to Pro to unlock unlimited repos, full AI remediation, and the MCP coding-agent
-          server for Claude Code, Cursor, VS Code, and Windsurf.
+          Try next-depwatcher free on up to 3 repositories with 2 basic read-only MCP tools and 2
+          daily AI requests. Upgrade to Pro for unlimited repos, 50 AI requests/day, full
+          remediation, and all 8 MCP coding-agent tools.
         </p>
 
         {/* Monthly / Annual Billing Toggle */}
@@ -236,6 +271,66 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
         })}
       </motion.section>
 
+      {/* Founding Developer Early Adopter Offer */}
+      <section className="apple-card flex flex-col justify-between gap-5 rounded-[22px] border border-[#0071E3]/30 bg-gradient-to-r from-[#F0F7FF] via-white to-[#FBFBFD] p-5 sm:rounded-[26px] sm:p-7 lg:flex-row lg:items-center">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+            <span className={`rounded-full px-2.5 py-0.5 uppercase tracking-[0.04em] text-white ${founding.available ? 'bg-[#0071E3]' : 'bg-[#6E6E73]'}`}>
+              {FOUNDING_DEVELOPER_OFFER.label}
+            </span>
+            <span className={founding.available ? 'text-[#0071E3]' : 'text-[#6E6E73]'}>
+              {founding.available
+                ? `${founding.remaining} of ${founding.maxSubscribers} spots left`
+                : `Sold out (${founding.maxSubscribers}/${founding.maxSubscribers} claimed)`}
+            </span>
+          </div>
+          <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F]">
+            next-depwatcher Pro at{' '}
+            <span className="font-mono text-[#0071E3]">{FOUNDING_DEVELOPER_OFFER.priceLabel}/mo</span>
+            <span className="ml-2 text-sm font-normal text-[#86868B] line-through">
+              {FOUNDING_DEVELOPER_OFFER.regularPriceLabel}/mo
+            </span>
+          </h2>
+          <p className="max-w-2xl text-xs leading-relaxed text-[#6E6E73]">
+            Full MCP integration (all 8 tools) · Unlimited repositories · AI remediation (50/day) ·
+            90-day history. {FOUNDING_DEVELOPER_OFFER.note}
+          </p>
+          <div className="max-w-xs space-y-1 pt-0.5">
+            <div className="h-1.5 overflow-hidden rounded-full bg-black/[0.08]">
+              <div
+                className="h-full rounded-full bg-[#0071E3] transition-all duration-500"
+                style={{
+                  width: `${Math.min(100, Math.round((founding.claimed / Math.max(1, founding.maxSubscribers)) * 100))}%`,
+                }}
+              />
+            </div>
+            <p className="font-mono text-[10px] text-[#86868B]">
+              <Counter value={founding.claimed} duration={0.5} intro={false} /> / {founding.maxSubscribers} claimed live
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+          <button
+            type="button"
+            disabled={!founding.available}
+            onClick={() => (onGetStarted ? onGetStarted() : onNavigate?.('registry'))}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#0071E3] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ED] disabled:cursor-not-allowed disabled:bg-[#86868B]"
+          >
+            {founding.available
+              ? `Claim Founding Spot (${FOUNDING_DEVELOPER_OFFER.priceLabel}/mo)`
+              : `Sold Out — ${FOUNDING_DEVELOPER_OFFER.regularPriceLabel}/mo`}
+            {founding.available && <ArrowRight className="h-3.5 w-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => (onGetStarted ? onGetStarted() : onNavigate?.('registry'))}
+            className="text-center text-[11px] font-medium text-[#0071E3] hover:underline sm:text-right"
+          >
+            Have a promo code? Redeem in Developer Hub →
+          </button>
+        </div>
+      </section>
+
       {/* Comparison Matrix */}
       <section className="apple-card overflow-hidden rounded-[24px]">
         <div className="border-b border-black/[0.06] bg-[#FBFBFD] px-6 py-4">
@@ -247,7 +342,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
           <table className="w-full min-w-[640px] text-left text-xs">
             <thead>
               <tr className="border-b border-black/[0.06] text-[#6E6E73]">
-                <th className="py-3 pl-6 pr-4 font-medium">Capability</th>
+                <th className="py-3 pl-6 pr-4 font-medium">Feature</th>
                 <th className="py-3 px-4 font-semibold text-[#1D1D1F]">Free</th>
                 <th className="py-3 px-4 font-semibold text-[#0071E3]">Pro ($14.97/mo)</th>
                 <th className="py-3 pl-4 pr-6 font-semibold text-[#1D1D1F]">Self-Host</th>
@@ -255,53 +350,45 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
             </thead>
             <tbody className="divide-y divide-black/[0.05] text-[#1D1D1F]">
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Connected repositories</td>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Repositories</td>
                 <td className="py-3.5 px-4 font-mono">
-                  <Counter value={3} suffix=" max" duration={0.6} />
+                  <Counter value={3} duration={0.6} />
                 </td>
                 <td className="py-3.5 px-4 font-mono font-semibold text-[#0071E3]">Unlimited</td>
                 <td className="py-3.5 pl-4 pr-6 font-mono">Unlimited local</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Grounded AI requests / day</td>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">AI requests / day</td>
                 <td className="py-3.5 px-4 font-mono">
-                  <Counter value={2} suffix=" / day" duration={0.6} />
+                  <Counter value={2} duration={0.6} />
                 </td>
                 <td className="py-3.5 px-4 font-mono font-semibold text-[#0071E3]">
-                  <Counter value={500} suffix=" / day" duration={0.7} />
+                  <Counter value={50} duration={0.65} />
                 </td>
                 <td className="py-3.5 pl-4 pr-6 font-mono">BYO key</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">AI Batch Upgrade Planner</td>
-                <td className="py-3.5 px-4 text-[#86868B]">
-                  <Minus className="h-3.5 w-3.5" />
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Dependency reports / day</td>
+                <td className="py-3.5 px-4 font-mono">
+                  <Counter value={25} duration={0.55} />
                 </td>
-                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Included</td>
-                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Included</td>
+                <td className="py-3.5 px-4 font-mono">
+                  <Counter value={1000} duration={0.7} />
+                </td>
+                <td className="py-3.5 pl-4 pr-6 font-mono">Unlimited local</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">AI GitHub One-Click Installer</td>
-                <td className="py-3.5 px-4 text-[#86868B]">
-                  <Minus className="h-3.5 w-3.5" />
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Report history</td>
+                <td className="py-3.5 px-4 font-mono">
+                  <Counter value={3} suffix=" days" duration={0.5} />
                 </td>
-                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Included</td>
-                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Included</td>
+                <td className="py-3.5 px-4 font-mono">
+                  <Counter value={90} suffix=" days" duration={0.65} />
+                </td>
+                <td className="py-3.5 pl-4 pr-6 font-mono">365 days</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">MCP Coding Agent Server</td>
-                <td className="py-3.5 px-4 text-[#86868B]">
-                  <Minus className="h-3.5 w-3.5" />
-                </td>
-                <td className="py-3.5 px-4 font-mono font-semibold text-[#0071E3]">
-                  All <Counter value={8} duration={0.55} /> tools
-                </td>
-                <td className="py-3.5 pl-4 pr-6 font-mono">
-                  All <Counter value={8} duration={0.55} /> tools
-                </td>
-              </tr>
-              <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Active API keys</td>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">API keys</td>
                 <td className="py-3.5 px-4 font-mono">
                   <Counter value={1} duration={0.55} />
                 </td>
@@ -311,7 +398,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
                 <td className="py-3.5 pl-4 pr-6 font-mono">Unlimited local</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Published registry packages</td>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Published packages</td>
                 <td className="py-3.5 px-4 font-mono">
                   <Counter value={1} duration={0.55} />
                 </td>
@@ -321,24 +408,48 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
                 <td className="py-3.5 pl-4 pr-6 font-mono">Unlimited local</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Daily dependency reports</td>
-                <td className="py-3.5 px-4 font-mono">
-                  <Counter value={25} suffix=" / day" duration={0.55} />
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">MCP tools</td>
+                <td className="py-3.5 px-4 font-mono font-medium text-[#248A3D]">2 basic</td>
+                <td className="py-3.5 px-4 font-mono font-semibold text-[#0071E3]">
+                  All <Counter value={8} duration={0.55} />
                 </td>
-                <td className="py-3.5 px-4 font-mono">
-                  <Counter value={10000} suffix=" / day" duration={0.75} />
+                <td className="py-3.5 pl-4 pr-6 font-mono">
+                  All <Counter value={8} duration={0.55} />
                 </td>
-                <td className="py-3.5 pl-4 pr-6 font-mono">Unlimited local</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">History retention</td>
-                <td className="py-3.5 px-4 font-mono">
-                  <Counter value={3} suffix=" days" duration={0.5} />
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">AI remediation</td>
+                <td className="py-3.5 px-4 font-medium text-[#6E6E73]">Preview</td>
+                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Full</td>
+                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Full</td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Batch upgrade planner</td>
+                <td className="py-3.5 px-4 text-[#86868B]">
+                  <Minus className="h-3.5 w-3.5" />
                 </td>
-                <td className="py-3.5 px-4 font-mono">
-                  <Counter value={90} suffix=" days" duration={0.65} />
+                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Yes</td>
+                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Yes</td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">GitHub PR automation</td>
+                <td className="py-3.5 px-4 text-[#86868B]">
+                  <Minus className="h-3.5 w-3.5" />
                 </td>
-                <td className="py-3.5 pl-4 pr-6 font-mono">365 days</td>
+                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Yes</td>
+                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Yes</td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Email alerts</td>
+                <td className="py-3.5 px-4 font-medium text-[#6E6E73]">Basic</td>
+                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Advanced</td>
+                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Advanced</td>
+              </tr>
+              <tr>
+                <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Dashboard analytics</td>
+                <td className="py-3.5 px-4 font-medium text-[#6E6E73]">Basic</td>
+                <td className="py-3.5 px-4 font-medium text-[#248A3D]">Advanced</td>
+                <td className="py-3.5 pl-4 pr-6 font-medium text-[#248A3D]">Advanced</td>
               </tr>
               <tr>
                 <td className="py-3.5 pl-6 pr-4 text-[#6E6E73]">Reporting adapter</td>
@@ -356,16 +467,15 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0071E3]">
             <PlugZap className="h-4 w-4" />
-            <span>Model Context Protocol (MCP) · Pro Plan Exclusive</span>
+            <span>Model Context Protocol (MCP) · 2 Basic Free, All 8 on Pro</span>
           </div>
           <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
             Connect Cursor, Claude Code, VS Code, or Windsurf directly to next-depwatcher
           </h3>
           <p className="max-w-xl text-xs leading-relaxed text-[#6E6E73]">
-            Pro and Self-Host accounts unlock an authenticated{' '}
-            <span className="font-mono text-[#1D1D1F]">/mcp</span> endpoint scoped strictly to your
-            own repositories and API keys so AI agents can inspect CVEs, trace phantom imports, and
-            apply exact fixes automatically. Not included on Free.
+            Try 2 read-only MCP tools (<span className="font-mono text-[#1D1D1F]">widway_list_projects</span> &amp;{' '}
+            <span className="font-mono text-[#1D1D1F]">widway_get_project_findings</span>) free, then upgrade to Pro
+            for all 8 agentic fix, alert, and AI remediation tools.
           </p>
         </div>
         <button

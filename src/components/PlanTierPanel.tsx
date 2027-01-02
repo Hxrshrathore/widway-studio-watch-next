@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Check, CreditCard, Database, Loader2, Lock, Send, Server, Sparkles, Zap } from 'lucide-react';
+import { Check, CreditCard, Database, Loader2, Lock, Send, Server, Sparkles, Tag, Zap } from 'lucide-react';
 import {
   ANNUAL_DISCOUNT_PERCENT,
   PLAN_LIST,
@@ -72,6 +72,14 @@ interface HubPlanResponse {
     neonConfigured: boolean;
   };
   billing?: BillingStatus;
+  foundingOffer?: {
+    claimed: number;
+    remaining: number;
+    maxSubscribers: number;
+    available: boolean;
+    priceLabel: string;
+    regularPriceLabel: string;
+  };
 }
 
 interface PlanTierPanelProps {
@@ -89,6 +97,8 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   const loadPlan = useCallback(async () => {
@@ -259,8 +269,11 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
             )}
           </h2>
           <p className="mt-0.5 text-xs text-[#6E6E73]">
-            Free uses Upstash Redis (3 repos, 2 AI/day, 3-day TTL). Pro uses NeonDB Postgres ($14.97/mo,
-            20% off annual, unlimited repos, 500 AI/day, full MCP). Self-Host runs locally.
+            Free uses Upstash Redis (3 repos, 2 AI/day, 2 basic MCP tools, 3-day TTL). Pro uses NeonDB Postgres ($14.97/mo
+            {data.foundingOffer
+              ? ` · ${data.foundingOffer.available ? `${data.foundingOffer.remaining}/${data.foundingOffer.maxSubscribers} Founding spots at ${data.foundingOffer.priceLabel}/mo` : 'Founding sold out'}`
+              : ''}
+            , unlimited repos, 50 AI/day, 1,000 reports/day, all 8 MCP tools). Self-Host runs locally.
           </p>
         </div>
 
@@ -398,7 +411,7 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
         {[
           { label: 'AI Batch Upgrade Planner', enabled: data.features?.aiBatchPlanner },
           { label: 'AI GitHub Auto-Install', enabled: data.features?.aiGitHubAutoInstall },
-          { label: 'MCP Server Access (8/8 tools)', enabled: data.features?.mcpServerAccess },
+          { label: 'Full MCP Server (8/8 tools)', enabled: data.features?.mcpAdvancedTools },
         ].map((f) => (
           <div
             key={f.label}
@@ -465,6 +478,72 @@ export const PlanTierPanel: React.FC<PlanTierPanelProps> = ({
           </div>
         )}
       </div>
+
+      {/* Promo / Coupon Redemption */}
+      {!isSelfHostDeployment && data.plan.tier !== 'pro' && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const trimmed = couponCode.trim();
+            if (!trimmed) return;
+            setCouponLoading(true);
+            setMessage(null);
+            try {
+              const headers = await getAuthHeaders();
+              const res = await fetch('/api/billing/redeem-coupon', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', ...headers },
+                body: JSON.stringify({ code: trimmed }),
+              });
+              const json = (await res.json()) as {
+                error?: string;
+                label?: string;
+                discountPercent?: number;
+                remainingSpots?: number;
+                maxRedemptions?: number;
+              };
+              if (!res.ok) {
+                setMessage({ ok: false, text: json.error || 'Unable to apply coupon code.' });
+              } else {
+                setCouponCode('');
+                setMessage({
+                  ok: true,
+                  text: `Coupon applied (${json.discountPercent ?? 100}% off — ${json.label || 'Pro unlocked'}). You now have full Pro access!`,
+                });
+                await loadPlan();
+              }
+            } catch {
+              setMessage({ ok: false, text: 'Network error applying coupon code.' });
+            } finally {
+              setCouponLoading(false);
+            }
+          }}
+          className="flex flex-col gap-2.5 rounded-2xl border border-black/[0.08] bg-white p-4 sm:flex-row sm:items-center"
+        >
+          <div className="flex items-center gap-2 text-xs font-medium text-[#1D1D1F] sm:shrink-0">
+            <Tag className="h-4 w-4 text-[#0071E3]" />
+            <span>Promo code</span>
+          </div>
+          <input
+            type="text"
+            value={couponCode}
+            onChange={(e) => setCouponCode(e.target.value)}
+            placeholder="Enter coupon code"
+            autoComplete="off"
+            spellCheck={false}
+            className="min-w-0 flex-1 rounded-xl border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-2 font-mono text-xs text-[#1D1D1F] placeholder:font-sans placeholder:text-[#86868B] focus:border-[#0071E3] focus:bg-white focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={couponLoading || !couponCode.trim()}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#1D1D1F] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-black disabled:opacity-50"
+          >
+            {couponLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            Apply
+          </button>
+        </form>
+      )}
 
       {message && (
         <p

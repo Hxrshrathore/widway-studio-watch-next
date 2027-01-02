@@ -30,11 +30,13 @@ export async function POST(req: Request) {
     if (!quota.allowed) {
       return NextResponse.json(
         {
-          error: `Daily AI limit reached (${quota.limit}/day on Free plan). Upgrade to Pro ($14.97/month, 20% off annual) for 500 AI calls/day.`,
+          error: quota.globalCapHit
+            ? 'AI advisory is temporarily paused because today’s global free-tier budget has been reached. Deterministic scans, risk scores, and fix commands remain available.'
+            : `Daily AI limit reached (${quota.limit}/day on ${plan.tier === 'pro' ? 'Pro' : 'Free'} plan). Upgrade to Pro ($14.97/month, or $9.99/month Founding Developer offer for the first 25 subscribers) for 50 AI calls/day.`,
           upgradeTo: quota.upgradeTo,
           quota,
         },
-        { status: 429 }
+        { status: quota.globalCapHit ? 503 : 429 }
       );
     }
     reserved = true;

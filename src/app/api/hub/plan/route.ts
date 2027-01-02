@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isSelfHostMode, isSimulatedBillingAllowed } from '@/server/config.ts';
+import { getLiveFoundingOfferStatus } from '@/server/coupons.ts';
 import {
   getDailyAiCount,
   getOwnerProjects,
@@ -29,17 +30,19 @@ export async function GET(req: Request) {
 
   const plan = await getUserPlan(caller.uid);
   const planDef = getPlanDefinition(plan.tier);
-  const [projects, keys, dailyReports, dailyAiCalls, publishedCount] = await Promise.all([
+  const [projects, keys, dailyReports, dailyAiCalls, publishedCount, foundingOffer] = await Promise.all([
     getOwnerProjects(caller.uid),
     listApiKeys(caller.uid),
     getDailyReportCount(caller.uid, plan.tier),
     getDailyAiCount(caller.uid),
     countPublishedByOwnerAsync(caller.uid),
+    getLiveFoundingOfferStatus(),
   ]);
   const activeKeyCount = keys.filter((k) => !k.revoked).length;
 
   return NextResponse.json({
     plan,
+    foundingOffer,
     pricing: computePlanPrice(plan.tier, plan.billingCycle),
     features: {
       aiBatchPlanner: planDef.limits.aiBatchPlanner,
