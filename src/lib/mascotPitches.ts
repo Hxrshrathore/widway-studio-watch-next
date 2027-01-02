@@ -20,7 +20,7 @@ export interface MascotPitch {
 }
 
 export const MAINTAINER_GITHUB_URL = 'https://github.com/Hxrshrathore';
-export const PROJECT_GITHUB_URL = 'https://github.com/Hxrshrathore/widway-studio-watch-next';
+export const PROJECT_GITHUB_URL = 'https://github.com/Hxrshrathore/next-depwatcher';
 
 export const AUTO_NUDGE_INITIAL_DELAY_MS = 12_000;
 export const AUTO_NUDGE_INTERVAL_MS = 26_000;

@@ -21,11 +21,11 @@
   "homepage": "https://widway-studio-watch-next.vercel.app",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Hxrshrathore/widway-studio-watch-next.git",
+    "url": "git+https://github.com/Hxrshrathore/next-depwatcher.git",
     "directory": "packages/wid-way-next-watch"
   },
   "bugs": {
-    "url": "https://github.com/Hxrshrathore/widway-studio-watch-next/issues"
+    "url": "https://github.com/Hxrshrathore/next-depwatcher/issues"
   },
   "files": [
     "index.mjs",

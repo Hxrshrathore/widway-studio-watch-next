@@ -74,7 +74,7 @@ npx --yes next-depwatcher@latest --help
 
 1. On npmjs.com go to **Access Tokens → Generate New Token → Granular Access Token**:
    - **Packages and scopes:** Read and write → select `next-depwatcher` (or All packages for first run if needed).
-   - **Recommended — Trusted Publishing (OIDC):** npm is restricting bypass-2FA granular tokens (`https://gh.io/npm-gat-bypass2fa-deprecation`). After publishing `v2.0.0` manually, go to **npmjs.com → `next-depwatcher` → Settings → Publishing access → Trusted Publisher** and link GitHub repo `Hxrshrathore/widway-studio-watch-next` with workflow `.github/workflows/release.yml` (our workflow already sets `permissions: id-token: write`).
+   - **Recommended — Trusted Publishing (OIDC):** npm is restricting bypass-2FA granular tokens (`https://gh.io/npm-gat-bypass2fa-deprecation`). After publishing `v2.0.0` manually, go to **npmjs.com → `next-depwatcher` → Settings → Publishing access → Trusted Publisher** and link GitHub repo `Hxrshrathore/next-depwatcher` with workflow `.github/workflows/release.yml` (our workflow already sets `permissions: id-token: write`).
 2. Add the token as a repository secret named **`NPM_TOKEN`** in **GitHub → Settings → Secrets and variables → Actions**.
 3. Future pushes to `main` automatically run `.github/workflows/release.yml`, bump both `package.json` files in lockstep, update changelogs, upload the GitHub Release, publish `@hxrshrathore/next-depwatcher` to GitHub Packages, and publish `next-depwatcher` to npmjs.com with `--provenance`.
 

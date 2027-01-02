@@ -98,12 +98,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onNavigate }) => {
             Track public releases, open issues, or ask technical questions on GitHub:
           </p>
           <a
-            href="https://github.com/Hxrshrathore/widway-studio-watch-next/issues"
+            href="https://github.com/Hxrshrathore/next-depwatcher/issues"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-3 inline-block text-xs font-medium text-[#0071E3] hover:underline dark:text-[#7AA2FF]"
           >
-            github.com/Hxrshrathore/widway-studio-watch-next/issues
+            github.com/Hxrshrathore/next-depwatcher/issues
           </a>
         </div>
       </section>
