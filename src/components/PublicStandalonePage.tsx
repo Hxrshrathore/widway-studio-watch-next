@@ -11,6 +11,9 @@ import { ChangelogPage } from './public/ChangelogPage';
 import { SecurityPage } from './public/SecurityPage';
 import { PrivacyPage } from './public/PrivacyPage';
 import { TermsPage } from './public/TermsPage';
+import { RefundPage } from './public/RefundPage';
+import { ShippingPage } from './public/ShippingPage';
+import { ContactPage } from './public/ContactPage';
 import { LicensePage } from './public/LicensePage';
 import { FaqPage } from './public/FaqPage';
 
@@ -54,6 +57,9 @@ export function PublicStandalonePage({ route }: { route: StandaloneRoute }) {
       {route === 'security' && <SecurityPage />}
       {route === 'privacy' && <PrivacyPage />}
       {route === 'terms' && <TermsPage onNavigate={onNavigate} />}
+      {route === 'refund' && <RefundPage onNavigate={onNavigate} />}
+      {route === 'shipping' && <ShippingPage onNavigate={onNavigate} />}
+      {route === 'contact' && <ContactPage onNavigate={onNavigate} />}
       {route === 'license' && <LicensePage />}
       {route === 'faq' && <FaqPage onNavigate={onNavigate} />}
       <WatchyMascot

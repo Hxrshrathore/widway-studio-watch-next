@@ -22,28 +22,34 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    id: 'scripts',
-    question: 'Does next-watch execute install or postinstall scripts from my project?',
+    id: 'migration-v2',
+    question: 'I was using @wideway-studio/next-watch — how do I migrate to v2?',
     answer:
-      'No. Both the @wideway-studio/next-watch CLI and the server-side scanner analyze manifests, lockfiles, next.config.*, and static import statements without running preinstall, install, postinstall, build, or arbitrary repository scripts.',
+      'In v2.0.0, @wideway-studio/next-watch is deprecated and replaced by unscoped next-depwatcher. Run `npm uninstall @wideway-studio/next-watch && npm install --save-dev next-depwatcher` (or install from /registry/next-depwatcher/-/latest.tgz), remove any @wideway-studio:registry line from .npmrc, and switch imports to `withNextDepWatcher` from `next-depwatcher`. Existing API keys (wdw_live_), WIDWAY_* env vars, and CLI aliases continue to work.',
+  },
+  {
+    id: 'scripts',
+    question: 'Does next-depwatcher execute install or postinstall scripts from my project?',
+    answer:
+      'No. Both the next-depwatcher CLI and the server-side scanner analyze manifests, lockfiles, next.config.*, and static import statements without running preinstall, install, postinstall, build, or arbitrary repository scripts.',
   },
   {
     id: 'package-managers',
     question: 'Which package managers and lockfiles are supported?',
     answer:
-      'next-watch supports npm (package-lock.json), pnpm (pnpm-lock.yaml), and yarn (yarn.lock) dependency manifests, plus direct package.json uploads and GitHub repository inspection.',
+      'next-depwatcher supports npm (package-lock.json), pnpm (pnpm-lock.yaml), and yarn (yarn.lock) dependency manifests, plus direct package.json uploads and GitHub repository inspection.',
   },
   {
     id: 'registry-hosting',
     question: 'Do I have to publish to npmjs.com or can I self-host?',
     answer:
-      'Both work out of the box. next-watch serves a live npm-compatible registry endpoint directly from this server (/registry/) and downloadable .tgz tarball. If you prefer public distribution, the publish-ready package lives in packages/wid-way-next-watch for npm publish --access public or GitHub Packages.',
+      'Both work out of the box. next-depwatcher serves a live npm-compatible registry endpoint directly from this server (/registry/) and downloadable .tgz tarball. If you prefer public distribution, the publish-ready package lives in packages/wid-way-next-watch for npm publish --access public or GitHub Packages.',
   },
   {
     id: 'device-login',
-    question: 'How does next-watch login device authorization work?',
+    question: 'How does next-depwatcher login device authorization work?',
     answer:
-      'Running npx next-watch login generates a short-lived, single-use device code (expires after 10 minutes). After you approve the code in your Developer Hub, the CLI polls once to retrieve a scoped wdw_live_… API key and saves it to ~/.widway/config.json with mode 0600. The server only keeps a SHA-256 hash.',
+      'Running npx next-depwatcher login generates a short-lived, single-use device code (expires after 10 minutes). After you approve the code in your Developer Hub, the CLI polls once to retrieve a scoped wdw_live_… API key and saves it to ~/.widway/config.json with mode 0600. The server only keeps a SHA-256 hash.',
   },
   {
     id: 'gemini-required',
@@ -55,7 +61,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'voice-dictation',
     question: 'How does live voice-to-text dictation in Ctrl+K work?',
     answer:
-      'Voice dictation runs entirely through browser speech recognition (react-speech-recognition) with a live Web Audio API waveform—no server-side AI audio transcription and no raw audio uploads. Support depends on your browser exposing SpeechRecognition or webkitSpeechRecognition.',
+      'Voice dictation runs locally in your browser using tinyasr WebAssembly inside a Web Worker with a live Web Audio API waveform—audio never leaves your browser tab and requires no server-side AI audio transcription.',
   },
   {
     id: 'email-alerts',
@@ -93,7 +99,7 @@ export const FaqPage: React.FC<FaqPageProps> = ({ onNavigate }) => {
           Answers on safe static scanning, registry installation, CLI login, CI usage, and optional
           integrations for{' '}
           <span className="font-mono text-[#1D1D1F] dark:text-[#E5E7EB]">
-            @wideway-studio/next-watch
+            next-depwatcher
           </span>
           .
         </p>

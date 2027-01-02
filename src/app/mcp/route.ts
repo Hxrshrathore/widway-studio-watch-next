@@ -28,7 +28,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request) {
   const origin = getRequestOrigin(req);
   return NextResponse.json({
-    service: 'next-watch MCP Server',
+    service: 'next-depwatcher MCP Server',
     transport: 'streamable-http',
     protocolVersion: MCP_PROTOCOL_VERSION,
     serverInfo: MCP_SERVER_INFO,
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       error: {
         code: -32001,
         message:
-          'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to connect Claude Code, Cursor, VS Code, or Windsurf.',
+          'next-depwatcher MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to connect Claude Code, Cursor, VS Code, or Windsurf.',
         data: {
           currentTier: userPlan.tier,
           upgradeTo: 'pro',

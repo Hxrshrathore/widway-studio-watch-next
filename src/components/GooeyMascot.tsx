@@ -715,7 +715,7 @@ export function GooeyMascot({
             <feComposite in="SourceGraphic" in2="goo" operator="atop" />
           </filter>
 
-          {/* Sculpted Wideway Cobalt body gradient (subtle depth, matte-ink feel) */}
+          {/* Sculpted Cobalt body gradient (subtle depth, matte-ink feel) */}
           <radialGradient id={bodyGradId} cx="35%" cy="28%" r="76%">
             <stop offset="0%" stopColor="#3B6FFF" />
             <stop offset="58%" stopColor="#1D53E6" />

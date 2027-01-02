@@ -274,7 +274,7 @@ export const HubView: React.FC<HubViewProps> = ({
           sourceFiles: {
             'src/app/api/checkout/route.ts': `import qs from 'qs';\nimport axios from 'axios';\nexport async function POST() { return Response.json({ ok: true }); }`,
           },
-          label: 'Live @wideway-studio/next-watch sync',
+          label: 'Live next-depwatcher sync',
           sourceType: 'registry-hook',
         }),
       });
@@ -289,8 +289,8 @@ export const HubView: React.FC<HubViewProps> = ({
 
   const registryUrl = tarball?.registryUrl || `${window.location.origin}/registry/`;
   const serverOrigin = registryUrl.replace(/\/registry\/?$/, '');
-  const npmrcSnippet = `@wideway-studio:registry=${registryUrl}`;
-  const nextConfigSnippet = `import { withWidway } from '@wideway-studio/next-watch';\n\nexport default withWidway(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}' }\n);`;
+  const installSnippet = `npm install --save-dev ${serverOrigin}/registry/next-depwatcher/-/latest.tgz`;
+  const nextConfigSnippet = `import { withNextDepWatcher } from 'next-depwatcher';\n\nexport default withNextDepWatcher(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}' }\n);`;
 
   return (
     <div className="mx-auto max-w-[1220px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
@@ -304,7 +304,7 @@ export const HubView: React.FC<HubViewProps> = ({
             Developer Hub & Registry
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#6E6E73]">
-            Install <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span> in your Next.js repos, link via CLI login or API keys, and receive live pop-up and email alerts in one unified dashboard.
+            Install <span className="font-mono text-[#1D1D1F]">next-depwatcher</span> in your Next.js repos, link via CLI login or API keys, and receive live pop-up and email alerts in one unified dashboard.
           </p>
         </div>
 
@@ -342,7 +342,7 @@ export const HubView: React.FC<HubViewProps> = ({
           <h2 className="font-display text-lg font-semibold tracking-[-0.02em] text-[#1D1D1F]">
             Connected Repositories (<Counter value={projects.length} duration={0.55} intro={false} />)
           </h2>
-          <span className="text-xs text-[#86868B]">Live-synced via CLI & @wideway-studio/next-watch</span>
+          <span className="text-xs text-[#86868B]">Live-synced via CLI & next-depwatcher</span>
         </div>
 
         {projects.length === 0 ? (
@@ -350,8 +350,8 @@ export const HubView: React.FC<HubViewProps> = ({
             <Package className="h-8 w-8 text-[#AEAEB2]" />
             <p className="mt-3 text-sm font-semibold text-[#1D1D1F]">No repos connected yet</p>
             <p className="mt-1 max-w-md text-xs leading-relaxed text-[#6E6E73]">
-              Install <span className="font-mono">@wideway-studio/next-watch</span> in a Next.js repo and run{' '}
-              <span className="font-mono">next-watch scan</span>, or click <strong>Simulate Next.js Push</strong> above to watch a real live scan, hidden-dependency alert, and pop-up arrive.
+              Install <span className="font-mono">next-depwatcher</span> in a Next.js repo and run{' '}
+              <span className="font-mono">next-depwatcher scan</span>, or click <strong>Simulate Next.js Push</strong> above to watch a real live scan, hidden-dependency alert, and pop-up arrive.
             </p>
           </div>
         ) : (
@@ -402,11 +402,11 @@ export const HubView: React.FC<HubViewProps> = ({
                   Built-in npm Registry
                 </h2>
                 <p className="mt-1 text-xs text-[#6E6E73]">
-                  Serve & install <span className="font-mono font-medium text-[#1D1D1F]">@wideway-studio/next-watch</span> directly from this server.
+                  Serve & install <span className="font-mono font-medium text-[#1D1D1F]">next-depwatcher</span> directly from this server.
                 </p>
               </div>
               <a
-                href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+                href="/registry/next-depwatcher/-/latest.tgz"
                 className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#F5F5F7] px-3.5 py-1.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.08]"
               >
                 <Download className="h-3.5 w-3.5" />
@@ -416,18 +416,18 @@ export const HubView: React.FC<HubViewProps> = ({
 
             <div>
               <div className="flex items-center justify-between text-[11px] font-medium text-[#6E6E73]">
-                <span>1. Add registry to .npmrc</span>
+                <span>1. Install next-depwatcher</span>
                 <button
                   type="button"
-                  onClick={() => copyText('npmrc', npmrcSnippet)}
+                  onClick={() => copyText('install', installSnippet)}
                   className="inline-flex items-center gap-1 text-[#0071E3]"
                 >
-                  {copiedId === 'npmrc' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {copiedId === 'npmrc' ? 'Copied' : 'Copy'}
+                  {copiedId === 'install' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedId === 'install' ? 'Copied' : 'Copy'}
                 </button>
               </div>
               <pre className="mt-1.5 overflow-x-auto rounded-xl border border-black/[0.06] bg-[#F5F5F7] p-3 font-mono text-[11px] text-[#1D1D1F]">
-                {npmrcSnippet}
+                {installSnippet}
               </pre>
             </div>
 
@@ -469,7 +469,7 @@ export const HubView: React.FC<HubViewProps> = ({
               </h2>
             </div>
             <p className="mt-1 text-xs text-[#6E6E73]">
-              Run <span className="font-mono text-[#1D1D1F]">npx next-watch login</span> in your repo and enter the code below.
+              Run <span className="font-mono text-[#1D1D1F]">npx next-depwatcher login</span> in your repo and enter the code below.
             </p>
             <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
               <input

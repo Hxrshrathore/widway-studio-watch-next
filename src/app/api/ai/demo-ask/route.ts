@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const result = await askWidwayAi(question, SAMPLE_SNAPSHOTS.slice(0, 2));
     return NextResponse.json({ result });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'next-watch AI demo query failed.';
+    const message = err instanceof Error ? err.message : 'next-depwatcher AI demo query failed.';
     return NextResponse.json({ error: message }, { status: message.includes('GEMINI_API_KEY') ? 503 : 502 });
   }
 }

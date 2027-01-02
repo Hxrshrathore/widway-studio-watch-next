@@ -139,7 +139,7 @@ export async function requireCaller(
 
   return {
     response: NextResponse.json(
-      { error: 'Authentication required. Sign in or supply a valid next-watch API key.' },
+      { error: 'Authentication required. Sign in or supply a valid next-depwatcher API key.' },
       { status: 401 }
     ),
   };

@@ -6,6 +6,9 @@ export type PublicPageId =
   | 'security'
   | 'privacy'
   | 'terms'
+  | 'refund'
+  | 'shipping'
+  | 'contact'
   | 'license'
   | 'faq';
 
@@ -27,6 +30,9 @@ export const PUBLIC_PAGES: readonly PublicPageMeta[] = [
   { id: 'security', label: 'Security', title: 'Security Policy', group: 'legal' },
   { id: 'privacy', label: 'Privacy', title: 'Privacy Policy', group: 'legal' },
   { id: 'terms', label: 'Terms', title: 'Terms of Service', group: 'legal' },
+  { id: 'refund', label: 'Refund Policy', title: 'Cancellation & Refund Policy', group: 'legal' },
+  { id: 'shipping', label: 'Shipping & Delivery', title: 'Shipping & Delivery Policy', group: 'legal' },
+  { id: 'contact', label: 'Contact', title: 'Contact Us', group: 'legal' },
   { id: 'license', label: 'License', title: 'MIT License', group: 'legal' },
 ] as const;
 
@@ -46,6 +52,9 @@ const STANDALONE_CLEAN_PAGES = new Set<PublicPageId>([
   'security',
   'privacy',
   'terms',
+  'refund',
+  'shipping',
+  'contact',
   'license',
   'faq',
 ]);

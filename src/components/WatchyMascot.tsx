@@ -237,7 +237,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
   };
 
   const triggerCelebrate = () => {
-    presentPitch({ preferCategory: 'studio', poke: true, autoHideMs: 11_500 });
+    presentPitch({ preferCategory: 'maintainer', poke: true, autoHideMs: 11_500 });
   };
 
   if (minimized) {
@@ -254,7 +254,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.92 }}
         transition={SPRING_SNAPPY}
-        aria-label="Show Wideway mascot"
+        aria-label="Show next-depwatcher mascot"
         title="Show mascot"
         className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-[#1D53E6]/30 bg-[#1D53E6] text-white shadow-[0_8px_24px_rgba(29,83,230,0.35)] transition-transform sm:bottom-5 sm:right-5"
       >
@@ -299,12 +299,12 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
             <div className="flex items-start justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[-0.01em] ${
-                  activePitch.category === 'studio'
+                  activePitch.category === 'maintainer'
                     ? 'text-[#1D53E6] dark:text-[#6B96FF]'
                     : 'text-[#6E6E73] dark:text-[#A1A6B0]'
                 }`}
               >
-                <BrandLogo size={14} title="Wideway logo" />
+                <BrandLogo size={14} title="next-depwatcher logo" />
                 {activePitch.kicker}
               </span>
               <button
@@ -363,7 +363,7 @@ export const WatchyMascot: React.FC<WatchyMascotProps> = ({
       <div
         role="button"
         tabIndex={0}
-        aria-label="Interactive Wideway mascot pet — click for Registry & Studio highlights, double-click to celebrate, or drag me"
+        aria-label="Interactive next-depwatcher mascot — click for Registry & project highlights, double-click to celebrate, or drag me"
         onPointerDown={(e) => {
           pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
         }}

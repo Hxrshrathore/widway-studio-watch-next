@@ -117,8 +117,8 @@ export const PublicShell: React.FC<PublicShellProps> = ({
             onClick={(e) => linkClick(e, 'landing')}
             className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
           >
-            <BrandLogo size={22} title="next-watch logo" />
-            next-watch
+            <BrandLogo size={22} title="next-depwatcher logo" />
+            next-depwatcher
           </a>
 
           <nav
@@ -251,27 +251,27 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                 onClick={(e) => linkClick(e, 'landing')}
                 className="inline-flex items-center gap-2 font-display text-[18px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
               >
-                <BrandLogo size={24} title="next-watch logo" />
-                next-watch
+                <BrandLogo size={24} title="next-depwatcher logo" />
+                next-depwatcher
               </a>
               <p className="max-w-xs text-xs leading-relaxed text-[#6E6E73] dark:text-[#9CA3AF]">
                 Zero-script npm &amp; Next.js dependency observatory (
                 <span className="font-mono text-[#1D1D1F] dark:text-[#E5E7EB]">
-                  @wideway-studio/next-watch
+                  next-depwatcher
                 </span>
                 ) built by{' '}
                 <a
-                  href="https://wideway-studio.vercel.app/"
+                  href="https://github.com/Hxrshrathore"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-medium text-[#1D1D1F] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#0071E3] dark:text-[#E5E7EB] dark:decoration-white/25 dark:hover:text-[#7AA2FF]"
                 >
-                  Wideway Studio
+                  Hxrshrathore
                 </a>
-                , a digital &amp; AI agency based in Ranchi, Jharkhand.
+                 — maintained by Hxrshrathore.
               </p>
               <a
-                href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+                href="/registry/next-depwatcher/-/latest.tgz"
                 className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-[#FBFBFD] px-3.5 py-1.5 text-[11px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.12] dark:bg-[#1C1F26] dark:text-[#F2F3F5] dark:hover:bg-[#252932]"
               >
                 <Download className="h-3 w-3 text-[#0071E3] dark:text-[#7AA2FF]" />
@@ -384,6 +384,33 @@ export const PublicShell: React.FC<PublicShellProps> = ({
                 </li>
                 <li>
                   <a
+                    href={getPublicRouteUrl('refund')}
+                    onClick={(e) => linkClick(e, 'refund')}
+                    className="transition-colors hover:text-[#1D1D1F] dark:hover:text-white"
+                  >
+                    Cancellation &amp; Refunds
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={getPublicRouteUrl('shipping')}
+                    onClick={(e) => linkClick(e, 'shipping')}
+                    className="transition-colors hover:text-[#1D1D1F] dark:hover:text-white"
+                  >
+                    Shipping &amp; Delivery
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={getPublicRouteUrl('contact')}
+                    onClick={(e) => linkClick(e, 'contact')}
+                    className="transition-colors hover:text-[#1D1D1F] dark:hover:text-white"
+                  >
+                    Contact Us
+                  </a>
+                </li>
+                <li>
+                  <a
                     href={getPublicRouteUrl('license')}
                     onClick={(e) => linkClick(e, 'license')}
                     className="transition-colors hover:text-[#1D1D1F] dark:hover:text-white"
@@ -434,16 +461,24 @@ export const PublicShell: React.FC<PublicShellProps> = ({
             <span>
               © 2026{' '}
               <a
-                href="https://wideway-studio.vercel.app/"
+                href="https://github.com/Hxrshrathore"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-[#6E6E73] transition-colors hover:text-[#1D1D1F] dark:text-[#A1A6B0] dark:hover:text-white"
               >
-                Wideway Studio
+                Hxrshrathore
               </a>{' '}
-              · Ranchi, Jharkhand &amp; Worldwide · Think Wider. Go Further.
+              · Maintained by Hxrshrathore
             </span>
-            <span className="font-mono">@wideway-studio/next-watch · MIT</span>
+            <span className="font-mono">
+              <a
+                href="https://next-depwatcher.website/"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-white"
+              >
+                next-depwatcher.website
+              </a>{' '}
+              · MIT
+            </span>
           </div>
         </div>
       </footer>

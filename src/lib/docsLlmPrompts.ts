@@ -14,7 +14,7 @@ function buildMcpBlock(agent: LlmAgentTarget, serverOrigin: string): string {
   if (agent === 'claude-code') {
     return `### Connect Claude Code via MCP (Pro & Self-Host)
 \`\`\`bash
-claude mcp add --transport http next-watch "${endpoint}" \\
+claude mcp add --transport http next-depwatcher "${endpoint}" \\
   --header "Authorization: Bearer <YOUR_WDW_LIVE_API_KEY>"
 \`\`\``;
   }
@@ -24,7 +24,7 @@ Add to \`.cursor/mcp.json\`:
 \`\`\`json
 {
   "mcpServers": {
-    "next-watch": {
+    "next-depwatcher": {
       "url": "${endpoint}",
       "headers": {
         "Authorization": "Bearer <YOUR_WDW_LIVE_API_KEY>"
@@ -40,7 +40,7 @@ Configure a Streamable HTTP MCP server:
 \`\`\`json
 {
   "mcpServers": {
-    "next-watch": {
+    "next-depwatcher": {
       "serverUrl": "${endpoint}",
       "headers": {
         "Authorization": "Bearer <YOUR_WDW_LIVE_API_KEY>"
@@ -57,7 +57,7 @@ Header: \`Authorization: Bearer <YOUR_WDW_LIVE_API_KEY>\`
 \`\`\`json
 {
   "mcpServers": {
-    "next-watch": {
+    "next-depwatcher": {
       "type": "http",
       "url": "${endpoint}",
       "headers": {
@@ -86,9 +86,9 @@ export function buildDocsLlmPrompt({
   const mcpSection = buildMcpBlock(agent, serverOrigin);
 
   if (tab === 'selfhost') {
-    return `# next-watch Self-Host & Package Publishing Guide (for AI Assistant)
+    return `# next-depwatcher Self-Host & Package Publishing Guide (for AI Assistant)
 
-You are helping me self-host **next-watch** (Next.js 16 App Router) and/or publish \`@wideway-studio/next-watch\` v${version}.
+You are helping me self-host **next-depwatcher** (maintained by Hxrshrathore, https://github.com/Hxrshrathore) and/or publish the unscoped \`next-depwatcher\` npm package v${version}.
 
 ## Architecture & Modes
 - **App URL:** ${serverOrigin}
@@ -116,7 +116,7 @@ GITHUB_CLIENT_SECRET=
 GEMINI_API_KEY=
 GEMINI_MODEL=auto
 RESEND_API_KEY=
-ALERT_FROM_EMAIL="next-watch Alerts <alerts@yourdomain.com>"
+ALERT_FROM_EMAIL="next-depwatcher Alerts <alerts@yourdomain.com>"
 
 # Optional Billing (Polar USD / Razorpay INR)
 BILLING_PROVIDER=polar
@@ -130,13 +130,13 @@ POLAR_PRODUCT_ID_PRO_ANNUAL=
 ## Local Setup & Database Migration
 \`\`\`bash
 npm install
-npm run db:migrate   # applies server/db/schema.sql (12 tables) to NeonDB Postgres
+npm run db:migrate   # applies server/db/schema.sql to NeonDB Postgres
 npm run lint         # tsc --noEmit
-npm test             # tsx --test (50 unit tests)
+npm test             # tsx --test
 npm run build        # Next.js 16 Turbopack build
 \`\`\`
 
-## Publishing \`@wideway-studio/next-watch\`
+## Publishing \`next-depwatcher\`
 - Package directory: \`packages/wid-way-next-watch\` (zero runtime deps, zero install scripts).
 - Verify before publishing:
   \`\`\`bash
@@ -144,9 +144,10 @@ npm run build        # Next.js 16 Turbopack build
   node --check index.mjs && node --check bin/widway.mjs
   npm pack --dry-run
   npm publish --access public
+  npm deprecate @wideway-studio/next-watch "Moved to unscoped next-depwatcher (v2.0.0). Run: npm uninstall @wideway-studio/next-watch && npm install -D next-depwatcher"
   \`\`\`
-- Automated releases run via \`scripts/release.mjs\` and \`.github/workflows/release.yml\` on pushes to \`main\`: keeps root \`package.json\` and \`packages/wid-way-next-watch/package.json\` in lockstep, updates changelogs + \`RELEASE_NOTES.md\`, creates a GitHub Release with \`.tgz\` + \`.sha256\`, and publishes to GitHub Packages (\`@<owner>/next-watch\`) automatically.
-- Dynamic registry alias: \`${serverOrigin}/registry/@wideway-studio/next-watch/-/latest.tgz\`.
+- Automated releases run via \`scripts/release.mjs\` and \`.github/workflows/release.yml\` on pushes to \`main\`: keeps root \`package.json\` and \`packages/wid-way-next-watch/package.json\` in lockstep, updates changelogs + \`RELEASE_NOTES.md\`, creates a GitHub Release with \`.tgz\` + \`.sha256\`, and publishes to GitHub Packages (\`@hxrshrathore/next-depwatcher\`).
+- Dynamic registry alias: \`${serverOrigin}/registry/next-depwatcher/-/latest.tgz\`.
 
 ${mcpSection}
 
@@ -154,68 +155,69 @@ ${mcpSection}
 Review my current setup/environment and guide or apply the exact minimal configuration changes needed without printing or committing any secrets.`;
   }
 
-  return `# Set Up @wideway-studio/next-watch in My Next.js Project (v${version})
+  return `# Set Up next-depwatcher in My Next.js Project (v${version})
 
-You are helping me install and configure **next-watch** (\`@wideway-studio/next-watch\`) in my Next.js repository.
+You are helping me install and configure **next-depwatcher** (unscoped npm package for the next-depwatcher observatory, maintained by Hxrshrathore, https://github.com/Hxrshrathore) in my Next.js repository.
 
-## What next-watch Does
-- **Zero-script static scanner** — reads \`package.json\`, lockfiles (\`package-lock.json\`, \`pnpm-lock.yaml\`, \`yarn.lock\`), \`next.config.*\`, and imports in \`app/\`, \`pages/\`, \`src/\` without executing any \`preinstall\`, \`install\`, \`postinstall\`, or build scripts.
+## What next-depwatcher Does
+- **Zero-script static scanner** — reads \`package.json\`, lockfiles (\`package-lock.json\`, \`pnpm-lock.yaml\`, \`yarn.lock\`), \`next.config.*\`, and imports locally without executing any \`preinstall\`, \`install\`, \`postinstall\`, or build scripts.
 - **5 hidden-dependency checks:** phantom imports, Next.js build plugins, shadowed duplicate lockfile versions, risky lifecycle hooks, and manual \`overrides\`/\`resolutions\` pins.
 - **Plans:** Free (3 repos, 1 API key, 2 AI/day, 3-day history) · Pro (\$14.97/mo or \$11.98/mo annual — unlimited repos, 500 AI/day, Batch Upgrade Planner, AI GitHub PR installer, full 8-tool MCP server).
 - **Dashboard:** ${serverOrigin}
-- **npm Registry:** ${registryUrl}
+- **Built-in Registry:** ${registryUrl}
 
 ## Step-by-Step Setup
-1. Create or update \`.npmrc\` in the Next.js project root:
-   \`\`\`ini
-   @wideway-studio:registry=${registryUrl}
-   \`\`\`
-2. Install as a dev dependency:
+> **Migration notice (v2.0.0):** \`@wideway-studio/next-watch\` is deprecated. If installed, run \`npm uninstall @wideway-studio/next-watch\`, remove any \`@wideway-studio:registry=...\` line from \`.npmrc\`, and replace \`withWidway\` with \`withNextDepWatcher\`.
+
+1. Install \`next-depwatcher\` as a dev dependency:
    \`\`\`bash
-   npm install --save-dev @wideway-studio/next-watch
+   npm install --save-dev next-depwatcher
+   # Or install straight from the self-hosted tarball:
+   # npm install --save-dev ${serverOrigin}/registry/next-depwatcher/-/latest.tgz
    \`\`\`
-3. Wrap \`next.config.ts\` (or \`next.config.mjs\`) with \`withWidway()\`:
+2. Wrap \`next.config.ts\` (or \`next.config.mjs\`) with \`withNextDepWatcher()\`:
    \`\`\`ts
    import type { NextConfig } from 'next';
-   import { withWidway } from '@wideway-studio/next-watch';
+   import { withNextDepWatcher } from 'next-depwatcher';
 
    const nextConfig: NextConfig = {
      reactStrictMode: true,
    };
 
-   export default withWidway(nextConfig, {
+   export default withNextDepWatcher(nextConfig, {
      serverUrl: '${serverOrigin}',
      silent: false,
    });
    \`\`\`
-   *(Set \`WIDWAY_DISABLE=1\` in CI/local environments to skip automatic scan hooks.)*
-4. Authenticate and run the first scan:
+   *(Set \`NEXT_DEPWATCHER_DISABLE=1\` in CI/local environments to skip automatic scan hooks.)*
+3. Authenticate and run the first scan:
    \`\`\`bash
    # Option A — interactive CLI login (stores key at ~/.widway/config.json mode 0600)
-   npx next-watch login --server ${serverOrigin}
-   npx next-watch scan
+   npx next-depwatcher login --server ${serverOrigin}
+   npx next-depwatcher scan
 
    # Option B — recommended for CI / headless setups (key from Hub -> API Keys)
    export WIDWAY_API_KEY="wdw_live_YOUR_KEY"
    export WIDWAY_SERVER_URL="${serverOrigin}"
-   npx next-watch scan
+   npx next-depwatcher scan --fail-on HIGH
    \`\`\`
 
 ## CLI Commands
-- \`next-watch login\` — browser device-code auth
-- \`next-watch init\` — print \`withWidway()\` snippet
-- \`next-watch scan [--quiet] [--label <name>]\` — static scan + push snapshot to Hub
-- \`next-watch watch\` — re-scan when manifests/lockfiles/\`next.config.*\` change
-- \`next-watch whoami\` — show connected server, email, and key prefix
-- \`next-watch logout\` — remove \`~/.widway/config.json\`
+- \`next-depwatcher login\` — browser device-code auth
+- \`next-depwatcher init\` — print \`withNextDepWatcher()\` snippet
+- \`next-depwatcher scan [--quiet] [--label <name>] [--fail-on <SEVERITY>] [--json]\` — static scan + push snapshot to Hub
+- \`next-depwatcher watch\` — re-scan when manifests/lockfiles/\`next.config.*\` change
+- \`next-depwatcher whoami\` — show connected server, email, and key prefix
+- \`next-depwatcher logout\` — remove \`~/.widway/config.json\`
 
 ${mcpSection}
 
 ## Security Guarantees
 - Never executes untrusted repo scripts.
+- Extracts import specifiers locally so proprietary source code stays on your machine.
 - API keys (\`wdw_live_...\`) are shown once and stored solely as SHA-256 hashes server-side.
 - AI explanations never override verified npm registry or OSV severity/version facts.
 
 ## Task
-Inspect my current Next.js repo, add/update \`.npmrc\`, install \`@wideway-studio/next-watch\`, wrap my existing \`next.config.*\` with \`withWidway()\` preserving all existing options, and tell me the exact command to run with my API key (never commit raw API keys).`;
+Inspect my current Next.js repo, install \`next-depwatcher\`, wrap my existing \`next.config.*\` with \`withNextDepWatcher()\` preserving all existing options, and tell me the exact command to run with my API key (never commit raw API keys).`;
 }

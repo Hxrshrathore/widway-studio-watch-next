@@ -51,12 +51,12 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
   }, []);
 
   const snippetByClient: Record<AgentClient, string> = {
-    claude: `claude mcp add --transport http next-watch "${endpoint}" \\
+    claude: `claude mcp add --transport http next-depwatcher "${endpoint}" \\
   --header "Authorization: Bearer <YOUR_API_KEY>"`,
     cursor: JSON.stringify(
       {
         mcpServers: {
-          'next-watch': {
+          'next-depwatcher': {
             url: endpoint,
             headers: {
               Authorization: 'Bearer <YOUR_API_KEY>',
@@ -70,7 +70,7 @@ export const McpConnectPanel: React.FC<McpConnectPanelProps> = ({
     vscode: JSON.stringify(
       {
         servers: {
-          'next-watch': {
+          'next-depwatcher': {
             type: 'http',
             url: endpoint,
             headers: {

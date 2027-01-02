@@ -473,7 +473,7 @@ export const LandingHero3D: React.FC = () => {
     );
     sculpture.add(innerCore);
 
-    // 2. Central circular W next-watch logo inside the optical glass shell
+    // 2. Central circular W next-depwatcher logo inside the optical glass shell
     const centerIcon = new THREE.Sprite(
       trackMat(
         new THREE.SpriteMaterial({
@@ -716,7 +716,7 @@ export const LandingHero3D: React.FC = () => {
       {/* 3D optical glass orb with 6 orbiting explanatory icon medallions */}
       <div
         ref={mountRef}
-        aria-label="Interactive 3D glass orb surrounded by six icons explaining next-watch"
+        aria-label="Interactive 3D glass orb surrounded by six icons explaining next-depwatcher"
         style={{ touchAction: 'pan-y' }}
         className="h-[280px] w-full cursor-grab active:cursor-grabbing sm:h-[400px] md:h-[450px]"
       />

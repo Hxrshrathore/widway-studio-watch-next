@@ -38,7 +38,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
           Start free. Upgrade when you scale.
         </h1>
         <p className="mx-auto max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Try next-watch free on up to 3 repositories with essential alerts and 2 daily AI requests.
+          Try next-depwatcher free on up to 3 repositories with essential alerts and 2 daily AI requests.
           Upgrade to Pro to unlock unlimited repos, full AI remediation, and the MCP coding-agent
           server for Claude Code, Cursor, VS Code, and Windsurf.
         </p>
@@ -359,7 +359,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
             <span>Model Context Protocol (MCP) · Pro Plan Exclusive</span>
           </div>
           <h3 className="font-display text-lg font-semibold text-[#1D1D1F]">
-            Connect Cursor, Claude Code, VS Code, or Windsurf directly to next-watch
+            Connect Cursor, Claude Code, VS Code, or Windsurf directly to next-depwatcher
           </h3>
           <p className="max-w-xl text-xs leading-relaxed text-[#6E6E73]">
             Pro and Self-Host accounts unlock an authenticated{' '}
@@ -400,7 +400,19 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onNavigate, onGetStart
 
       <p className="text-center text-xs text-[#86868B]">
         Free accounts run on Upstash Redis (3-day TTL) and Pro accounts persist durably in NeonDB
-        Postgres (90-day retention). Billing webhooks support Polar and Razorpay.
+        Postgres (90-day retention). Payments are processed securely via Razorpay or Polar. Review our{' '}
+        <a href="/refund" className="text-[#0071E3] hover:underline">
+          Cancellation &amp; Refund Policy
+        </a>
+        ,{' '}
+        <a href="/shipping" className="text-[#0071E3] hover:underline">
+          Shipping &amp; Delivery Policy
+        </a>
+        , and{' '}
+        <a href="/contact" className="text-[#0071E3] hover:underline">
+          Contact Us
+        </a>
+        .
       </p>
     </div>
   );

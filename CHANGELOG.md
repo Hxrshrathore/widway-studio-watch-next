@@ -1,8 +1,24 @@
 # Changelog
 
-All notable changes to **next-watch** (the Next.js 16 observatory web app) and **@wideway-studio/next-watch** (CLI & Next.js plugin) are documented in this file.
+All notable changes to **next-depwatcher** (the Next.js 16 observatory web app, CLI & Next.js plugin — formerly `next-watch` / `@wideway-studio/next-watch`) are documented in this file.
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and is automatically updated on every release via `scripts/release.mjs` and GitHub Actions.
+
+## [2.0.0] — 2027-01-02
+
+### Changed (BREAKING)
+- Rebranded from scoped `@wideway-studio/next-watch` (last release `1.1.0`) to unscoped **`next-depwatcher`** maintained by **Hxrshrathore**.
+- Exported `withNextDepWatcher()` and `NextDepWatcherOptions` as the primary API (`withWidway` / `WidwayWatchOptions` kept as deprecated aliases) and added `next-depwatcher` CLI bin + `NEXT_DEPWATCHER_DISABLE`.
+- Updated all AI system prompts, mascot copy, metadata, and docs to solely represent `next-depwatcher` and `Hxrshrathore`.
+- Added `repository` and `bugs` metadata in `packages/wid-way-next-watch/package.json` for npmjs `--provenance` publishing.
+
+### Deprecated
+- Deprecated `@wideway-studio/next-watch` inside the built-in `/registry/` packument, tarball response headers (`Warning: 299`, `X-Deprecated-Package`, `X-Moved-To`), and `/registry` UI; blocked overwriting/deleting it (`403`).
+
+### Added
+- Migration notices and guides on the homepage, `/docs#migration`, `/registry`, `/faq`, `/changelog`, `README.md`, and `packages/wid-way-next-watch/PUBLISH.md`.
+
+---
 
 ## [1.3.0] — 2027-01-01
 

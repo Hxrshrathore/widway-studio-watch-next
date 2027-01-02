@@ -39,6 +39,7 @@ interface PackageSourceResponse {
 
 const GUIDE_SECTIONS = [
   { id: 'quickstart', label: 'Quick Start' },
+  { id: 'migration', label: 'Migrate from v1' },
   { id: 'cli', label: 'CLI Reference' },
   { id: 'hidden-deps', label: 'Hidden Dependencies' },
   { id: 'alerts', label: 'Alerts & Inbox' },
@@ -339,7 +340,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
 
           <div className="hidden px-3 pt-5 lg:block">
             <a
-              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+              href="/registry/next-depwatcher/-/latest.tgz"
               className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.1] bg-white px-3.5 py-2 text-xs font-medium text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:bg-[#FBFBFD]"
             >
               <Download className="h-3.5 w-3.5 text-[#0071E3]" />
@@ -354,7 +355,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
         <header className="space-y-4 border-b border-black/[0.07] pb-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-medium text-[#0071E3]">
-              @wideway-studio/next-watch · v{version}
+              next-depwatcher · v{version}
               {activeTab === 'selfhost' ? ' · Self-Host Sub-page' : ''}
             </p>
             <button
@@ -384,7 +385,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
             <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
               {activeTab === 'guide'
                 ? 'Everything Free & Pro users need to connect a Next.js repo, catch hidden dependencies, get alerts, and link AI coding agents — in under two minutes.'
-                : 'Advanced guide for running your own next-watch server, configuring email/database secrets, publishing to npmjs.com or GitHub Packages, and inspecting the package source code.'}
+                : 'Advanced guide for running your own next-depwatcher server, configuring email/database secrets, publishing to npmjs.com or GitHub Packages, and inspecting the package source code.'}
             </p>
           </div>
 
@@ -399,25 +400,53 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
                 Quick Start
               </h2>
               <p className="text-sm leading-relaxed text-[#6E6E73]">
-                Add the <span className="font-mono text-[#1D1D1F]">@wideway-studio</span> registry line to your Next.js project, install the watcher as a dev dependency, and run your first scan.
+                The public <span className="font-mono text-[#1D1D1F]">npmjs.com</span> release of <span className="font-mono text-[#1D1D1F]">next-depwatcher</span> v2.0.0 is <strong>coming soon</strong> (shortly after the npm account security cooldown). In the meantime, install directly from this server&apos;s built-in tarball, authenticate, and run your first static scan.
               </p>
               <CodeBlock
-                id="qs-npmrc"
-                title="1. .npmrc (in your Next.js repo)"
-                code={`@wideway-studio:registry=${registryUrl}`}
+                id="qs-install-tarball"
+                title="1. Install from built-in registry (no .npmrc override needed)"
+                code={`npm install --save-dev ${registryUrl}next-depwatcher/-/latest.tgz`}
               />
               <CodeBlock
                 id="qs-install"
-                title="2. Install & scan"
-                code={`npm install --save-dev @wideway-studio/next-watch\nnpx next-watch login --server ${serverOrigin}\nnpx next-watch scan`}
+                title="2. Login & scan"
+                code={`npx next-depwatcher login --server ${serverOrigin}\nnpx next-depwatcher scan`}
               />
               <CodeBlock
                 id="qs-next"
                 title="3. next.config.ts (or .mjs) — optional dev hook"
-                code={`import { withWidway } from '@wideway-studio/next-watch';\n\nexport default withWidway(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}', silent: false }\n);`}
+                code={`import { withNextDepWatcher } from 'next-depwatcher';\n\nexport default withNextDepWatcher(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}', silent: false }\n);`}
               />
               <p className="text-xs text-[#6E6E73]">
-                Tip: In CI or headless terminals, create a key in <strong>Hub → API Keys</strong> and pass <span className="font-mono text-[#1D1D1F]">WIDWAY_API_KEY</span> instead of interactive login. Set <span className="font-mono text-[#1D1D1F]">WIDWAY_DISABLE=1</span> to pause the config hook anytime.
+                Tip: In CI or headless terminals, create a key in <strong>Hub → API Keys</strong> and pass <span className="font-mono text-[#1D1D1F]">WIDWAY_API_KEY</span> instead of interactive login. Set <span className="font-mono text-[#1D1D1F]">NEXT_DEPWATCHER_DISABLE=1</span> (or <span className="font-mono text-[#1D1D1F]">WIDWAY_DISABLE=1</span>) to pause the config hook anytime.
+              </p>
+            </section>
+
+            {/* Migration from @wideway-studio/next-watch v1 */}
+            <section id="migration" className="scroll-mt-36 lg:scroll-mt-24 space-y-4">
+              <div className="rounded-[20px] border border-[#9A6700]/25 bg-[#FFF8E6] p-5 text-xs leading-relaxed text-[#5C3D00]">
+                <p className="font-semibold text-[#7D5200]">
+                  Deprecated in v2.0.0: <span className="font-mono">@wideway-studio/next-watch</span>
+                </p>
+                <p className="mt-1">
+                  Starting with v2.0.0, this package moved from the scoped <span className="font-mono">@wideway-studio/next-watch</span> name (last release <span className="font-mono">1.1.0</span>) to unscoped <span className="font-mono font-semibold">next-depwatcher</span> maintained by Hxrshrathore.
+                </p>
+              </div>
+              <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
+                Migrating from v1 (<span className="font-mono text-lg">@wideway-studio/next-watch</span>)
+              </h2>
+              <CodeBlock
+                id="mig-npm"
+                title="1. Replace the package (and remove any @wideway-studio:registry line from .npmrc)"
+                code={`npm uninstall @wideway-studio/next-watch\nnpm install --save-dev next-depwatcher\n# Or straight from this server's tarball:\n# npm install --save-dev ${registryUrl}next-depwatcher/-/latest.tgz`}
+              />
+              <CodeBlock
+                id="mig-config"
+                title="2. Update next.config.ts / next.config.mjs"
+                code={`// Before (v1)\n// import { withWidway } from '@wideway-studio/next-watch';\n\n// After (v2)\nimport { withNextDepWatcher } from 'next-depwatcher';\n\nexport default withNextDepWatcher(\n  { reactStrictMode: true },\n  { serverUrl: '${serverOrigin}' }\n);`}
+              />
+              <p className="text-xs text-[#6E6E73]">
+                Backwards compatibility: <span className="font-mono text-[#1D1D1F]">withWidway</span>, <span className="font-mono text-[#1D1D1F]">next-watch</span>/<span className="font-mono text-[#1D1D1F]">widway</span> CLI aliases, <span className="font-mono text-[#1D1D1F]">wdw_live_</span> API keys, and <span className="font-mono text-[#1D1D1F]">WIDWAY_*</span> env vars continue to work in v2.
               </p>
             </section>
 
@@ -436,27 +465,27 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
                   </thead>
                   <tbody className="divide-y divide-black/[0.05]">
                     <tr>
-                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch login</td>
+                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-depwatcher login</td>
                       <td className="py-3 pr-5 text-[#6E6E73]">Opens browser approval and saves your key to <span className="font-mono">~/.widway/config.json</span> (mode <span className="font-mono">0600</span>).</td>
                     </tr>
                     <tr>
-                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch init</td>
-                      <td className="py-3 pr-5 text-[#6E6E73]">Prints the <span className="font-mono">withWidway()</span> setup snippet for your repo.</td>
+                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-depwatcher init</td>
+                      <td className="py-3 pr-5 text-[#6E6E73]">Prints the <span className="font-mono">withNextDepWatcher()</span> setup snippet for your repo.</td>
                     </tr>
                     <tr>
-                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch scan</td>
+                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-depwatcher scan</td>
                       <td className="py-3 pr-5 text-[#6E6E73]">Statically scans manifests, lockfiles, <span className="font-mono">next.config.*</span>, and imports, then pushes results to your Hub.</td>
                     </tr>
                     <tr>
-                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch watch</td>
+                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-depwatcher watch</td>
                       <td className="py-3 pr-5 text-[#6E6E73]">Automatically re-scans whenever <span className="font-mono">package.json</span>, lockfiles, or Next config change.</td>
                     </tr>
                     <tr>
-                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch whoami</td>
+                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-depwatcher whoami</td>
                       <td className="py-3 pr-5 text-[#6E6E73]">Shows connected server, account email, and API key prefix.</td>
                     </tr>
                     <tr>
-                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-watch logout</td>
+                      <td className="py-3 pl-5 pr-4 font-mono font-semibold text-[#1D1D1F]">next-depwatcher logout</td>
                       <td className="py-3 pr-5 text-[#6E6E73]">Deletes local credentials from <span className="font-mono">~/.widway/config.json</span>.</td>
                     </tr>
                   </tbody>
@@ -515,12 +544,12 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
               <CodeBlock
                 id="mcp-claude"
                 title="Claude Code"
-                code={`claude mcp add --transport http next-watch "${serverOrigin}/mcp" \\\n  --header "Authorization: Bearer <YOUR_API_KEY>"`}
+                code={`claude mcp add --transport http next-depwatcher "${serverOrigin}/mcp" \\\n  --header "Authorization: Bearer <YOUR_API_KEY>"`}
               />
               <CodeBlock
                 id="mcp-cursor"
                 title=".cursor/mcp.json"
-                code={`{\n  "mcpServers": {\n    "next-watch": {\n      "url": "${serverOrigin}/mcp",\n      "headers": { "Authorization": "Bearer <YOUR_API_KEY>" }\n    }\n  }\n}`}
+                code={`{\n  "mcpServers": {\n    "next-depwatcher": {\n      "url": "${serverOrigin}/mcp",\n      "headers": { "Authorization": "Bearer <YOUR_API_KEY>" }\n    }\n  }\n}`}
               />
             </section>
 
@@ -579,7 +608,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
               <div className="flex items-center gap-2">
                 <Server className="h-5 w-5 text-[#0071E3]" />
                 <h2 className="font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F]">
-                  Self-Hosting next-watch
+                  Self-Hosting next-depwatcher
                 </h2>
               </div>
               <p className="text-sm leading-relaxed text-[#6E6E73]">
@@ -608,7 +637,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
               <CodeBlock
                 id="env-email"
                 title="Server secrets for live inbox delivery"
-                code={`RESEND_API_KEY=re_your_api_key_here\nALERT_FROM_EMAIL="next-watch Alerts <alerts@yourdomain.com>"`}
+                code={`RESEND_API_KEY=re_your_api_key_here\nALERT_FROM_EMAIL="next-depwatcher Alerts <alerts@yourdomain.com>"`}
               />
             </section>
 
@@ -625,13 +654,18 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
               </p>
               <CodeBlock
                 id="npm-step-1"
-                title="1. Authenticate & verify scope"
-                code={`cd packages/wid-way-next-watch\nnpm login\nnpm whoami\n\n# Ensure you own @wideway-studio on npmjs.com, or rename in package.json`}
+                title="1. Authenticate & check package availability"
+                code={`cd packages/wid-way-next-watch\nnpm login\nnpm whoami\nnpm view next-depwatcher name version   # 404 means the name is free to publish`}
               />
               <CodeBlock
                 id="npm-step-2"
-                title="2. Inspect archive & publish publicly"
+                title="2. Inspect archive & publish v2.0.0 publicly"
                 code={`npm pack --dry-run\nnpm publish --access public`}
+              />
+              <CodeBlock
+                id="npm-step-3"
+                title="3. Deprecate the old scoped package on npmjs.com"
+                code={`npm deprecate @wideway-studio/next-watch "Moved to unscoped next-depwatcher (v2.0.0). Run: npm uninstall @wideway-studio/next-watch && npm install -D next-depwatcher"`}
               />
               <CodeBlock
                 id="gh-packages"
@@ -643,7 +677,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
                 <span>
                   Built-in registry serves the latest archive directly at{' '}
                   <span className="break-all font-mono text-[#1D1D1F]">
-                    {serverOrigin}/registry/@wideway-studio/next-watch/-/latest.tgz
+                    {serverOrigin}/registry/next-depwatcher/-/latest.tgz
                   </span>
                 </span>
               </p>
@@ -659,7 +693,7 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
                   </h2>
                 </div>
                 <a
-                  href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+                  href="/registry/next-depwatcher/-/latest.tgz"
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#0077ED]"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -770,8 +804,8 @@ export const DocsPage: React.FC<DocsPageProps> = ({ standalone = false, onBack, 
           Back
         </button>
         <span className="inline-flex min-w-0 items-center gap-2 truncate font-display text-[15px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white sm:text-[17px]">
-          <BrandLogo size={22} title="next-watch logo" />
-          <span className="truncate">next-watch Docs</span>
+          <BrandLogo size={22} title="next-depwatcher logo" />
+          <span className="truncate">next-depwatcher Docs</span>
         </span>
         <div className="w-10 shrink-0 sm:w-16" aria-hidden="true" />
       </header>

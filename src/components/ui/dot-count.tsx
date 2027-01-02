@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 
 /*
- * Dot Count (next-watch edition):
+ * Dot Count (next-depwatcher edition):
  * Counts 0 → 100 in a dot matrix synchronized with the page's display font.
  * Each dot glides to the nearest target left-to-right, merging extras cleanly.
- * A 96-dot ring fills behind a glowing comet head, morphs into the `next-watch`
+ * A 96-dot ring fills behind a glowing comet head, morphs into the `next-depwatcher`
  * wordmark at 100, and opens a circular iris outward to reveal the hero.
  */
 
@@ -76,7 +76,7 @@ function hexToRgbTuple(ctx: CanvasRenderingContext2D, hex: string): string {
 }
 
 export function DotCount({
-  mark = 'next-watch',
+  mark = 'next-depwatcher',
   duration = 1.9,
   progress,
   color = '#0071E3',
@@ -461,7 +461,7 @@ export function DotCount({
     <div
       ref={box}
       role="progressbar"
-      aria-label="Loading next-watch"
+      aria-label="Loading next-depwatcher"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
@@ -479,7 +479,7 @@ export function DotCount({
             {caption}
           </p>
           <p className="text-[10.5px] text-[#AEAEB2] dark:text-[#5B6270]">
-            Wideway Studio · click to skip
+            next-depwatcher · click to skip
           </p>
         </div>
       )}

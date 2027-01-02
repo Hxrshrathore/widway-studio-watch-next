@@ -57,7 +57,7 @@ export async function POST(req: Request) {
         commitMessage:
           typeof body.commitMessage === 'string' && body.commitMessage.trim()
             ? body.commitMessage
-            : 'chore: install @wideway-studio/next-watch',
+            : 'chore: install next-depwatcher',
         prTitle: typeof body.prTitle === 'string' ? body.prTitle : undefined,
         prBody: typeof body.prBody === 'string' ? body.prBody : undefined,
       }

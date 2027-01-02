@@ -33,7 +33,7 @@ const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/;
 
 const ROOT_CHANGELOG_HEADER = `# Changelog
 
-All notable changes to **next-watch** (the Next.js 16 observatory web app) and **@wideway-studio/next-watch** (CLI & Next.js plugin) are documented in this file.
+All notable changes to **next-depwatcher** (the Next.js 16 observatory web app and unscoped \`next-depwatcher\` CLI & plugin by Hxrshrathore) are documented in this file.
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and is automatically updated on every release via \`scripts/release.mjs\` and GitHub Actions.
 `;
@@ -233,7 +233,7 @@ function updateRootChangelog(version, date, groups) {
   if (!fs.existsSync(ROOT_CHANGELOG_PATH)) {
     const baseline =
       version !== '1.0.0'
-        ? `\n\n---\n\n## [1.0.0] — 2026-12\n\n### Added\n- Initial release of next-watch observatory and \`@wideway-studio/next-watch\` CLI/plugin.\n`
+        ? `\n\n---\n\n## [1.0.0] — 2026-12\n\n### Added\n- Initial release of next-depwatcher observatory and \`next-depwatcher\` CLI/plugin.\n`
         : '';
     fs.writeFileSync(ROOT_CHANGELOG_PATH, `${ROOT_CHANGELOG_HEADER}\n${entry}${baseline}\n`, 'utf8');
     return;
@@ -255,7 +255,7 @@ function updateRootChangelog(version, date, groups) {
 function updatePackageChangelog(version, date, groups) {
   const entry = buildChangelogEntry(version, date, groups);
   if (!fs.existsSync(WATCH_CHANGELOG_PATH)) {
-    const header = `# Changelog\n\nAll notable changes to \`@wideway-studio/next-watch\` are documented in this file.\n\nThe format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n## [Unreleased]\n\n---\n\n`;
+    const header = `# Changelog\n\nAll notable changes to \`next-depwatcher\` are documented in this file.\n\nThe format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n## [Unreleased]\n\n---\n\n`;
     fs.writeFileSync(WATCH_CHANGELOG_PATH, `${header}${entry}\n`, 'utf8');
     return;
   }
@@ -304,14 +304,14 @@ function getTarballMetadata(tarballPath) {
 
 function buildReleaseNotes({ version, date, lastTag, bump, groups, tarballMeta, appUrl }) {
   const lines = [
-    `# next-watch v${version}`,
+    `# next-depwatcher v${version}`,
     '',
     `**Released:** ${date} · **Bump:** \`${bump}\` · **Previous tag:** ${lastTag ? `\`${lastTag}\`` : 'none (initial automated release)'}`,
     '',
     '| Artifact | Version |',
     '| --- | --- |',
-    `| Web App (\`next-watch\`) | \`${version}\` |`,
-    `| npm Package (\`@wideway-studio/next-watch\`) | \`${version}\` |`,
+    `| Web App (\`next-depwatcher\`) | \`${version}\` |`,
+    `| npm Package (\`next-depwatcher\`) | \`${version}\` |`,
     '',
     '## Highlights & Changes',
     '',
@@ -325,21 +325,18 @@ function buildReleaseNotes({ version, date, lastTag, bump, groups, tarballMeta, 
   }
 
   lines.push(
-    '## Install `@wideway-studio/next-watch`',
+    '## Install `next-depwatcher`',
     '',
-    '### Built-in self-hosted registry',
-    '```ini',
-    '# .npmrc',
-    `@wideway-studio:registry=${appUrl}/registry/`,
-    '```',
+    '### From npm or self-hosted registry',
     '```bash',
-    `npm install -D @wideway-studio/next-watch@${version}`,
+    `npm install -D next-depwatcher@${version}`,
+    `# Or directly from tarball: ${appUrl}/registry/next-depwatcher/-/next-depwatcher-${version}.tgz`,
     '```',
     '',
     '### Local CLI usage',
     '```bash',
-    'npx next-watch scan',
-    'npx next-watch watch',
+    'npx next-depwatcher scan',
+    'npx next-depwatcher watch',
     '```',
     ''
   );
@@ -441,7 +438,7 @@ function main() {
   });
 
   if (opts.dryRun) {
-    console.log('--- DRY RUN: next-watch release preview ---');
+    console.log('--- DRY RUN: next-depwatcher release preview ---');
     console.log(`Current root version:    ${rootPkg.version}`);
     console.log(`Current package version: ${watchPkg.version}`);
     console.log(`Last git tag:            ${lastTag || '(none)'}`);

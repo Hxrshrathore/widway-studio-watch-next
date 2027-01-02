@@ -13,7 +13,7 @@ export const ONBOARDING_STEPS: readonly OnboardingStepMeta[] = [
     id: 'welcome',
     label: 'Goals',
     shortLabel: 'Goals',
-    title: 'What are you protecting with next-watch?',
+    title: 'What are you protecting with next-depwatcher?',
     description: 'Pick what you plan to monitor so we can highlight the right setup steps.',
   },
   {

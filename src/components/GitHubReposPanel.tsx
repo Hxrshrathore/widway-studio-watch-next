@@ -235,7 +235,7 @@ export const GitHubReposPanel: React.FC<GitHubReposPanelProps> = ({
             Connect GitHub to sync every repository
           </h2>
           <p className="max-w-xl text-xs leading-relaxed text-[#6E6E73]">
-            Sign in with GitHub to automatically scan your repositories into this dashboard, pick any branch, and let AI install <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span> with one click.
+            Sign in with GitHub to automatically scan your repositories into this dashboard, pick any branch, and let AI install <span className="font-mono text-[#1D1D1F]">next-depwatcher</span> with one click.
           </p>
           {error && (
             <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-[#D70015]">

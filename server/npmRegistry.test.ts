@@ -4,8 +4,14 @@ import path from 'node:path';
 import {
   buildRegistryPackument,
   computeTarballFileId,
+  DEPRECATED_LEGACY_PKG_NAME,
+  DEPRECATED_LEGACY_LAST_VERSION,
+  DEPRECATION_MESSAGE,
   getBuiltinPackageRecord,
+  getPackageRecord,
+  getPackageTarballBuffer,
   isValidRegistryTarballPath,
+  publishRegistryPackage,
   sanitizeTarballFilename,
   searchRegistryPackages,
   validatePackageName,
@@ -13,7 +19,8 @@ import {
 import { buildPackageTarball, buildPackument } from './tarball.ts';
 
 test('validatePackageName accepts valid npm names and blocks traversal', () => {
-  assert.equal(validatePackageName('@wideway-studio/next-watch').valid, true);
+  assert.equal(validatePackageName('next-depwatcher').valid, true);
+  assert.equal(validatePackageName('@acme/next-depwatcher').valid, true);
   assert.equal(validatePackageName('my-pkg-1').valid, true);
   assert.equal(validatePackageName('../etc/passwd').valid, false);
   assert.equal(validatePackageName('@scope/../../secret').valid, false);
@@ -34,16 +41,16 @@ test('searchRegistryPackages and packument builder return npm-compatible metadat
   const builtin = getBuiltinPackageRecord();
   const packument = buildRegistryPackument(builtin, 'https://example.test');
   const latestVer = builtin.distTags.latest;
-  assert.equal(packument.name, '@wideway-studio/next-watch');
+  assert.equal(packument.name, 'next-depwatcher');
   assert.equal(packument['dist-tags'].latest, latestVer);
   const v = (packument.versions as Record<string, { dist: { integrity: string; tarball: string } }>)[latestVer];
   assert.ok(v.dist.integrity.startsWith('sha512-'));
-  assert.ok(v.dist.tarball.includes('/registry/@wideway-studio/next-watch/-/'));
-  assert.equal(sanitizeTarballFilename('@wideway-studio/next-watch', latestVer), `next-watch-${latestVer}.tgz`);
+  assert.ok(v.dist.tarball.includes('/registry/next-depwatcher/-/'));
+  assert.equal(sanitizeTarballFilename('next-depwatcher', latestVer), `next-depwatcher-${latestVer}.tgz`);
 
-  const found = searchRegistryPackages([builtin], 'next-watch');
+  const found = searchRegistryPackages([builtin], 'next-depwatcher');
   assert.equal(found.length, 1);
-  assert.equal(found[0].package.name, '@wideway-studio/next-watch');
+  assert.equal(found[0].package.name, 'next-depwatcher');
 
   const empty = searchRegistryPackages([builtin], 'nonexistent-xyz-pkg');
   assert.equal(empty.length, 0);
@@ -60,6 +67,42 @@ test('buildPackageTarball produces deterministic checksums and canonical tarball
   const ver = packument['dist-tags'].latest;
   assert.equal(
     packument.versions[ver].dist.tarball,
-    `https://example.test/registry/@wideway-studio/next-watch/-/next-watch-${ver}.tgz`
+    `https://example.test/registry/next-depwatcher/-/next-depwatcher-${ver}.tgz`
   );
+});
+
+test('deprecated legacy package @wideway-studio/next-watch serves deprecation metadata and blocks overwrite', () => {
+  const legacy = getPackageRecord(DEPRECATED_LEGACY_PKG_NAME);
+  assert.ok(legacy);
+  assert.equal(legacy.name, DEPRECATED_LEGACY_PKG_NAME);
+  assert.equal(legacy.replacedBy, 'next-depwatcher');
+  assert.equal(legacy.deprecated, DEPRECATION_MESSAGE);
+
+  const packument = buildRegistryPackument(legacy, 'https://example.test') as {
+    deprecated?: string;
+    replacedBy?: string;
+    versions: Record<string, { deprecated?: string; dist: { tarball: string } }>;
+  };
+  assert.equal(packument.deprecated, DEPRECATION_MESSAGE);
+  assert.equal(packument.replacedBy, 'next-depwatcher');
+  assert.equal(packument.versions[DEPRECATED_LEGACY_LAST_VERSION].deprecated, DEPRECATION_MESSAGE);
+  assert.ok(
+    packument.versions[DEPRECATED_LEGACY_LAST_VERSION].dist.tarball.includes(
+      `/registry/${DEPRECATED_LEGACY_PKG_NAME}/-/next-watch-${DEPRECATED_LEGACY_LAST_VERSION}.tgz`
+    )
+  );
+
+  const tb = getPackageTarballBuffer(DEPRECATED_LEGACY_PKG_NAME, `next-watch-${DEPRECATED_LEGACY_LAST_VERSION}.tgz`);
+  assert.ok(tb);
+  assert.equal(tb.deprecated, DEPRECATION_MESSAGE);
+  assert.equal(tb.replacedBy, 'next-depwatcher');
+
+  const blocked = publishRegistryPackage({
+    pkgName: DEPRECATED_LEGACY_PKG_NAME,
+    ownerId: 'user-1',
+    ownerLabel: 'tester',
+    payload: { versions: { '1.1.1': {} } },
+  });
+  assert.equal(blocked.ok, false);
+  if (!blocked.ok) assert.equal(blocked.status, 403);
 });

@@ -34,6 +34,8 @@ interface RegistryPackageSummary {
   integrity: string;
   tarballUrl: string;
   packumentUrl: string;
+  deprecated?: string;
+  replacedBy?: string;
 }
 
 interface TarballInfo {
@@ -45,6 +47,8 @@ interface TarballInfo {
   files: string[];
   registryUrl: string;
   tarballUrl: string;
+  replaces?: string;
+  deprecationNotice?: string;
 }
 
 interface RegistryPageProps {
@@ -60,6 +64,7 @@ function formatBytes(bytes: number): string {
 export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
   const [info, setInfo] = useState<TarballInfo | null>(null);
   const [packages, setPackages] = useState<RegistryPackageSummary[]>([]);
+  const [deprecatedPackages, setDeprecatedPackages] = useState<RegistryPackageSummary[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState<'install' | 'publish'>('install');
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +83,9 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
       .then(([tb, pkgList]) => {
         if (tb) setInfo(tb as TarballInfo);
         if (pkgList?.packages) setPackages(pkgList.packages as RegistryPackageSummary[]);
+        if (pkgList?.deprecatedPackages) {
+          setDeprecatedPackages(pkgList.deprecatedPackages as RegistryPackageSummary[]);
+        }
       })
       .catch(() => setError('Unable to reach the registry endpoint.'));
   }, []);
@@ -145,8 +153,8 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
     typeof window !== 'undefined' ? window.location.origin : 'https://widway-studio-watch-next.vercel.app';
   const registryUrl = info?.registryUrl || `${origin}/registry/`;
   const serverOrigin = registryUrl.replace(/\/registry\/?$/, '');
-  const installSnippet = `@wideway-studio:registry=${registryUrl}`;
-  const cliSnippet = `npm install --save-dev @wideway-studio/next-watch\nnpx next-watch login --server ${serverOrigin}\nnpx next-watch scan`;
+  const installSnippet = `npm install --save-dev ${registryUrl}next-depwatcher/-/latest.tgz`;
+  const cliSnippet = `npx next-depwatcher login --server ${serverOrigin}\nnpx next-depwatcher scan`;
   const publishSnippet = `# Configure token from your Developer Hub API Keys\necho "${registryUrl.replace(/^https?:/, '')}:_authToken=wdw_live_YOUR_KEY" >> .npmrc\n\n# Publish any scoped or unscoped package to this registry\nnpm publish --registry ${registryUrl}`;
 
   return (
@@ -159,7 +167,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="min-w-0">
             <h1 className="break-all font-display text-2xl font-semibold tracking-[-0.03em] text-[#1D1D1F] sm:break-normal sm:text-5xl">
-              {info?.name || '@wideway-studio/next-watch'}
+              {info?.name || 'next-depwatcher'}
             </h1>
             <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
               Live npm-compatible registry supporting <span className="font-mono text-[#1D1D1F]">packument</span>,{' '}
@@ -169,7 +177,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
           </div>
           <div className="flex shrink-0 flex-wrap gap-2.5">
             <a
-              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+              href="/registry/next-depwatcher/-/latest.tgz"
               className="inline-flex items-center gap-2 rounded-full bg-[#0071E3] px-5 py-2.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ED]"
             >
               <Download className="h-3.5 w-3.5" />
@@ -192,6 +200,28 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
           {error}
         </div>
       )}
+
+      {/* Deprecated v1 Package & npm Coming Soon Notice */}
+      <section className="rounded-[20px] border border-[#9A6700]/25 bg-[#FFF8E6] px-4 py-4 text-xs text-[#5C3D00] sm:px-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div className="space-y-1">
+            <p className="font-semibold text-[#7D5200]">
+              Coming soon on npmjs.com · <span className="font-mono">@wideway-studio/next-watch</span> is deprecated
+            </p>
+            <p className="leading-relaxed">
+              The public npmjs.com release of <span className="font-mono font-semibold">next-depwatcher</span> (v2.0.0) is paused briefly for an npm account security cooldown. Install right now via this server&apos;s <span className="font-mono">.tgz</span> tarball URL below — full deprecation of the old scoped package will follow once the cooldown lifts.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => copyText('migrate-tarball', `npm uninstall @wideway-studio/next-watch && npm install --save-dev ${registryUrl}next-depwatcher/-/latest.tgz`)}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#9A6700]/30 bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#7D5200] hover:bg-[#FFFDF6]"
+          >
+            {copiedKey === 'migrate-tarball' ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+            {copiedKey === 'migrate-tarball' ? 'Copied' : 'Copy preview cmd'}
+          </button>
+        </div>
+      </section>
 
       {/* Package Metadata KPI Strip */}
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -233,7 +263,7 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             Latest Version
           </p>
           <p className="mt-2 font-mono text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] tabular-nums">
-            {info ? `v${info.version}` : 'v1.0.0'}
+            {info ? `v${info.version}` : 'v2.0.0'}
           </p>
         </div>
       </section>
@@ -312,6 +342,49 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
             ))}
           </ul>
         )}
+
+        {deprecatedPackages.length > 0 && (
+          <div className="border-t border-black/[0.06] bg-[#FFFDF6] px-4 py-4 sm:px-6">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#7D5200]">
+              Deprecated Legacy Aliases
+            </p>
+            <ul className="space-y-3">
+              {deprecatedPackages.map((pkg) => (
+                <li
+                  key={pkg.name}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-[#9A6700]/20 bg-white/80 p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="break-all font-mono text-xs font-semibold text-[#5C3D00] line-through">
+                        {pkg.name}
+                      </span>
+                      <span className="rounded-full bg-[#9A6700]/15 px-2 py-0.5 text-[10px] font-semibold text-[#7D5200]">
+                        Deprecated · v{pkg.latest}
+                      </span>
+                      {pkg.replacedBy && (
+                        <span className="text-[11px] text-[#6E6E73]">
+                          → replaced by <span className="font-mono font-semibold text-[#1D1D1F]">{pkg.replacedBy}</span>
+                        </span>
+                      )}
+                    </div>
+                    {pkg.deprecated && (
+                      <p className="text-[11px] leading-relaxed text-[#7D5200]">{pkg.deprecated}</p>
+                    )}
+                  </div>
+                  <a
+                    href={pkg.packumentUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 rounded-full border border-[#9A6700]/25 bg-white px-3 py-1.5 text-[11px] font-medium text-[#7D5200] hover:bg-[#FFF8E6]"
+                  >
+                    Deprecation JSON
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Install & Publish Commands */}
@@ -369,14 +442,14 @@ export const RegistryPage: React.FC<RegistryPageProps> = ({ onNavigate }) => {
               >
                 <div>
                   <p className="text-xs font-medium text-[#6E6E73]">
-                    1. Add to <span className="font-mono text-[#1D1D1F]">.npmrc</span>
+                    1. Install directly from this registry (no <span className="font-mono text-[#1D1D1F]">.npmrc</span> override needed)
                   </p>
                   <pre className="mt-2 overflow-x-auto rounded-xl border border-black/[0.06] bg-[#F5F5F7] p-4 font-mono text-xs text-[#1D1D1F]">
                     <code>{installSnippet}</code>
                   </pre>
                 </div>
                 <div>
-                  <p className="text-xs font-medium text-[#6E6E73]">2. Install &amp; run scan</p>
+                  <p className="text-xs font-medium text-[#6E6E73]">2. Login &amp; run scan</p>
                   <pre className="mt-2 overflow-x-auto rounded-xl border border-black/[0.06] bg-[#F5F5F7] p-4 font-mono text-xs leading-relaxed text-[#1D1D1F]">
                     <code>{cliSnippet}</code>
                   </pre>

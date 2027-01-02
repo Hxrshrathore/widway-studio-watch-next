@@ -276,7 +276,7 @@ export const FindingsView: React.FC<FindingsViewProps> = ({ snapshot, onSelectNo
         <div className="apple-card overflow-hidden rounded-[22px]">
           {!snapshot.hiddenDependencies || snapshot.hiddenDependencies.length === 0 ? (
             <div className="px-6 py-12 text-center text-xs text-[#86868B]">
-              No hidden dependencies, phantom imports, shadowed versions, or lifecycle hooks detected in this snapshot. Sync with <span className="font-mono">@wideway-studio/next-watch</span> to inspect source files and <span className="font-mono">next.config.*</span>.
+              No hidden dependencies, phantom imports, shadowed versions, or lifecycle hooks detected in this snapshot. Sync with <span className="font-mono">next-depwatcher</span> to inspect source files and <span className="font-mono">next.config.*</span>.
             </div>
           ) : (
             <div className="divide-y divide-black/[0.05]">

@@ -15,7 +15,7 @@ export interface PackageMeta {
 }
 
 /**
- * Reads `@wideway-studio/next-watch` metadata directly from its package.json so
+ * Reads `next-depwatcher` metadata directly from its package.json so
  * the built-in npm registry, tarball downloads, and API routes always stay in sync
  * after automated version bumps.
  */
@@ -23,32 +23,34 @@ export function getPackageMeta(): PackageMeta {
   try {
     const raw = JSON.parse(fs.readFileSync(PKG_JSON_PATH, 'utf8')) as Partial<PackageMeta>;
     return {
-      name: typeof raw.name === 'string' && raw.name ? raw.name : '@wideway-studio/next-watch',
-      version: typeof raw.version === 'string' && raw.version ? raw.version : '1.0.0',
+      name: typeof raw.name === 'string' && raw.name ? raw.name : 'next-depwatcher',
+      version: typeof raw.version === 'string' && raw.version ? raw.version : '2.0.0',
       description:
         typeof raw.description === 'string' && raw.description
           ? raw.description
-          : 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+          : 'Zero-script Next.js & npm hidden dependency watcher by Hxrshrathore.',
       license: typeof raw.license === 'string' && raw.license ? raw.license : 'MIT',
       bin:
         raw.bin && typeof raw.bin === 'object'
           ? raw.bin
           : {
-              'next-watch': './bin/widway.mjs',
-              widway: './bin/widway.mjs',
-              'wid-way-watch': './bin/widway.mjs',
+              'next-depwatcher': 'bin/widway.mjs',
+              'next-watch': 'bin/widway.mjs',
+              widway: 'bin/widway.mjs',
+              'wid-way-watch': 'bin/widway.mjs',
             },
     };
   } catch {
     return {
-      name: '@wideway-studio/next-watch',
-      version: '1.0.0',
-      description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+      name: 'next-depwatcher',
+      version: '2.0.0',
+      description: 'Zero-script Next.js & npm hidden dependency watcher by Hxrshrathore.',
       license: 'MIT',
       bin: {
-        'next-watch': './bin/widway.mjs',
-        widway: './bin/widway.mjs',
-        'wid-way-watch': './bin/widway.mjs',
+        'next-depwatcher': 'bin/widway.mjs',
+        'next-watch': 'bin/widway.mjs',
+        widway: 'bin/widway.mjs',
+        'wid-way-watch': 'bin/widway.mjs',
       },
     };
   }
@@ -155,7 +157,7 @@ export function buildPackument(origin: string) {
     name: meta.name,
     'dist-tags': { latest: meta.version },
     description: meta.description,
-    readme: 'Install via `npm i @wideway-studio/next-watch` using your next-watch registry URL (Wideway Studio · https://wideway-studio.vercel.app/).',
+    readme: 'Install via `npm i -D next-depwatcher` (maintained by Hxrshrathore · https://github.com/Hxrshrathore).',
     versions: {
       [meta.version]: {
         name: meta.name,

@@ -262,7 +262,7 @@ export async function neonUpsertSubscription(sub: {
 }): Promise<NeonSubscriptionRecord | null> {
   const sql = getNeonSql();
   if (!sql) return null;
-  await neonEnsureUser({ userId: sub.userId, email: sub.email || `${sub.userId}@next-watch.local` });
+  await neonEnsureUser({ userId: sub.userId, email: sub.email || `${sub.userId}@next-depwatcher.local` });
   await sql`
     INSERT INTO subscriptions (
       user_id, tier, billing_cycle, status, reporting_mode, billing_provider,
@@ -612,7 +612,7 @@ export async function neonMarkNotificationsRead(ownerId: string, notificationId:
 export async function neonInsertReport(rec: NeonReportRecord, retentionDays: number): Promise<void> {
   const sql = getNeonSql();
   if (!sql) return;
-  await neonEnsureUser({ userId: rec.ownerId, email: `${rec.ownerId}@next-watch.local` });
+  await neonEnsureUser({ userId: rec.ownerId, email: `${rec.ownerId}@next-depwatcher.local` });
   const expiresAt = new Date(Date.now() + Math.max(1, retentionDays) * 86400 * 1000).toISOString();
   await sql`
     INSERT INTO dependency_reports (

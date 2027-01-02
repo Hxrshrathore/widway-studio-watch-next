@@ -1,7 +1,8 @@
 {
-  "name": "@wideway-studio/next-watch",
-  "version": "1.3.0",
-  "description": "Zero-script Next.js & npm hidden dependency watcher by Wideway Studio (Ranchi).",
+  "name": "next-depwatcher",
+  "version": "2.0.0",
+  "description": "Zero-script Next.js & npm hidden dependency watcher by Hxrshrathore.",
+  "author": "Hxrshrathore (https://github.com/Hxrshrathore)",
   "type": "module",
   "main": "./index.mjs",
   "types": "./index.d.ts",
@@ -12,11 +13,20 @@
     }
   },
   "bin": {
-    "next-watch": "./bin/widway.mjs",
-    "widway": "./bin/widway.mjs",
-    "wid-way-watch": "./bin/widway.mjs"
+    "next-depwatcher": "bin/widway.mjs",
+    "next-watch": "bin/widway.mjs",
+    "widway": "bin/widway.mjs",
+    "wid-way-watch": "bin/widway.mjs"
   },
   "homepage": "https://widway-studio-watch-next.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hxrshrathore/widway-studio-watch-next.git",
+    "directory": "packages/wid-way-next-watch"
+  },
+  "bugs": {
+    "url": "https://github.com/Hxrshrathore/widway-studio-watch-next/issues"
+  },
   "files": [
     "index.mjs",
     "index.d.ts",
@@ -40,7 +50,7 @@
     "osv",
     "hidden-deps",
     "phantom-dependencies",
-    "wid-way"
+    "next-depwatcher"
   ],
   "license": "MIT",
   "engines": {

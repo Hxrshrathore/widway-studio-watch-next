@@ -1197,7 +1197,7 @@ export function simulateFixedRescan(base: ScanSnapshot, onlyNonMajor = true): Sc
 }
 
 /**
- * Curated benchmark evaluations comparing Wid-way's OSV + npm registry pipeline
+ * Curated benchmark evaluations comparing Hxrshrathore's OSV + npm registry pipeline
  * against `npm audit --json` baselines on 5 reproducible fixture repositories.
  */
 export const AUDIT_BENCHMARKS: AuditBenchmarkProject[] = [

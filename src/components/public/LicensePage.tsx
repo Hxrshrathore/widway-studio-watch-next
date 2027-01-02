@@ -3,7 +3,7 @@ import { Check, Copy, Scale } from 'lucide-react';
 
 const MIT_LICENSE_TEXT = `MIT License
 
-Copyright (c) 2026 Wideway Studio (Ranchi, Jharkhand · https://wideway-studio.vercel.app/)
+Copyright (c) 2026 Hxrshrathore (https://github.com/Hxrshrathore)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -47,7 +47,7 @@ export const LicensePage: React.FC = () => {
           MIT License
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span> is released
+          <span className="font-mono text-[#1D1D1F]">next-depwatcher</span> is released
           under the permissive MIT License.
         </p>
       </header>

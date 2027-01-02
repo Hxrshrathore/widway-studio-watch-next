@@ -1,17 +1,20 @@
 <div align="center">
 
-# next-watch
+# next-depwatcher
 
 **Every dependency. Even the hidden ones.**
 
-Zero-script Next.js & npm hidden-dependency observatory, self-hosted npm registry, AI upgrade planner, and MCP coding-agent server by **Wideway Studio** (Ranchi, Jharkhand).
+Zero-script Next.js & npm hidden-dependency observatory, self-hosted npm registry, AI upgrade planner, and MCP coding-agent server by **Hxrshrathore** (GitHub).
 
 [Live App](https://widway-studio-watch-next.vercel.app) · [npm Package Guide](./packages/wid-way-next-watch/README.md) · [Changelog](./CHANGELOG.md) · [Latest Release Notes](./RELEASE_NOTES.md) · [Publish Guide](./packages/wid-way-next-watch/PUBLISH.md)
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16.5-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?logo=typescript&logoColor=white)
-![Package](https://img.shields.io/badge/%40wideway--studio%2Fnext--watch-MIT-0071E3)
+![Package](https://img.shields.io/badge/next--depwatcher-MIT-0071E3)
 ![Automated Releases](https://img.shields.io/badge/releases-automated-248A3D)
+
+> **v2.0.0 Migration Notice:** The scoped package **`@wideway-studio/next-watch`** (last release `1.1.0`) is **deprecated** and has moved to unscoped **`next-depwatcher`** (`v2.0.0+`).
+> Run `npm uninstall @wideway-studio/next-watch && npm install --save-dev next-depwatcher`, remove any `@wideway-studio:registry=...` line from `.npmrc`, and switch imports from `withWidway` to `withNextDepWatcher` (legacy exports/CLI aliases stay compatible during transition).
 
 </div>
 
@@ -19,14 +22,14 @@ Zero-script Next.js & npm hidden-dependency observatory, self-hosted npm registr
 
 ## Overview
 
-**next-watch** combines two tightly integrated pieces in one repository:
+**next-depwatcher** combines two tightly integrated pieces in one repository:
 
 1. **Observatory Web App (Next.js 16 App Router, Turbopack)** — Interactive 3D dependency graph, deterministic risk scoring, rescan diffs, benchmark metrics, developer hub, billing (Polar / Razorpay), real-time SSE alerts, built-in npm-compatible `/registry/`, and Streamable HTTP `/mcp` server for AI coding agents.
-2. **`@wideway-studio/next-watch` (CLI & Next.js Plugin)** — Lightweight, zero-dependency, zero-script package in [`packages/wid-way-next-watch`](./packages/wid-way-next-watch) that statically scans manifests, lockfiles, `next.config.*`, and source imports without executing untrusted install scripts.
+2. **`next-depwatcher` (CLI & Next.js Plugin)** — Lightweight, zero-dependency, zero-script package in [`packages/wid-way-next-watch`](./packages/wid-way-next-watch) that statically scans manifests, lockfiles, `next.config.*`, and source imports without executing untrusted install scripts.
 
 ```mermaid
 flowchart LR
-  Dev["Next.js App + @wideway-studio/next-watch"] -->|CLI / withWidway hook| API["Next.js 16 API Routes"]
+  Dev["Next.js App + next-depwatcher"] -->|CLI / withWidway hook| API["Next.js 16 API Routes"]
   Agent["Claude Code / Cursor / VS Code"] -->|Streamable HTTP + API key| MCP["/mcp Server (Pro / Self-Host)"]
   API --> Free["Upstash Redis (Free · 3-day TTL)"]
   API --> Pro["NeonDB Postgres (Pro · 90-day)"]
@@ -42,7 +45,7 @@ flowchart LR
 - **Hidden Dependency Radar (5 static checks)** — Phantom imports missing from `package.json`, `next.config.*` build plugins, shadowed duplicate lockfile versions, risky lifecycle hooks (`preinstall`/`install`/`postinstall`/`prepare`), and manual `overrides`/`resolutions` pins.
 - **Interactive 3D Observatory** — Orbitable Three.js dependency graph with severity filters, viewport-clamped mobile tooltips, and node inspector drawer.
 - **Deterministic Risk Scoring** — Pure factual scoring (`0–100`, tiers `P0–P3`) combining CVSS/OSV severity, depth exposure, dependency scope, lag, deprecation, license category, and fixability. AI never overrides version or severity facts.
-- **AI Upgrade Planner & GitHub One-Click Installer** — Separates safe patch/minor/override bumps from breaking majors, and opens ready-to-review PRs installing `@wideway-studio/next-watch` on any branch.
+- **AI Upgrade Planner & GitHub One-Click Installer** — Separates safe patch/minor/override bumps from breaking majors, and opens ready-to-review PRs installing `next-depwatcher` on any branch.
 - **Built-in npm-Compatible Registry (`/registry/`)** — Serves packument metadata, `/-/v1/search`, tarball downloads with SHA-1/SHA-512 integrity, and authenticated `npm publish`. Dynamically tracks `packages/wid-way-next-watch/package.json`.
 - **MCP Server (`/mcp`)** — 8 coding-agent tools, 3 resources, and 2 guided prompts scoped strictly to the caller's `wdw_live_` API key (Pro & Self-Host).
 - **Mobile-First Responsive UI** — Safe-area-aware layouts, `dvh` sizing, `16px` mobile form controls, touch-friendly `pan-y` 3D hero orb, sticky horizontal Docs pill bar with scroll-spy, and responsive Studio views.
@@ -50,41 +53,45 @@ flowchart LR
 
 ---
 
-## Install `@wideway-studio/next-watch` in Another Next.js App
+### Built-in Registry Deprecation (`@wideway-studio/next-watch` → `next-depwatcher`)
 
-No npmjs.com account is required — you can install directly from this server's built-in registry:
+The built-in `/registry/` endpoint serves an npm-compatible **deprecation packument** for `@wideway-studio/next-watch` (`deprecated` field + `replacedBy: "next-depwatcher"` + HTTP `Warning: 299` header on tarball requests) and blocks publishing/overwriting the legacy package (`403`).
 
-1. **Add `.npmrc` to your Next.js project:**
-   ```ini
-   @wideway-studio:registry=https://widway-studio-watch-next.vercel.app/registry/
-   ```
-2. **Install the watcher:**
+See [`packages/wid-way-next-watch/PUBLISH.md`](./packages/wid-way-next-watch/PUBLISH.md) for the step-by-step npmjs.com creation, publishing, provenance, and `npm deprecate` guide.
+
+---
+
+## Install `next-depwatcher` in Another Next.js App
+
+No npmjs.com account is required — you can install directly from this server's built-in registry tarball (no `.npmrc` override needed):
+
+1. **Install the watcher:**
    ```bash
-   npm install --save-dev @wideway-studio/next-watch
+   npm install --save-dev https://widway-studio-watch-next.vercel.app/registry/next-depwatcher/-/latest.tgz
    ```
-3. **Wrap `next.config.mjs` (or `next.config.ts`):**
+2. **Wrap `next.config.mjs` (or `next.config.ts`):**
    ```js
-   import { withWidway } from '@wideway-studio/next-watch';
+   import { withNextDepWatcher } from 'next-depwatcher';
 
-   export default withWidway(
+   export default withNextDepWatcher(
      { reactStrictMode: true },
      { serverUrl: 'https://widway-studio-watch-next.vercel.app' }
    );
    ```
-4. **Authenticate & run a scan:**
+3. **Authenticate & run a scan:**
    ```bash
    # Recommended in CI or serverless deployments (key from Hub → API Keys):
    export WIDWAY_API_KEY="wdw_live_YOUR_KEY"
-   npx next-watch scan
+   npx next-depwatcher scan
 
    # Fail CI if findings meet or exceed HIGH severity (optional JSON output):
-   npx next-watch scan --fail-on HIGH --json
+   npx next-depwatcher scan --fail-on HIGH --json
 
    # Watch manifests for changes in dev:
-   npx next-watch watch
+   npx next-depwatcher watch
    ```
 
-> **Local tarball alternative:** Run `npm pack ./packages/wid-way-next-watch` and install the generated `.tgz` directly via `npm install -D ./wideway-studio-next-watch-<version>.tgz`.
+> **Local tarball alternative:** Run `npm pack ./packages/wid-way-next-watch` and install the generated `.tgz` directly via `npm install -D ./next-depwatcher-<version>.tgz`.
 
 See [`packages/wid-way-next-watch/README.md`](./packages/wid-way-next-watch/README.md) for full CLI flags, GitHub Actions CI examples, and MCP configuration snippets.
 
@@ -169,9 +176,9 @@ Both **`package.json`** (root web app) and **`packages/wid-way-next-watch/packag
    - Root [`CHANGELOG.md`](./CHANGELOG.md)
    - Package [`packages/wid-way-next-watch/CHANGELOG.md`](./packages/wid-way-next-watch/CHANGELOG.md) (promotes `## [Unreleased]` notes!)
    - Root [`RELEASE_NOTES.md`](./RELEASE_NOTES.md) with artifact SHA-256 & SHA-512 integrity
-4. Packs `@wideway-studio/next-watch` into a `.tgz` archive + `.sha256` checksum.
+4. Packs `next-depwatcher` into a `.tgz` archive + `.sha256` checksum.
 5. Commits release files as `github-actions[bot]` with `[skip ci]`, tags `vX.Y.Z`, and creates/updates the **GitHub Release** attaching both `.tgz` and `.sha256`.
-6. **GitHub Packages publish (automatic):** Copies the package to a temp dir, rewrites only the temp `package.json` scope to `@<owner>/next-watch` (keeping `@wideway-studio/next-watch` untouched in the repo), and publishes to `https://npm.pkg.github.com` using the built-in `GITHUB_TOKEN`.
+6. **GitHub Packages publish (automatic):** Copies the package to a temp dir, rewrites only the temp `package.json` scope to `@<owner>/next-depwatcher` (keeping `next-depwatcher` untouched in the repo), and publishes to `https://npm.pkg.github.com` using the built-in `GITHUB_TOKEN`.
 7. **Optional npmjs.com publish:** Add `NPM_TOKEN` in **GitHub Repo → Settings → Secrets → Actions** and releases automatically run `npm publish --access public --provenance`. Without `NPM_TOKEN`, the step skips cleanly.
 
 ### Manual Release Commands
@@ -201,4 +208,4 @@ You can also trigger **Actions → Automated Release → Run workflow** manually
 
 ## License
 
-MIT © 2026 **Wideway Studio** (Ranchi, Jharkhand · [wideway-studio.vercel.app](https://wideway-studio.vercel.app/)).
+MIT © 2026 **Hxrshrathore** ([github.com/Hxrshrathore](https://github.com/Hxrshrathore)).

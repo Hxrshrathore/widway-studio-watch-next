@@ -240,7 +240,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       ? 'Welcome back'
       : step === 'signup'
         ? 'Create your account'
-        : 'Sign in to next-watch';
+        : 'Sign in to next-depwatcher';
 
   const subtitle =
     step === 'login'
@@ -261,11 +261,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#6E6E73] transition-colors hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to next-watch
+          Back to next-depwatcher
         </button>
         <span className="inline-flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white">
-          <BrandLogo size={22} title="next-watch logo" />
-          next-watch
+          <BrandLogo size={22} title="next-depwatcher logo" />
+          next-depwatcher
         </span>
         <div className="flex w-20 justify-end sm:w-24">
           <AnimatedThemeToggler
@@ -299,7 +299,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           <div className="apple-card rounded-[28px] p-7 sm:p-9">
             <div className="text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F5F5F7] text-[#1D1D1F] dark:bg-[#22252E] dark:text-white">
-                <BrandLogo size={36} title="next-watch logo" />
+                <BrandLogo size={36} title="next-depwatcher logo" />
               </div>
               <h1 className="mt-5 font-display text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] dark:text-white">
                 {heading}
@@ -508,7 +508,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     </button>
 
                     <p className="text-center text-[12px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                      New to next-watch?{' '}
+                      New to next-depwatcher?{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -662,14 +662,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <p className="mt-6 text-center text-[11px] leading-relaxed text-[#86868B] dark:text-[#8E8E93]">
               Built by{' '}
               <a
-                href="https://wideway-studio.vercel.app/"
+                href="https://github.com/Hxrshrathore"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-[#1D1D1F] underline decoration-black/20 underline-offset-2 transition-colors hover:text-[#0071E3] dark:text-[#D1D1D6] dark:decoration-white/25 dark:hover:text-[#66B2FF]"
               >
-                Wideway Studio
+                Hxrshrathore
               </a>
-              , Ranchi. Sign in with GitHub to sync repositories, or use email to manage projects, API keys, and alerts.
+              . Sign in with GitHub to sync repositories, or use email to manage projects, API keys, and alerts.
             </p>
           </div>
         </div>

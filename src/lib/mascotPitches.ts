@@ -1,6 +1,6 @@
 import type { PublicRoute } from '../shared/publicPages';
 
-export type MascotPitchCategory = 'registry' | 'studio' | 'mcp' | 'pricing';
+export type MascotPitchCategory = 'registry' | 'maintainer' | 'mcp' | 'pricing';
 
 export type MascotPitchAction =
   | { type: 'route'; route: PublicRoute }
@@ -19,7 +19,8 @@ export interface MascotPitch {
   contexts: readonly string[];
 }
 
-export const WIDEWAY_STUDIO_URL = 'https://wideway-studio.vercel.app/';
+export const MAINTAINER_GITHUB_URL = 'https://github.com/Hxrshrathore';
+export const PROJECT_GITHUB_URL = 'https://github.com/Hxrshrathore/widway-studio-watch-next';
 
 export const AUTO_NUDGE_INITIAL_DELAY_MS = 12_000;
 export const AUTO_NUDGE_INTERVAL_MS = 26_000;
@@ -29,20 +30,20 @@ export const MASCOT_PITCHES: readonly MascotPitch[] = [
   {
     id: 'registry-install',
     category: 'registry',
-    kicker: 'Next Registry',
-    message: 'Install @wideway-studio/next-watch from our live npm registry — zero install scripts, SHA-512 verified.',
+    kicker: 'next-depwatcher Registry',
+    message: 'Install unscoped next-depwatcher from our live npm registry — zero install scripts, SHA-512 verified.',
     ctaLabel: 'Explore Registry',
     action: { type: 'route', route: 'registry' },
     mood: 'excited',
-    contexts: ['landing', 'mcp', 'pricing', 'docs', 'studio', 'login', 'changelog', 'faq', 'security', 'privacy', 'terms', 'license'],
+    contexts: ['landing', 'mcp', 'pricing', 'docs', 'studio', 'login', 'changelog', 'faq', 'security', 'privacy', 'terms', 'refund', 'shipping', 'contact', 'license'],
   },
   {
-    id: 'studio-build',
-    category: 'studio',
-    kicker: 'Wideway Studio · Ranchi',
-    message: 'Need a custom SaaS, web app, or brand system? Wideway Studio designs and ships products end to end.',
-    ctaLabel: 'Visit Wideway Studio',
-    action: { type: 'external', href: WIDEWAY_STUDIO_URL },
+    id: 'maintainer-github',
+    category: 'maintainer',
+    kicker: 'Maintained by Hxrshrathore',
+    message: 'next-depwatcher is built and maintained in the open by Hxrshrathore. Star the repo or open an issue on GitHub.',
+    ctaLabel: 'Visit GitHub',
+    action: { type: 'external', href: MAINTAINER_GITHUB_URL },
     mood: 'curious',
     contexts: ['*'],
   },
@@ -50,19 +51,19 @@ export const MASCOT_PITCHES: readonly MascotPitch[] = [
     id: 'registry-publish',
     category: 'registry',
     kicker: 'Private npm Publish',
-    message: 'Host your team’s scoped packages on the built-in Next Registry with one token and real tarball streaming.',
+    message: 'Host your team’s packages on the built-in registry with one token and durable NeonDB tarball storage.',
     ctaLabel: 'Open Registry',
     action: { type: 'route', route: 'registry' },
     mood: 'excited',
     contexts: ['landing', 'pricing', 'docs', 'registry', 'studio', 'mcp'],
   },
   {
-    id: 'studio-craft',
-    category: 'studio',
-    kicker: 'Think Wider. Go Further.',
-    message: 'Like the craft behind next-watch? Our Ranchi studio builds high-converting sites & apps worldwide.',
-    ctaLabel: 'See Our Work',
-    action: { type: 'external', href: WIDEWAY_STUDIO_URL },
+    id: 'maintainer-oss',
+    category: 'maintainer',
+    kicker: 'Built for Developers',
+    message: 'Zero-script scanning, local tinyasr voice dictation, and honest CVSS v3.1 scoring — crafted by Hxrshrathore.',
+    ctaLabel: 'See Source',
+    action: { type: 'external', href: PROJECT_GITHUB_URL },
     mood: 'celebrate',
     contexts: ['*'],
   },
@@ -89,7 +90,7 @@ export const MASCOT_PITCHES: readonly MascotPitch[] = [
   {
     id: 'registry-start-free',
     category: 'registry',
-    kicker: 'next-watch Cloud',
+    kicker: 'next-depwatcher Cloud',
     message: 'Link GitHub in seconds to catch hidden Next.js dependency risks before they reach production.',
     ctaLabel: 'Start Free',
     action: { type: 'login' },
@@ -106,7 +107,7 @@ export function getPitchesForContext(context: string): MascotPitch[] {
 }
 
 /**
- * Picks the next pitch while actively interleaving Registry and Wideway Studio
+ * Picks the next pitch while interleaving Registry and maintainer
  * spotlights and avoiding back-to-back repeats of the same category or ID.
  */
 export function pickNextPitch(options: {
@@ -119,7 +120,6 @@ export function pickNextPitch(options: {
   const pool = getPitchesForContext(options.context);
   const seenSet = new Set(options.seenIds ?? []);
 
-  // Honor explicit category preference when possible (e.g. double-click celebrating Wideway Studio)
   if (options.preferCategory) {
     const preferred = pool.filter(
       (p) => p.category === options.preferCategory && p.id !== options.lastPitchId
@@ -130,37 +130,33 @@ export function pickNextPitch(options: {
     }
   }
 
-  // First prefer pitches not seen in the current cycle and from a different category
   const unseenDiffCat = pool.filter(
     (p) => !seenSet.has(p.id) && p.category !== options.lastCategory && p.id !== options.lastPitchId
   );
   if (unseenDiffCat.length > 0) {
-    // Actively alternate between registry and studio as core pillars when both are unseen
     if (options.lastCategory === 'registry') {
-      const studio = unseenDiffCat.find((p) => p.category === 'studio');
-      if (studio) return studio;
+      const maintainer = unseenDiffCat.find((p) => p.category === 'maintainer');
+      if (maintainer) return maintainer;
     }
-    if (options.lastCategory === 'studio') {
+    if (options.lastCategory === 'maintainer') {
       const registry = unseenDiffCat.find((p) => p.category === 'registry');
       if (registry) return registry;
     }
     return unseenDiffCat[0];
   }
 
-  // Next, any unseen pitch (cycle hasn't finished yet)
   const unseen = pool.filter((p) => !seenSet.has(p.id) && p.id !== options.lastPitchId);
   if (unseen.length > 0) return unseen[0];
 
-  // Cycle complete: pick a different category and different ID from the full pool
   const diffCat = pool.filter(
     (p) => p.category !== options.lastCategory && p.id !== options.lastPitchId
   );
   if (diffCat.length > 0) {
     if (options.lastCategory === 'registry') {
-      const studio = diffCat.find((p) => p.category === 'studio');
-      if (studio) return studio;
+      const maintainer = diffCat.find((p) => p.category === 'maintainer');
+      if (maintainer) return maintainer;
     }
-    if (options.lastCategory === 'studio') {
+    if (options.lastCategory === 'maintainer') {
       const registry = diffCat.find((p) => p.category === 'registry');
       if (registry) return registry;
     }

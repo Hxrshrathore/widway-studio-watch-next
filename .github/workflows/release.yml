@@ -111,10 +111,10 @@ jobs:
           SHA_FILE="${{ steps.pack.outputs.sha256file }}"
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${TARBALL}" "${SHA_FILE}" --clobber
-            gh release edit "${TAG}" --title "next-watch ${TAG}" --notes-file RELEASE_NOTES.md
+            gh release edit "${TAG}" --title "next-depwatcher ${TAG}" --notes-file RELEASE_NOTES.md
           else
             gh release create "${TAG}" "${TARBALL}" "${SHA_FILE}" \
-              --title "next-watch ${TAG}" \
+              --title "next-depwatcher ${TAG}" \
               --notes-file RELEASE_NOTES.md \
               --latest
           fi
@@ -128,7 +128,7 @@ jobs:
           PKG_VERSION: ${{ steps.rel.outputs.version }}
         run: |
           SCOPE="$(echo "${GH_OWNER}" | tr '[:upper:]' '[:lower:]')"
-          PKG_NAME="@${SCOPE}/next-watch"
+          PKG_NAME="@${SCOPE}/next-depwatcher"
           rm -rf gh-pkg-publish
           cp -r packages/wid-way-next-watch gh-pkg-publish
           node -e '
@@ -136,7 +136,7 @@ jobs:
             const p = "gh-pkg-publish/package.json";
             const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
             const scope = process.env.GH_OWNER.toLowerCase();
-            pkg.name = `@${scope}/next-watch`;
+            pkg.name = `@${scope}/next-depwatcher`;
             pkg.repository = {
               type: "git",
               url: `git+https://github.com/${process.env.GH_REPO}.git`,
@@ -155,7 +155,7 @@ jobs:
           fi
           rm -rf gh-pkg-publish
 
-      - name: Publish @wideway-studio/next-watch to npmjs.com (if NPM_TOKEN is set)
+      - name: Publish next-depwatcher to npmjs.com (if NPM_TOKEN is set)
         if: steps.rel.outputs.should_release == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

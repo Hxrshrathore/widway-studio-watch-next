@@ -33,7 +33,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({
   const [stepIdx, setStepIdx] = useState(0);
 
   const prefix =
-    mode === 'dashboard' && userLabel ? `Hello, ${userLabel}` : 'next-watch';
+    mode === 'dashboard' && userLabel ? `Hello, ${userLabel}` : 'next-depwatcher';
 
   useEffect(() => {
     if (loop || !onComplete) return;
@@ -60,7 +60,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({
     <motion.div
       role="status"
       aria-live="polite"
-      aria-label={mode === 'login' ? 'Preparing sign-in' : 'Loading next-watch dashboard'}
+      aria-label={mode === 'login' ? 'Preparing sign-in' : 'Loading next-depwatcher dashboard'}
       onClick={() => {
         if (!loop && onComplete) onComplete();
       }}
@@ -84,7 +84,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({
           transition={{ duration: 0.42, ease: EASE_APPLE }}
           className="apple-card flex h-16 w-16 items-center justify-center rounded-[20px] bg-white dark:bg-[#16181D]"
         >
-          <BrandLogo size={38} title="next-watch logo" />
+          <BrandLogo size={38} title="next-depwatcher logo" />
         </motion.div>
 
         {/* Animated brand roller */}
@@ -110,7 +110,7 @@ export const BootSplashScreen: React.FC<BootSplashScreenProps> = ({
 
         <p className="mt-4 font-mono text-[11px] tracking-[0.02em] text-[#86868B] dark:text-[#767C87]">
           {mode === 'login'
-            ? 'Zero-script auth · Wideway Studio'
+            ? 'Zero-script auth · next-depwatcher'
             : 'Every dependency. Even the hidden ones.'}
         </p>
 

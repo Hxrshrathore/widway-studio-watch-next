@@ -8,8 +8,41 @@ interface ChangelogPageProps {
 
 const RELEASES = [
   {
-    version: '1.2.0',
-    tag: 'Latest · Reliability, Privacy & Local Voice',
+    version: '2.0.0',
+    tag: 'Latest · Rebrand to unscoped next-depwatcher',
+    date: 'January 2027',
+    summary:
+      'Major breaking rename from scoped @wideway-studio/next-watch (v1.x) to unscoped next-depwatcher (v2.0.0) maintained by Hxrshrathore. The old scoped package is formally deprecated.',
+    sections: [
+      {
+        title: 'Migration & Deprecation',
+        items: [
+          'Renamed npm package to unscoped next-depwatcher (v2.0.0) and added repository/bugs metadata for npmjs provenance.',
+          'Deprecated @wideway-studio/next-watch (last release 1.1.0) inside the built-in /registry/ packument, tarball headers, and Registry UI.',
+          'Added migration guides to the homepage banner, /docs#migration, /faq, /registry, and GitHub README/PUBLISH docs.',
+        ],
+      },
+      {
+        title: 'API & CLI Exports',
+        items: [
+          'Exported withNextDepWatcher() and NextDepWatcherOptions as the primary API (keeping withWidway / WidwayWatchOptions as deprecated aliases).',
+          'Added the next-depwatcher CLI binary and NEXT_DEPWATCHER_DISABLE env var while preserving legacy next-watch/widway aliases and WIDWAY_* env vars.',
+          'Updated all AI system prompts, mascot pitches, and docs to represent solely next-depwatcher and Hxrshrathore.',
+        ],
+      },
+      {
+        title: 'Upgrade Command',
+        items: [
+          'Remove any @wideway-studio:registry=... line from .npmrc.',
+          'Run: npm uninstall @wideway-studio/next-watch && npm install --save-dev next-depwatcher.',
+          'Update next.config.* imports from @wideway-studio/next-watch to next-depwatcher.',
+        ],
+      },
+    ],
+  },
+  {
+    version: '1.2.1',
+    tag: 'Reliability, Privacy & Local Voice',
     date: 'January 2027',
     summary:
       'Durable NeonDB-backed npm registry, on-device tinyasr WASM speech-to-text, privacy-first local import scanning, CVSS v3.1 vector scoring, and SSR public routes.',
@@ -45,15 +78,15 @@ const RELEASES = [
     tag: 'Initial Public Release',
     date: 'December 2026',
     summary:
-      'First production-ready release of @wideway-studio/next-watch by Wideway Studio (Ranchi, Jharkhand).',
+      'First production-ready release of next-depwatcher by Hxrshrathore.',
     sections: [
       {
         title: 'Package & CLI',
         items: [
           'Zero-script npm package bundled with ESM exports (index.mjs), TypeScript types (index.d.ts), and bin/widway.mjs.',
-          'CLI commands: next-watch login, next-watch init, next-watch scan, next-watch watch, next-watch whoami, and next-watch logout.',
+          'CLI commands: next-depwatcher login, next-depwatcher init, next-depwatcher scan, next-depwatcher watch, next-depwatcher whoami, and next-depwatcher logout.',
           'Device-code authorization saving scoped credentials to ~/.widway/config.json with 0600 permissions.',
-          'withWidway() Next.js plugin helper supporting next.config.mjs and CI environment overrides.',
+          'withNextDepWatcher() Next.js plugin helper supporting next.config.mjs and CI environment overrides.',
         ],
       },
       {
@@ -72,7 +105,7 @@ const RELEASES = [
           'Interactive 3D dependency graph, risk scoring, rescan comparison diffs, and benchmark metrics.',
           'Built-in self-hosted npm registry serving packument JSON and gzipped .tgz tarball downloads.',
           'Real-time SSE pop-up alerts and optional Resend email delivery when thresholds are crossed.',
-          'Zero-AI live browser speech-to-text dictation (Wispr Flow style) inside the Ctrl+K Ask next-watch modal.',
+          'Zero-AI live browser speech-to-text dictation (Wispr Flow style) inside the Ctrl+K Ask next-depwatcher modal.',
         ],
       },
     ],
@@ -91,8 +124,8 @@ export const ChangelogPage: React.FC<ChangelogPageProps> = ({ onNavigate }) => {
           Changelog
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Every version shipped for <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span>{' '}
-          and the next-watch observatory follows Semantic Versioning.
+          Every version shipped for <span className="font-mono text-[#1D1D1F]">next-depwatcher</span>{' '}
+          and the next-depwatcher observatory follows Semantic Versioning.
         </p>
       </header>
 
@@ -145,7 +178,7 @@ export const ChangelogPage: React.FC<ChangelogPageProps> = ({ onNavigate }) => {
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
               <a
-                href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+                href="/registry/next-depwatcher/-/latest.tgz"
                 className="font-medium text-[#6E6E73] hover:text-[#1D1D1F]"
               >
                 Download v{rel.version} tarball

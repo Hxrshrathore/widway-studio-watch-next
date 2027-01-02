@@ -84,7 +84,7 @@ export const PLAN_DEFINITIONS: Record<PlanTier, PlanDefinition> = {
   free: {
     id: 'free',
     name: 'Free',
-    tagline: 'Try next-watch on up to 3 personal repositories with essential scans.',
+    tagline: 'Try next-depwatcher on up to 3 personal repositories with essential scans.',
     priceMonthly: 0,
     priceLabel: '$0',
     annualDiscountPercent: 0,

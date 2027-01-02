@@ -195,13 +195,13 @@ async function fetchNpmMeta(name: string, version: string): Promise<{ meta: NpmM
       fetchWithRetry(`https://registry.npmjs.org/${encodedName}`, {
         headers: {
           Accept: 'application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8',
-          'User-Agent': 'wid-way-dependency-studio/1.0',
+          'User-Agent': 'next-depwatcher/1.2',
         },
       }),
       fetchWithRetry(`https://registry.npmjs.org/${encodedName}/${encodeURIComponent(version)}`, {
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'wid-way-dependency-studio/1.0',
+          'User-Agent': 'next-depwatcher/1.2',
         },
       }).catch(() => null),
     ]);
@@ -380,7 +380,7 @@ async function fetchOsvVulnDetail(id: string): Promise<Record<string, unknown> |
   if (cached) return cached;
   try {
     const res = await fetchWithRetry(`https://api.osv.dev/v1/vulns/${encodeURIComponent(id)}`, {
-      headers: { Accept: 'application/json', 'User-Agent': 'wid-way-dependency-studio/1.0' },
+      headers: { Accept: 'application/json', 'User-Agent': 'next-depwatcher/1.2' },
     });
     if (!res.ok) return null;
     const data = (await res.json()) as Record<string, unknown>;
@@ -418,7 +418,7 @@ async function queryOsvBatch(
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'User-Agent': 'wid-way-dependency-studio/1.0',
+            'User-Agent': 'next-depwatcher/1.2',
           },
           body: JSON.stringify({
             queries: chunk.map((p) => ({

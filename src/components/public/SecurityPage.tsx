@@ -13,7 +13,7 @@ export const SecurityPage: React.FC = () => {
           Zero-Trust &amp; Zero-Script Security
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          next-watch (by Wideway Studio, Ranchi) inspects untrusted dependency trees without executing install scripts, storing
+          next-depwatcher (by Hxrshrathore) inspects untrusted dependency trees without executing install scripts, storing
           plaintext API secrets, or mixing user data across accounts.
         </p>
       </header>
@@ -62,14 +62,14 @@ export const SecurityPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-black/[0.05]">
               <tr>
-                <td className="py-3.5 pl-4 pr-4 font-mono font-semibold text-[#1D1D1F] sm:pl-6">1.2.x</td>
+                <td className="py-3.5 pl-4 pr-4 font-mono font-semibold text-[#1D1D1F] sm:pl-6">2.0.x</td>
                 <td className="py-3.5 pr-4 font-medium text-[#248A3D]">Supported</td>
                 <td className="py-3.5 pr-4 text-[#6E6E73] sm:pr-6">Receives active patches and advisory updates</td>
               </tr>
               <tr>
-                <td className="py-3.5 pl-4 pr-4 font-mono text-[#86868B] sm:pl-6">&lt; 1.2.0</td>
+                <td className="py-3.5 pl-4 pr-4 font-mono text-[#86868B] sm:pl-6">&lt; 2.0.0</td>
                 <td className="py-3.5 pr-4 text-[#86868B]">Unsupported</td>
-                <td className="py-3.5 pr-4 text-[#86868B] sm:pr-6">Upgrade to 1.2.x</td>
+                <td className="py-3.5 pr-4 text-[#86868B] sm:pr-6">Upgrade to 2.0.x (next-depwatcher)</td>
               </tr>
             </tbody>
           </table>

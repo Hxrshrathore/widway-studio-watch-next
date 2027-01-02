@@ -13,7 +13,7 @@ export const PrivacyPage: React.FC = () => {
           Minimal Data. Clear Boundaries.
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-[#6E6E73]">
-          Effective 2026. next-watch (built by Wideway Studio, Ranchi) and <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span>{' '}
+          Effective 2026. next-depwatcher (built by Hxrshrathore) and <span className="font-mono text-[#1D1D1F]">next-depwatcher</span>{' '}
           are designed to inspect dependency metadata without collecting source files, telemetry
           beacons, or unnecessary personal data.
         </p>
@@ -31,7 +31,7 @@ export const PrivacyPage: React.FC = () => {
             Icon: Mic,
             color: '#248A3D',
             title: 'Live Voice Dictation',
-            desc: 'Ctrl+K voice dictation runs directly through your browser speech recognition engine (zero-AI path). next-watch does not upload raw audio recordings to its server.',
+            desc: 'Ctrl+K voice dictation runs locally inside your browser tab via tinyasr WebAssembly in a Web Worker. Raw audio never leaves your device.',
           },
           {
             Icon: Globe,
@@ -62,7 +62,7 @@ export const PrivacyPage: React.FC = () => {
           <ul className="mt-2.5 list-disc space-y-2 pl-5">
             <li>
               <strong className="font-medium text-[#1D1D1F]">Account identity (optional):</strong>{' '}
-              If you sign in with email and password via NextAuth.js (Auth.js v5), next-watch stores
+              If you sign in with email and password via NextAuth.js (Auth.js v5), next-depwatcher stores
               your user ID, email address, display name, scrypt-hashed password (in NeonDB Postgres),
               and notification preferences.
             </li>
@@ -102,6 +102,12 @@ export const PrivacyPage: React.FC = () => {
               externally when <span className="font-mono text-[#1D1D1F]">RESEND_API_KEY</span> is
               configured and email alerts are enabled in your Hub settings.
             </li>
+            <li>
+              <strong className="font-medium text-[#1D1D1F]">Payment processing:</strong> Paid Pro
+              subscriptions on <span className="font-mono text-[#1D1D1F]">next-depwatcher.website</span>{' '}
+              are processed by Razorpay or Polar. We store only non-sensitive billing status and
+              provider subscription identifiers—never raw card, UPI, or bank credentials.
+            </li>
           </ul>
         </div>
 
@@ -111,7 +117,7 @@ export const PrivacyPage: React.FC = () => {
           </h2>
           <p className="mt-2">
             You may revoke API keys in the Developer Hub, run{' '}
-            <span className="font-mono text-[#1D1D1F]">next-watch logout</span> to delete local CLI
+            <span className="font-mono text-[#1D1D1F]">next-depwatcher logout</span> to delete local CLI
             credentials, disconnect GitHub from the Hub, or clear browser storage to remove preview
             snapshots. We do not sell user data or run third-party advertising trackers.
           </p>
@@ -123,7 +129,7 @@ export const PrivacyPage: React.FC = () => {
           </h2>
           <p className="mt-2">
             If you self-host this repository or install{' '}
-            <span className="font-mono text-[#1D1D1F]">@wideway-studio/next-watch</span> against
+            <span className="font-mono text-[#1D1D1F]">next-depwatcher</span> against
             your own registry server, data stays strictly within the infrastructure and environment
             keys you configure.
           </p>

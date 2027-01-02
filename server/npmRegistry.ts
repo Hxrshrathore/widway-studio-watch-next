@@ -18,7 +18,11 @@ const REGISTRY_DIR = path.resolve(process.cwd(), '.cache');
 const TARBALL_DIR = path.join(REGISTRY_DIR, 'registry-tarballs');
 const REGISTRY_INDEX_FILE = path.join(REGISTRY_DIR, 'widway_npm_registry.json');
 const MAX_TARBALL_BYTES = 3 * 1024 * 1024; // 3 MB safety limit (fits Vercel 4.5 MB JSON body cap)
-const BUILTIN_PKG_NAME = '@wideway-studio/next-watch';
+export const BUILTIN_PKG_NAME = 'next-depwatcher';
+export const DEPRECATED_LEGACY_PKG_NAME = '@wideway-studio/next-watch';
+export const DEPRECATED_LEGACY_LAST_VERSION = '1.1.0';
+export const DEPRECATION_MESSAGE =
+  'Deprecated: @wideway-studio/next-watch has moved to unscoped next-depwatcher (v2.0.0). Run: npm uninstall @wideway-studio/next-watch && npm install -D next-depwatcher';
 
 function useNeonRegistry(): boolean {
   return !isSelfHostMode() && isNeonConfigured();
@@ -64,6 +68,7 @@ export interface StoredVersionMeta {
   size: number;
   tarballFileId: string | null; // null means built dynamically (built-in package)
   filename: string;
+  deprecated?: string;
 }
 
 export interface StoredRegistryPackage {
@@ -78,6 +83,8 @@ export interface StoredRegistryPackage {
   distTags: Record<string, string>;
   versions: Record<string, StoredVersionMeta>;
   time: Record<string, string>;
+  deprecated?: string;
+  replacedBy?: string;
 }
 
 interface RegistryStore {
@@ -142,31 +149,32 @@ export function getBuiltinPackageRecord(): StoredRegistryPackage {
   const filename = sanitizeTarballFilename(BUILTIN_PKG_NAME, tb.version);
   return {
     name: BUILTIN_PKG_NAME,
-    ownerId: 'system-widway',
-    ownerLabel: 'Wideway Studio',
+    ownerId: 'system-next-depwatcher',
+    ownerLabel: 'Hxrshrathore',
     source: 'builtin',
-    description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+    description: 'Zero-script Next.js & npm hidden dependency watcher by Hxrshrathore.',
     license: 'MIT',
-    keywords: ['nextjs', 'npm', 'security', 'dependencies', 'osv', 'hidden-deps', 'wid-way'],
+    keywords: ['nextjs', 'npm', 'security', 'dependencies', 'osv', 'hidden-deps', 'next-depwatcher'],
     readme:
-      '# @wideway-studio/next-watch\n\nZero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi, Jharkhand · https://wideway-studio.vercel.app/).\n\nInstall via `npm install -D @wideway-studio/next-watch` after configuring `.npmrc` to point `@wideway-studio` at this registry.\n',
+      '# next-depwatcher\n\nZero-script Next.js & npm hidden dependency watcher maintained by Hxrshrathore (https://github.com/Hxrshrathore).\n\nInstall via `npm install -D next-depwatcher` or download directly from this registry.\n',
     distTags: { latest: tb.version },
     time: { created: nowIso, modified: nowIso, [tb.version]: nowIso },
     versions: {
       [tb.version]: {
         name: BUILTIN_PKG_NAME,
         version: tb.version,
-        description: 'Zero-script Next.js & npm hidden dependency watcher built by Wideway Studio (Ranchi).',
+        description: 'Zero-script Next.js & npm hidden dependency watcher by Hxrshrathore.',
         license: 'MIT',
         type: 'module',
         main: './index.mjs',
         types: './index.d.ts',
         bin: {
-          'next-watch': './bin/widway.mjs',
-          widway: './bin/widway.mjs',
-          'wid-way-watch': './bin/widway.mjs',
+          'next-depwatcher': 'bin/widway.mjs',
+          'next-watch': 'bin/widway.mjs',
+          widway: 'bin/widway.mjs',
+          'wid-way-watch': 'bin/widway.mjs',
         },
-        keywords: ['nextjs', 'npm', 'security', 'dependencies', 'osv', 'hidden-deps', 'wid-way'],
+        keywords: ['nextjs', 'npm', 'security', 'dependencies', 'osv', 'hidden-deps', 'next-depwatcher'],
         engines: { node: '>=18' },
         publishedAt: nowIso,
         shasum: tb.shasum,
@@ -174,6 +182,59 @@ export function getBuiltinPackageRecord(): StoredRegistryPackage {
         size: tb.size,
         tarballFileId: null,
         filename,
+      },
+    },
+  };
+}
+
+export function getDeprecatedLegacyPackageRecord(): StoredRegistryPackage {
+  const tb = buildPackageTarball();
+  const nowIso = getBuiltinPublishedIso();
+  const filename = sanitizeTarballFilename(DEPRECATED_LEGACY_PKG_NAME, DEPRECATED_LEGACY_LAST_VERSION);
+  return {
+    name: DEPRECATED_LEGACY_PKG_NAME,
+    ownerId: 'system-next-depwatcher',
+    ownerLabel: 'Hxrshrathore',
+    source: 'builtin',
+    description: `[DEPRECATED] Moved to unscoped ${BUILTIN_PKG_NAME} (v${tb.version}).`,
+    license: 'MIT',
+    keywords: ['deprecated', 'moved', BUILTIN_PKG_NAME, 'nextjs', 'npm'],
+    readme:
+      `# ${DEPRECATED_LEGACY_PKG_NAME} (Deprecated)\n\n` +
+      `This scoped package has moved to unscoped **\`${BUILTIN_PKG_NAME}\`** (v2.0.0+) maintained by **Hxrshrathore**.\n\n` +
+      '## Migrate Now\n\n```bash\n' +
+      `npm uninstall ${DEPRECATED_LEGACY_PKG_NAME}\n` +
+      `npm install --save-dev ${BUILTIN_PKG_NAME}\n` +
+      '```\n\n' +
+      'Replace `withWidway` with `withNextDepWatcher` imported from `next-depwatcher` (the old export remains as a deprecated alias in v2).\n',
+    distTags: { latest: DEPRECATED_LEGACY_LAST_VERSION },
+    time: { created: '2026-12-23T00:00:00.000Z', modified: nowIso, [DEPRECATED_LEGACY_LAST_VERSION]: nowIso },
+    deprecated: DEPRECATION_MESSAGE,
+    replacedBy: BUILTIN_PKG_NAME,
+    versions: {
+      [DEPRECATED_LEGACY_LAST_VERSION]: {
+        name: DEPRECATED_LEGACY_PKG_NAME,
+        version: DEPRECATED_LEGACY_LAST_VERSION,
+        description: `[DEPRECATED] Moved to unscoped ${BUILTIN_PKG_NAME} (v${tb.version}).`,
+        license: 'MIT',
+        type: 'module',
+        main: './index.mjs',
+        types: './index.d.ts',
+        bin: {
+          'next-depwatcher': 'bin/widway.mjs',
+          'next-watch': 'bin/widway.mjs',
+          widway: 'bin/widway.mjs',
+          'wid-way-watch': 'bin/widway.mjs',
+        },
+        keywords: ['deprecated', 'moved', BUILTIN_PKG_NAME],
+        engines: { node: '>=18' },
+        publishedAt: nowIso,
+        shasum: tb.shasum,
+        integrity: tb.integrity,
+        size: tb.size,
+        tarballFileId: null,
+        filename,
+        deprecated: DEPRECATION_MESSAGE,
       },
     },
   };
@@ -225,6 +286,7 @@ export function getPackageRecord(pkgName: string): StoredRegistryPackage | null 
   const check = validatePackageName(pkgName);
   if (!check.valid) return null;
   if (check.normalized === BUILTIN_PKG_NAME) return getBuiltinPackageRecord();
+  if (check.normalized === DEPRECATED_LEGACY_PKG_NAME) return getDeprecatedLegacyPackageRecord();
   const store = loadStore();
   return store.packages[check.normalized] || null;
 }
@@ -254,6 +316,7 @@ export function buildRegistryPackument(pkg: StoredRegistryPackage, origin: strin
       ...(meta.devDependencies ? { devDependencies: meta.devDependencies } : {}),
       ...(meta.peerDependencies ? { peerDependencies: meta.peerDependencies } : {}),
       ...(meta.scripts ? { scripts: meta.scripts } : {}),
+      ...(meta.deprecated ? { deprecated: meta.deprecated } : {}),
       dist: {
         shasum: meta.shasum,
         integrity: meta.integrity,
@@ -276,25 +339,37 @@ export function buildRegistryPackument(pkg: StoredRegistryPackage, origin: strin
     license: pkg.license,
     keywords: pkg.keywords,
     maintainers: [{ name: pkg.ownerLabel }],
+    ...(pkg.deprecated ? { deprecated: pkg.deprecated } : {}),
+    ...(pkg.replacedBy ? { replacedBy: pkg.replacedBy } : {}),
   };
 }
 
 export function getPackageTarballBuffer(
   pkgName: string,
   filename: string
-): { buffer: Buffer; shasum: string; integrity: string; size: number; downloadName: string } | null {
+): {
+  buffer: Buffer;
+  shasum: string;
+  integrity: string;
+  size: number;
+  downloadName: string;
+  deprecated?: string;
+  replacedBy?: string;
+} | null {
   const pkg = getPackageRecord(pkgName);
   if (!pkg) return null;
 
   if (pkg.source === 'builtin') {
     const tb = buildPackageTarball();
+    const isLegacyAlias = pkg.name === DEPRECATED_LEGACY_PKG_NAME;
     const expectedShort = sanitizeTarballFilename(pkg.name, tb.version);
-    const expectedLegacy = `@wideway-studio/next-watch-${tb.version}.tgz`;
+    const expectedLegacy = `next-watch-${DEPRECATED_LEGACY_LAST_VERSION}.tgz`;
     if (
       filename !== 'latest.tgz' &&
       filename !== expectedShort &&
       filename !== expectedLegacy &&
-      filename !== `next-watch-${tb.version}.tgz`
+      filename !== `next-watch-${tb.version}.tgz` &&
+      filename !== `next-depwatcher-${tb.version}.tgz`
     ) {
       return null;
     }
@@ -303,7 +378,9 @@ export function getPackageTarballBuffer(
       shasum: tb.shasum,
       integrity: tb.integrity,
       size: tb.size,
-      downloadName: `wideway-studio-next-watch-${tb.version}.tgz`,
+      downloadName: isLegacyAlias ? expectedLegacy : `next-depwatcher-${tb.version}.tgz`,
+      ...(pkg.deprecated ? { deprecated: pkg.deprecated } : {}),
+      ...(pkg.replacedBy ? { replacedBy: pkg.replacedBy } : {}),
     };
   }
 
@@ -397,11 +474,14 @@ export function publishRegistryPackage({ pkgName, ownerId, ownerLabel, payload }
   if (!check.valid) return { ok: false, status: 400, error: check.error || 'Invalid package name.' };
   const normalizedName = check.normalized;
 
-  if (normalizedName === BUILTIN_PKG_NAME) {
+  if (normalizedName === BUILTIN_PKG_NAME || normalizedName === DEPRECATED_LEGACY_PKG_NAME) {
     return {
       ok: false,
       status: 403,
-      error: `${BUILTIN_PKG_NAME} is managed directly by the next-watch server and cannot be overwritten.`,
+      error:
+        normalizedName === DEPRECATED_LEGACY_PKG_NAME
+          ? `${DEPRECATED_LEGACY_PKG_NAME} is deprecated and locked. Publish updates under ${BUILTIN_PKG_NAME}.`
+          : `${BUILTIN_PKG_NAME} is managed directly by the next-depwatcher server and cannot be overwritten.`,
     };
   }
 
@@ -536,8 +616,8 @@ export function publishRegistryPackage({ pkgName, ownerId, ownerLabel, payload }
 export function deleteRegistryPackage(pkgName: string, ownerId: string): { ok: boolean; status: number; error?: string } {
   const check = validatePackageName(pkgName);
   if (!check.valid) return { ok: false, status: 400, error: check.error };
-  if (check.normalized === BUILTIN_PKG_NAME) {
-    return { ok: false, status: 403, error: 'Built-in package cannot be deleted.' };
+  if (check.normalized === BUILTIN_PKG_NAME || check.normalized === DEPRECATED_LEGACY_PKG_NAME) {
+    return { ok: false, status: 403, error: 'Built-in or deprecated legacy package cannot be deleted.' };
   }
   const store = loadStore();
   const existing = store.packages[check.normalized];
@@ -586,6 +666,7 @@ export async function getPackageRecordAsync(pkgName: string): Promise<StoredRegi
   const check = validatePackageName(pkgName);
   if (!check.valid) return null;
   if (check.normalized === BUILTIN_PKG_NAME) return getBuiltinPackageRecord();
+  if (check.normalized === DEPRECATED_LEGACY_PKG_NAME) return getDeprecatedLegacyPackageRecord();
   if (!useNeonRegistry()) return getPackageRecord(check.normalized);
   try {
     const row = await neonGetRegistryPackage(check.normalized);
@@ -607,7 +688,15 @@ export async function countPublishedByOwnerAsync(ownerId: string): Promise<numbe
 export async function getPackageTarballBufferAsync(
   pkgName: string,
   filename: string
-): Promise<{ buffer: Buffer; shasum: string; integrity: string; size: number; downloadName: string } | null> {
+): Promise<{
+  buffer: Buffer;
+  shasum: string;
+  integrity: string;
+  size: number;
+  downloadName: string;
+  deprecated?: string;
+  replacedBy?: string;
+} | null> {
   const pkg = await getPackageRecordAsync(pkgName);
   if (!pkg) return null;
   if (pkg.source === 'builtin') return getPackageTarballBuffer(pkgName, filename);
@@ -630,11 +719,14 @@ export async function publishRegistryPackageAsync(input: PublishInput): Promise<
   const check = validatePackageName(input.pkgName);
   if (!check.valid) return { ok: false, status: 400, error: check.error || 'Invalid package name.' };
   const normalizedName = check.normalized;
-  if (normalizedName === BUILTIN_PKG_NAME) {
+  if (normalizedName === BUILTIN_PKG_NAME || normalizedName === DEPRECATED_LEGACY_PKG_NAME) {
     return {
       ok: false,
       status: 403,
-      error: `${BUILTIN_PKG_NAME} is managed directly by the next-watch server and cannot be overwritten.`,
+      error:
+        normalizedName === DEPRECATED_LEGACY_PKG_NAME
+          ? `${DEPRECATED_LEGACY_PKG_NAME} is deprecated and locked. Publish updates under ${BUILTIN_PKG_NAME}.`
+          : `${BUILTIN_PKG_NAME} is managed directly by the next-depwatcher server and cannot be overwritten.`,
     };
   }
 
@@ -757,8 +849,8 @@ export async function deleteRegistryPackageAsync(
   if (!useNeonRegistry()) return deleteRegistryPackage(pkgName, ownerId);
   const check = validatePackageName(pkgName);
   if (!check.valid) return { ok: false, status: 400, error: check.error };
-  if (check.normalized === BUILTIN_PKG_NAME) {
-    return { ok: false, status: 403, error: 'Built-in package cannot be deleted.' };
+  if (check.normalized === BUILTIN_PKG_NAME || check.normalized === DEPRECATED_LEGACY_PKG_NAME) {
+    return { ok: false, status: 403, error: 'Built-in or deprecated legacy package cannot be deleted.' };
   }
   const existing = await neonGetRegistryPackage(check.normalized);
   if (!existing) return { ok: false, status: 404, error: 'Package not found.' };
@@ -787,8 +879,14 @@ function summarizePackages(pkgs: StoredRegistryPackage[]) {
       shasum: meta?.shasum || '',
       integrity: meta?.integrity || '',
       filename: meta?.filename || sanitizeTarballFilename(pkg.name, latest),
+      ...(pkg.deprecated ? { deprecated: pkg.deprecated } : {}),
+      ...(pkg.replacedBy ? { replacedBy: pkg.replacedBy } : {}),
     };
   });
+}
+
+export function listDeprecatedAliases() {
+  return summarizePackages([getDeprecatedLegacyPackageRecord()]);
 }
 
 export function listRegistrySummary() {

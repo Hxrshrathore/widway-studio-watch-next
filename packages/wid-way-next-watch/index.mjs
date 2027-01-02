@@ -6,12 +6,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 let syncedOnce = false;
 
 /**
- * Next.js config wrapper: `export default withWidway(nextConfig, { serverUrl, silent })`
+ * Next.js config wrapper: `export default withNextDepWatcher(nextConfig, { serverUrl, silent })`
  * Runs a non-blocking static manifest + hidden-dependency sync during dev/build
  * without ever executing install scripts or scanned package code.
  */
-export function withWidway(nextConfig = {}, options = {}) {
-  const enabled = process.env.WIDWAY_DISABLE !== '1' && !syncedOnce;
+export function withNextDepWatcher(nextConfig = {}, options = {}) {
+  const enabled =
+    process.env.NEXT_DEPWATCHER_DISABLE !== '1' &&
+    process.env.WIDWAY_DISABLE !== '1' &&
+    !syncedOnce;
   if (enabled) {
     syncedOnce = true;
     const cliPath = path.join(__dirname, 'bin', 'widway.mjs');
@@ -30,4 +33,7 @@ export function withWidway(nextConfig = {}, options = {}) {
   return nextConfig;
 }
 
-export default withWidway;
+/** @deprecated Use `withNextDepWatcher` instead. Kept for backwards compatibility. */
+export const withWidway = withNextDepWatcher;
+
+export default withNextDepWatcher;

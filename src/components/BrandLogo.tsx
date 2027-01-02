@@ -8,7 +8,7 @@ export interface BrandLogoProps {
 }
 
 /**
- * Official circular W emblem for Wideway Studio / next-watch.
+ * Official circular W emblem for Hxrshrathore / next-depwatcher.
  * Uses `currentColor` so it adapts cleanly across light and ash-black dark themes.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({

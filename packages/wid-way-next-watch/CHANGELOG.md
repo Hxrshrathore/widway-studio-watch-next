@@ -1,12 +1,24 @@
 # Changelog
 
-All notable changes to `@wideway-studio/next-watch` are documented in this file.
+All notable changes to `next-depwatcher` (formerly `@wideway-studio/next-watch`) are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-_Changes added after v1.3.0 will appear here automatically on the next release._
+_Changes added after v2.0.0 will appear here automatically on the next release._
+
+---
+
+## [2.0.0] — 2027-01-02
+
+### Changed (BREAKING)
+- Rebranded package from scoped `@wideway-studio/next-watch` to unscoped **`next-depwatcher`** maintained by **Hxrshrathore**.
+- Added `withNextDepWatcher()` / `NextDepWatcherOptions` (keeping `withWidway` / `WidwayWatchOptions` as deprecated aliases), `next-depwatcher` CLI bin, and `NEXT_DEPWATCHER_DISABLE`.
+- Added `repository` and `bugs` fields to `package.json` for npmjs `--provenance` publishing.
+
+### Deprecated
+- `@wideway-studio/next-watch` (last release `1.1.0`) is deprecated. Migrate via `npm uninstall @wideway-studio/next-watch && npm install --save-dev next-depwatcher`.
 
 ---
 

@@ -14,16 +14,17 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'next-watch — by Wideway Studio (Ranchi)',
+  title: 'next-depwatcher — Coming Soon | by Hxrshrathore',
   description:
-    'next-watch (@wideway-studio/next-watch) — npm & Next.js dependency observatory with 3D graph inspection, hidden-dependency radar, MCP server, and AI upgrade paths. Built by Wideway Studio in Ranchi, Jharkhand.',
+    'next-depwatcher (next-depwatcher.website) — zero-script npm & Next.js dependency observatory with 3D graph inspection, hidden-dependency radar, MCP server, and AI upgrade paths. Maintained by Hxrshrathore.',
   icons: {
     icon: [{ url: '/logo.svg', type: 'image/svg+xml' }],
   },
   openGraph: {
-    title: 'next-watch — by Wideway Studio (Ranchi)',
+    title: 'next-depwatcher — Coming Soon | by Hxrshrathore',
     description:
-      'Zero-script npm & Next.js dependency observatory by Wideway Studio, a digital & AI agency based in Ranchi, Jharkhand & Worldwide.',
+      'Zero-script npm & Next.js dependency observatory at https://next-depwatcher.website maintained by Hxrshrathore (https://github.com/Hxrshrathore). Public npmjs.com v2.0.0 release coming soon.',
+    url: 'https://next-depwatcher.website/',
     type: 'website',
   },
   twitter: {

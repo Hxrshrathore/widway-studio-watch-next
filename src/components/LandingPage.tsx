@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -39,7 +39,7 @@ interface LandingPageProps {
 const MINI_FAQ = [
   {
     id: 'no-scripts',
-    q: 'Does next-watch run install or postinstall scripts from my repo?',
+    q: 'Does next-depwatcher run install or postinstall scripts from my repo?',
     a: 'Never. Both the CLI and server analyze manifests, lockfiles, next.config.*, and static imports without executing preinstall, install, postinstall, or build code.',
   },
   {
@@ -49,7 +49,7 @@ const MINI_FAQ = [
   },
   {
     id: 'selfhost',
-    q: 'Can I self-host @wideway-studio/next-watch without a cloud plan?',
+    q: 'Can I self-host next-depwatcher without a cloud plan?',
     a: 'Yes. This server already includes a built-in npm-compatible registry (/registry/), downloadable .tgz tarball, and local-first Self-Host mode with zero external database required.',
   },
 ] as const;
@@ -67,10 +67,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [hoveredCap, setHoveredCap] = useState<Capability3DKind | null>(null);
   const { openId: openFaqId, getItemProps: getFaqItemProps, toggle: toggleFaq } = useHoverAccordion('');
 
-  const installCmd = 'npm install -D @wideway-studio/next-watch';
-  const endpoint =
-    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'https://your-host/mcp';
-  const mcpCmd = `claude mcp add --transport http next-watch "${endpoint}" --header "Authorization: Bearer <KEY>"`;
+  const [origin, setOrigin] = useState('https://widway-studio-watch-next.vercel.app');
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+  const installCmd = `npm install -D ${origin}/registry/next-depwatcher/-/latest.tgz`;
+  const endpoint = `${origin}/mcp`;
+  const mcpCmd = `claude mcp add --transport http next-depwatcher "${endpoint}" --header "Authorization: Bearer <KEY>"`;
 
   const proPrice = computePlanPrice('pro', billingCycle);
   const proMonthlyDisplay = Number(proPrice.effectiveMonthlyLabel.replace(/[^0-9.]/g, '')) || 14.97;
@@ -167,6 +170,27 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           isHero
           className="relative z-10 mx-auto max-w-[1080px] px-4 pb-20 pt-12 text-center sm:px-6 sm:pb-36 sm:pt-24"
         >
+          <motion.a
+            href="/docs#migration"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE_APPLE }}
+            className={`mb-4 inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-medium backdrop-blur-md transition-colors sm:text-xs ${
+              isDark
+                ? 'border-amber-400/25 bg-amber-400/10 text-amber-200 hover:bg-amber-400/15'
+                : 'border-[#9A6700]/20 bg-[#FFF8E6]/90 text-[#7D5200] hover:bg-[#FFF3D1]'
+            }`}
+          >
+            <span className="rounded-full bg-[#0071E3] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em] text-white">
+              Coming Soon on npm
+            </span>
+            <span className="font-mono">next-depwatcher.website</span>
+            <span>·</span>
+            <span className="font-mono">@wideway-studio/next-watch</span>
+            <span>→</span>
+            <span className="font-mono font-semibold">next-depwatcher</span>
+            <ArrowRight className="h-3 w-3 shrink-0" />
+          </motion.a>
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -175,7 +199,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               isDark ? 'text-[#8CB0FF]' : 'text-[#0071E3]'
             }`}
           >
-            next-watch by Wideway Studio · Ranchi, Jharkhand
+            next-depwatcher by Hxrshrathore · GitHub
           </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 18 }}
@@ -197,7 +221,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               isDark ? 'text-slate-300' : 'text-[#55555C]'
             }`}
           >
-            Install <span className="font-mono">next-watch</span> in any Next.js repo, link via CLI
+            Install <span className="font-mono">next-depwatcher</span> in any Next.js repo, link via CLI
             or API key, and spot every direct, transitive, and phantom package with live alerts and
             AI-agent fixes.
           </motion.p>
@@ -268,7 +292,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               )}
             </button>
             <p className={`text-[12px] ${isDark ? 'text-slate-400' : 'text-[#6E6E73]'}`}>
-              No credit card required · 0 install scripts executed · Self-host ready
+              npmjs.com release coming soon (direct <span className="font-mono">.tgz</span> works today) · 0 install scripts executed ·{' '}
+              <a
+                href="https://next-depwatcher.website/"
+                className={`underline underline-offset-2 ${isDark ? 'text-[#8CB0FF] hover:text-white' : 'text-[#0071E3] hover:text-[#0077ED]'}`}
+              >
+                next-depwatcher.website
+              </a>
             </p>
           </motion.div>
         </ScrollSection>
@@ -324,14 +354,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             {
               num: '01',
               title: 'Sign in & link CLI',
-              desc: 'Authenticate with GitHub or email, run next-watch login, and approve the device code once—or issue a scoped API key for CI.',
-              code: 'npx next-watch login',
+              desc: 'Authenticate with GitHub or email, run next-depwatcher login, and approve the device code once—or issue a scoped API key for CI.',
+              code: 'npx next-depwatcher login',
             },
             {
               num: '02',
               title: 'Install in Next.js',
-              desc: 'Pull @wideway-studio/next-watch directly from the built-in npm registry and wrap your next.config.mjs with withWidway().',
-              code: 'export default withWidway(config)',
+              desc: 'Pull next-depwatcher directly from the built-in npm registry and wrap your next.config.mjs with withNextDepWatcher().',
+              code: 'export default withNextDepWatcher(config)',
             },
             {
               num: '03',
@@ -403,7 +433,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
                 Standard lockfile audits miss phantom imports hoisted from sub-dependencies, Next.js
                 build plugins in next.config.*, duplicate shadowed versions, and risky lifecycle
-                scripts. next-watch catches all five statically—without running a single line of
+                scripts. next-depwatcher catches all five statically—without running a single line of
                 untrusted code.
               </p>
             </div>
@@ -510,7 +540,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   Let Claude Code, Cursor &amp; VS Code fix bugs for you.
                 </h2>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-                  Connect your AI coding agent directly to next-watch&apos;s{' '}
+                  Connect your AI coding agent directly to next-depwatcher&apos;s{' '}
                   <span className="font-mono text-[#1D1D1F] dark:text-white">/mcp</span> endpoint to
                   inspect advisories, trace phantom imports, and apply exact package fixes. Available
                   on Pro ($14.97/mo · 20% off annual) and Self-Host.
@@ -617,7 +647,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <span className="text-xs text-[#6E6E73]">/ month</span>
               </div>
               <p className="mt-2 text-xs text-[#6E6E73] dark:text-[#A1A6B0]">
-                Try next-watch on up to 3 personal repositories.
+                Try next-depwatcher on up to 3 personal repositories.
               </p>
               <ul className="mt-6 space-y-2.5 text-xs text-[#1D1D1F] dark:text-[#E5E7EB]">
                 <li className="flex items-center gap-2">
@@ -794,17 +824,24 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         <div className="apple-card flex flex-col items-start justify-between gap-6 rounded-[22px] p-5 sm:gap-8 sm:rounded-[28px] sm:p-10 lg:flex-row lg:items-center">
           <div className="max-w-xl">
             <p className="text-xs font-medium text-[#0071E3] dark:text-[#7AA2FF]">
-              Built-in npm Registry
+              Coming Soon to npmjs.com · Built-in Registry Live Now
             </p>
             <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.02em] text-[#1D1D1F] dark:text-white sm:text-3xl">
-              Ready for every Next.js app you ship.
+              Try v2.0 before the public npm release.
             </h2>
             <p className="mt-2.5 text-sm leading-relaxed text-[#6E6E73] dark:text-[#A1A6B0]">
-              Download the real{' '}
+              Public npm publishing is queued during a short account security cooldown. Until then, download the signed{' '}
               <span className="font-mono text-[#1D1D1F] dark:text-white">
-                @wideway-studio/next-watch
+                next-depwatcher
               </span>{' '}
-              tarball directly from this server, or inspect checksums and files in the{' '}
+              tarball directly from this server, follow launch updates at{' '}
+              <a
+                href="https://next-depwatcher.website/"
+                className="font-medium text-[#0071E3] hover:underline dark:text-[#7AA2FF]"
+              >
+                next-depwatcher.website
+              </a>
+              , or inspect checksums on the{' '}
               <button
                 type="button"
                 onClick={() => onNavigate?.('registry')}
@@ -824,7 +861,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Start Free Now
             </button>
             <a
-              href="/registry/@wideway-studio/next-watch/-/latest.tgz"
+              href="/registry/next-depwatcher/-/latest.tgz"
               className="rounded-full border border-black/[0.12] bg-white px-5 py-3 text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#1C1F26] dark:text-white dark:hover:bg-[#252932]"
             >
               Download .tgz

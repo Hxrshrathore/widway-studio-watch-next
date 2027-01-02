@@ -16,8 +16,8 @@ export async function POST(req: Request) {
     caller.uid,
     caller.email,
     target,
-    '[next-watch Test] Dependency alert channel connected',
-    `Hello,\n\nYour next-watch notification channel is active for ${target}.\nWhenever @wideway-studio/next-watch detects new vulnerabilities or hidden dependencies in a connected repo, alerts will be dispatched here.\n`
+    '[next-depwatcher Test] Dependency alert channel connected',
+    `Hello,\n\nYour next-depwatcher notification channel is active for ${target}.\nWhenever next-depwatcher detects new vulnerabilities or hidden dependencies in a connected repo, alerts will be dispatched here.\n`
   );
   return NextResponse.json({ notification });
 }

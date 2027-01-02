@@ -28,6 +28,9 @@ import { ChangelogPage } from './components/public/ChangelogPage';
 import { SecurityPage } from './components/public/SecurityPage';
 import { PrivacyPage } from './components/public/PrivacyPage';
 import { TermsPage } from './components/public/TermsPage';
+import { RefundPage } from './components/public/RefundPage';
+import { ShippingPage } from './components/public/ShippingPage';
+import { ContactPage } from './components/public/ContactPage';
 import { LicensePage } from './components/public/LicensePage';
 import { FaqPage } from './components/public/FaqPage';
 import {
@@ -216,7 +219,7 @@ export default function App() {
     authUser?.email ||
     githubUser?.email ||
     (githubUser ? `@${githubUser.login}` : '') ||
-    (isPreview ? 'preview@local.wid-way.dev' : '');
+    (isPreview ? 'preview@local.next-depwatcher.dev' : '');
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   // Smooth scrolling via Lenis — disabled on the 3D WebGL graph (for OrbitControls wheel zoom)
@@ -318,7 +321,7 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Global Cmd+K / Ctrl+K shortcut for Ask Wid-way AI inside Studio
+  // Global Cmd+K / Ctrl+K shortcut for Ask Hxrshrathore AI inside Studio
   useEffect(() => {
     if (screen !== 'app') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -689,6 +692,15 @@ export default function App() {
             {screen === 'public' && publicPage === 'terms' && (
               <TermsPage onNavigate={navigatePublic} />
             )}
+            {screen === 'public' && publicPage === 'refund' && (
+              <RefundPage onNavigate={navigatePublic} />
+            )}
+            {screen === 'public' && publicPage === 'shipping' && (
+              <ShippingPage onNavigate={navigatePublic} />
+            )}
+            {screen === 'public' && publicPage === 'contact' && (
+              <ContactPage onNavigate={navigatePublic} />
+            )}
             {screen === 'public' && publicPage === 'license' && <LicensePage />}
             {screen === 'public' && publicPage === 'faq' && (
               <FaqPage onNavigate={navigatePublic} />
@@ -702,7 +714,7 @@ export default function App() {
         />
         {screen === 'landing' && showLandingIntro && (
           <DotCount
-            mark="next-watch"
+            mark="next-depwatcher"
             duration={1.9}
             color={theme === 'dark' ? '#4F7CFF' : '#0071E3'}
             accentColor={theme === 'dark' ? '#7AA2FF' : '#38BDF8'}
@@ -805,8 +817,8 @@ export default function App() {
           onClick={() => setView('overview')}
           className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap font-display text-[17px] font-semibold tracking-[-0.03em] text-[#1D1D1F] dark:text-white"
         >
-          <BrandLogo size={22} title="next-watch logo" />
-          next-watch
+          <BrandLogo size={22} title="next-depwatcher logo" />
+          next-depwatcher
         </button>
 
         {/* Zone 2: Concise single-line nav links */}
@@ -845,7 +857,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setAskOpen(true)}
-            aria-label="Ask next-watch AI"
+            aria-label="Ask next-depwatcher AI"
             className="ai-pill-outline hidden items-center gap-1.5 rounded-full border border-[#0071E3]/25 bg-white px-3 py-1.5 text-[12px] font-medium text-[#1D1D1F] hover:border-[#0071E3]/55 sm:inline-flex whitespace-nowrap"
           >
             <Sparkles className="ai-sparkle-twinkle h-3.5 w-3.5 text-[#0071E3]" />

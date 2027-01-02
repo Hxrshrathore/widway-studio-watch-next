@@ -6,6 +6,9 @@ const CLEAN_PUBLIC_PAGES = new Set([
   'security',
   'privacy',
   'terms',
+  'refund',
+  'shipping',
+  'contact',
   'license',
   'faq',
 ]);

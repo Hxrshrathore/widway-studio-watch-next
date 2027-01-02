@@ -10,7 +10,20 @@ import {
 } from './publicPages';
 
 test('recognizes all required npm package public page slugs', () => {
-  const expected = ['registry', 'pricing', 'mcp', 'changelog', 'faq', 'security', 'privacy', 'terms', 'license'];
+  const expected = [
+    'registry',
+    'pricing',
+    'mcp',
+    'changelog',
+    'faq',
+    'security',
+    'privacy',
+    'terms',
+    'refund',
+    'shipping',
+    'contact',
+    'license',
+  ];
   assert.deepEqual(
     PUBLIC_PAGES.map((p) => p.id),
     expected
@@ -42,6 +55,9 @@ test('parses and builds clean public page URLs consistently', () => {
   assert.equal(getPublicRouteUrl('security'), '/security');
   assert.equal(getPublicRouteUrl('privacy'), '/privacy');
   assert.equal(getPublicRouteUrl('terms'), '/terms');
+  assert.equal(getPublicRouteUrl('refund'), '/refund');
+  assert.equal(getPublicRouteUrl('shipping'), '/shipping');
+  assert.equal(getPublicRouteUrl('contact'), '/contact');
   assert.equal(getPublicRouteUrl('license'), '/license');
   assert.equal(getPublicRouteUrl('faq'), '/faq');
   // Keep /registry and /mcp query-routed so API protocol handlers aren't shadowed

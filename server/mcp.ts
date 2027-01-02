@@ -21,9 +21,9 @@ import { getPackageMeta } from './tarball.ts';
 export const MCP_PROTOCOL_VERSION = '2025-03-26';
 
 export const MCP_SERVER_INFO = {
-  name: 'widway-mcp',
+  name: 'next-depwatcher-mcp',
   version: getPackageMeta().version,
-  description: 'next-watch (by Wideway Studio, Ranchi) dependency security, hidden-dependency radar, and remediation MCP server for AI coding agents.',
+  description: 'next-depwatcher (maintained by Hxrshrathore, https://github.com/Hxrshrathore) dependency security, hidden-dependency radar, and remediation MCP server for AI coding agents.',
 };
 
 export interface JsonRpcRequest {
@@ -58,7 +58,7 @@ export const MCP_TOOLS: readonly McpToolDef[] = [
     name: 'widway_list_projects',
     title: 'List Connected Projects',
     description:
-      'List repositories connected to your next-watch workspace along with risk scores, vulnerability counts, hidden dependency counts, framework, and snapshot IDs.',
+      'List repositories connected to your next-depwatcher workspace along with risk scores, vulnerability counts, hidden dependency counts, framework, and snapshot IDs.',
     tierRequired: 'pro',
     inputSchema: {
       type: 'object',
@@ -188,7 +188,7 @@ export const MCP_TOOLS: readonly McpToolDef[] = [
   },
   {
     name: 'widway_ask_advisor',
-    title: 'Ask next-watch AI Advisor',
+    title: 'Ask next-depwatcher AI Advisor',
     description:
       'Ask a natural-language question across all connected repositories (highest risk bugs, phantom imports, license flags, safe upgrades).',
     tierRequired: 'pro',
@@ -223,7 +223,7 @@ export const MCP_RESOURCES = [
   {
     uri: 'widway://plan',
     name: 'Plan & Quotas',
-    description: 'Active next-watch subscription tier, AI quota usage, and unlocked MCP tools.',
+    description: 'Active next-depwatcher subscription tier, AI quota usage, and unlocked MCP tools.',
     mimeType: 'application/json',
   },
 ] as const;
@@ -408,7 +408,7 @@ export async function handleMcpRpcRequest(
       return errResult(
         id,
         -32001,
-        'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to read MCP resources.',
+        'next-depwatcher MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to read MCP resources.',
         { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/pricing', mcpPath: '/?page=mcp' }
       );
     }
@@ -471,7 +471,7 @@ export async function handleMcpRpcRequest(
       return errResult(
         id,
         -32001,
-        'next-watch MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to use MCP prompts.',
+        'next-depwatcher MCP Server requires a Pro plan ($14.97/month, or $11.98/month billed annually with 20% off). Upgrade in your Developer Hub to use MCP prompts.',
         { currentTier: ctx.tier, upgradeTo: 'pro', pricingPath: '/pricing', mcpPath: '/?page=mcp' }
       );
     }
@@ -534,7 +534,7 @@ export async function handleMcpRpcRequest(
         id,
         toolText(
           {
-            error: `next-watch MCP Server is only available on the Pro plan ($14.97/month, or $11.98/month billed annually with 20% off) and Self-Host mode. Upgrade in your Developer Hub to unlock all 8 MCP tools.`,
+            error: `next-depwatcher MCP Server is only available on the Pro plan ($14.97/month, or $11.98/month billed annually with 20% off) and Self-Host mode. Upgrade in your Developer Hub to unlock all 8 MCP tools.`,
             currentTier: ctx.tier,
             upgradeTo: 'pro',
             pricingPath: '/pricing',

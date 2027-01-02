@@ -371,7 +371,7 @@ export async function verifyCaller(
   }
 
   if (previewHeader === 'preview-local' && isPreviewAuthAllowed()) {
-    return { uid: 'preview-local', email: 'preview@local.wid-way.dev', emailVerified: true, authType: 'preview' };
+    return { uid: 'preview-local', email: 'preview@local.next-depwatcher.dev', emailVerified: true, authType: 'preview' };
   }
 
   return null;
@@ -493,7 +493,7 @@ export async function updateUserPlan(
 
   // Automatic data migration when upgrading from Free (Upstash) -> Pro (NeonDB)
   if (curr.tier === 'free' && nextTier === 'pro' && useCloudStorage() && isNeonConfigured()) {
-    await migrateUserFromUpstashToNeon(ownerId, patch.email || `${ownerId}@next-watch.local`).catch((err) => {
+    await migrateUserFromUpstashToNeon(ownerId, patch.email || `${ownerId}@next-depwatcher.local`).catch((err) => {
       console.error('Upstash -> NeonDB migration warning:', err instanceof Error ? err.message : err);
     });
   }
@@ -744,10 +744,10 @@ export async function approveDeviceLogin(
   }
 
   if (!session) {
-    return { ok: false, error: 'Device code not found. Double-check the code printed by `next-watch login`.' };
+    return { ok: false, error: 'Device code not found. Double-check the code printed by `next-depwatcher login`.' };
   }
   if (now > session.expiresAt) {
-    return { ok: false, error: 'This CLI device code has expired. Re-run `next-watch login`.' };
+    return { ok: false, error: 'This CLI device code has expired. Re-run `next-depwatcher login`.' };
   }
   if (session.status !== 'pending') {
     return { ok: false, error: 'This device code has already been authorized.' };
@@ -912,7 +912,7 @@ async function dispatchAlertEmail(to: string, subject: string, bodyText: string)
   if (!apiKey || !to || !to.includes('@')) {
     return 'queued-local';
   }
-  const from = process.env.ALERT_FROM_EMAIL?.trim() || 'next-watch Alerts <onboarding@resend.dev>';
+  const from = process.env.ALERT_FROM_EMAIL?.trim() || 'next-depwatcher Alerts <onboarding@resend.dev>';
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -1040,15 +1040,15 @@ export async function recordIngestedSnapshot(
           ? 2
           : 0;
 
-  const subject = `[next-watch ${highest}] ${title}`;
+  const subject = `[next-depwatcher ${highest}] ${title}`;
   const body =
-    `next-watch Dependency Alert\n` +
+    `next-depwatcher Dependency Alert\n` +
     `Project: ${snapshot.projectName} (${snapshot.framework || 'node'})\n` +
     `Risk Score: ${snapshot.summary.projectRiskScore}/100\n` +
     `Vulnerabilities: ${snapshot.summary.totalVulnerabilities} (Critical: ${snapshot.summary.bySeverity.CRITICAL}, High: ${snapshot.summary.bySeverity.HIGH})\n` +
     `Hidden Dependencies Detected: ${hiddenCount}\n` +
     `Scanned At: ${now}\n\n` +
-    `Open your next-watch dashboard to inspect the 3D dependency graph and AI-assisted upgrade path.`;
+    `Open your next-depwatcher dashboard to inspect the 3D dependency graph and AI-assisted upgrade path.`;
 
   let emailStatus: HubNotification['emailStatus'] = 'disabled';
   if (settings.emailAlertsEnabled && severityRank(highest) >= thresholdRank) {

@@ -1,4 +1,4 @@
--- next-watch (Wideway Studio) — NeonDB Postgres Schema
+-- next-depwatcher (by Hxrshrathore) — NeonDB Postgres Schema
 -- Single source of truth for Pro/paid accounts, billing state, durable history, and API keys.
 -- Safe to run multiple times (idempotent DDL).
 

@@ -155,7 +155,7 @@ async function cmdLogin(args) {
   if (!startRes.ok) throw new Error(`Could not start CLI login (${startRes.status})`);
   const { deviceCode, userCode, intervalSeconds } = await startRes.json();
 
-  console.log('\n  next-watch CLI Device Login (by Wideway Studio)');
+  console.log('\n  next-depwatcher CLI Device Login (by Hxrshrathore)');
   console.log(`  1. Open: ${serverUrl}/?view=login&cli_code=${encodeURIComponent(userCode)}`);
   console.log(`  2. Confirm device code: ${userCode}\n`);
   console.log('  Waiting for approval...');
@@ -170,7 +170,7 @@ async function cmdLogin(args) {
       return;
     }
     if (data.status === 'expired' || data.status === 'not_found') {
-      throw new Error('Device login code expired. Re-run `next-watch login`.');
+      throw new Error('Device login code expired. Re-run `next-depwatcher login`.');
     }
   }
   throw new Error('Timed out waiting for browser approval.');
@@ -186,7 +186,7 @@ async function cmdScan(args) {
   const label = getFlag(args, '--label') || undefined;
 
   if (!apiKey) {
-    if (!quiet) console.error('Not authenticated. Run `next-watch login` or set WIDWAY_API_KEY.');
+    if (!quiet) console.error('Not authenticated. Run `next-depwatcher login` or set WIDWAY_API_KEY.');
     process.exitCode = 1;
     return;
   }
@@ -275,8 +275,8 @@ async function cmdWatch(args) {
     fs.watch(path.join(rootDir, name), () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
-        console.log(`\nChange detected in ${name} — syncing with next-watch...`);
-        cmdScan(args).catch((e) => console.error(`next-watch error: ${e.message}`));
+        console.log(`\nChange detected in ${name} — syncing with next-depwatcher...`);
+        cmdScan(args).catch((e) => console.error(`next-depwatcher error: ${e.message}`));
       }, 900);
     });
   }
@@ -285,7 +285,7 @@ async function cmdWatch(args) {
 async function cmdWhoami() {
   const cfg = readConfig();
   if (!cfg.apiKey) {
-    console.log('Not logged in. Run `next-watch login`.');
+    console.log('Not logged in. Run `next-depwatcher login`.');
     return;
   }
   console.log(`Server: ${cfg.serverUrl}\nAccount: ${cfg.email}\nKey prefix: ${cfg.prefix || 'wdw_live_...'}`);
@@ -293,16 +293,16 @@ async function cmdWhoami() {
 
 async function cmdLogout() {
   if (fs.existsSync(CONFIG_FILE)) fs.unlinkSync(CONFIG_FILE);
-  console.log('Cleared local next-watch credentials.');
+  console.log('Cleared local next-depwatcher credentials.');
 }
 
 function cmdInit() {
-  console.log(`\nNext.js Setup for @wideway-studio/next-watch\n`);
-  console.log(`1. Run: npx next-watch login`);
+  console.log(`\nNext.js Setup for next-depwatcher\n`);
+  console.log(`1. Run: npx next-depwatcher login`);
   console.log(`2. Wrap your next.config.mjs:`);
-  console.log(`   import { withWidway } from '@wideway-studio/next-watch';`);
-  console.log(`   export default withWidway({ reactStrictMode: true });`);
-  console.log(`3. Run: npx next-watch scan   (or \`npx next-watch watch\` for continuous sync)\n`);
+  console.log(`   import { withNextDepWatcher } from 'next-depwatcher';`);
+  console.log(`   export default withNextDepWatcher({ reactStrictMode: true });`);
+  console.log(`3. Run: npx next-depwatcher scan   (or \`npx next-depwatcher watch\` for continuous sync)\n`);
 }
 
 async function main() {
@@ -315,10 +315,10 @@ async function main() {
     else if (cmd === 'logout') await cmdLogout();
     else if (cmd === 'init') cmdInit();
     else {
-      console.log('Usage: next-watch <login | init | scan | watch | whoami | logout> [--server URL] [--key KEY] [--label NAME] [--fail-on CRITICAL|HIGH|MODERATE|LOW] [--json]');
+      console.log('Usage: next-depwatcher <login | init | scan | watch | whoami | logout> [--server URL] [--key KEY] [--label NAME] [--fail-on CRITICAL|HIGH|MODERATE|LOW] [--json]');
     }
   } catch (err) {
-    console.error(`next-watch error: ${err instanceof Error ? err.message : String(err)}`);
+    console.error(`next-depwatcher error: ${err instanceof Error ? err.message : String(err)}`);
     process.exitCode = 1;
   }
 }

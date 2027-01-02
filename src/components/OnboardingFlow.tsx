@@ -412,8 +412,8 @@ export function OnboardingFlow() {
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://widway-studio-watch-next.vercel.app';
-  const npmrcSnippet = `@wideway-studio:registry=${origin}/registry/`;
-  const nextConfigSnippet = `import { withWidway } from '@wideway-studio/next-watch';\n\nexport default withWidway(\n  { reactStrictMode: true },\n  { serverUrl: '${origin}' }\n);`;
+  const installSnippet = `npm install --save-dev ${origin}/registry/next-depwatcher/-/latest.tgz`;
+  const nextConfigSnippet = `import { withNextDepWatcher } from 'next-depwatcher';\n\nexport default withNextDepWatcher(\n  { reactStrictMode: true },\n  { serverUrl: '${origin}' }\n);`;
 
   const filteredRepos = repos.filter((r) => {
     const q = repoSearch.trim().toLowerCase();
@@ -445,8 +445,8 @@ export function OnboardingFlow() {
             onClick={() => router.push('/')}
             className="inline-flex items-center gap-2 font-display text-[17px] font-semibold tracking-[-0.03em]"
           >
-            <BrandLogo size={22} title="next-watch logo" />
-            next-watch
+            <BrandLogo size={22} title="next-depwatcher logo" />
+            next-depwatcher
           </button>
           <AnimatedThemeToggler
             theme={theme}
@@ -458,7 +458,7 @@ export function OnboardingFlow() {
         </div>
         <div className="mx-auto my-auto w-full max-w-md py-12">
           <div className="apple-card space-y-5 rounded-[24px] p-7 text-center">
-            <BrandLogo size={40} className="mx-auto" title="next-watch logo" />
+            <BrandLogo size={40} className="mx-auto" title="next-depwatcher logo" />
             <div className="space-y-1.5">
               <h1 className="font-display text-2xl font-semibold tracking-[-0.03em]">
                 Sign in to start setup
@@ -509,8 +509,8 @@ export function OnboardingFlow() {
             onClick={() => finishAndGo('/?view=hub')}
             className="inline-flex shrink-0 items-center gap-2 font-display text-[16px] font-semibold tracking-[-0.03em]"
           >
-            <BrandLogo size={20} title="next-watch logo" />
-            <span>next-watch</span>
+            <BrandLogo size={20} title="next-depwatcher logo" />
+            <span>next-depwatcher</span>
           </button>
 
           <span className="font-mono text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A6B0]">
@@ -990,17 +990,17 @@ export function OnboardingFlow() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[11px] font-medium text-[#6E6E73] dark:text-[#A1A6B0]">
-                      <span>.npmrc</span>
+                      <span>Install command</span>
                       <button
                         type="button"
-                        onClick={() => void copyText('npmrc', npmrcSnippet)}
+                        onClick={() => void copyText('install', installSnippet)}
                         className="text-[#0071E3]"
                       >
-                        {copiedId === 'npmrc' ? 'Copied' : 'Copy'}
+                        {copiedId === 'install' ? 'Copied' : 'Copy'}
                       </button>
                     </div>
                     <pre className="overflow-x-auto rounded-xl border border-black/[0.06] bg-[#F5F5F7] p-3 font-mono text-[10.5px] dark:border-white/[0.08] dark:bg-[#16181D]">
-                      {npmrcSnippet}
+                      {installSnippet}
                     </pre>
                   </div>
                   <div>

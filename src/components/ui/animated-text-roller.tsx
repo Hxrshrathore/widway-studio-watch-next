@@ -32,7 +32,7 @@ export interface AnimatedTextRollerProps {
 }
 
 export function AnimatedTextRoller({
-  prefix = 'next-watch',
+  prefix = 'next-depwatcher',
   items = NEXT_WATCH_DASHBOARD_STEPS,
   intervalMs = 460,
   loop = false,

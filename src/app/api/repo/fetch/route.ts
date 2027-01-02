@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       const timer = setTimeout(() => controller.abort(), 8000);
       try {
         const r = await fetch(`${baseRaw}/${filename}`, {
-          headers: { 'User-Agent': 'wid-way-dependency-studio/1.0' },
+          headers: { 'User-Agent': 'next-depwatcher/1.2' },
           signal: controller.signal,
         });
         clearTimeout(timer);

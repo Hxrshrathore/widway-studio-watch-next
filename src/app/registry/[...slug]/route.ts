@@ -72,13 +72,20 @@ async function handleGetOrHead(req: Request, method: 'GET' | 'HEAD') {
     if (!tb) {
       return NextResponse.json({ error: `Tarball not found for ${pkgName}` }, { status: 404 });
     }
-    const headers = {
+    const headers: Record<string, string> = {
       'Content-Type': 'application/gzip',
       'Content-Disposition': `attachment; filename="${tb.downloadName}"`,
       'Content-Length': String(tb.size),
       ETag: `"${tb.shasum}"`,
       'X-Integrity': tb.integrity,
     };
+    if (tb.deprecated) {
+      headers['Warning'] = `299 - "${tb.deprecated}"`;
+      headers['X-Deprecated-Package'] = pkgName;
+    }
+    if (tb.replacedBy) {
+      headers['X-Moved-To'] = tb.replacedBy;
+    }
     if (method === 'HEAD') return new NextResponse(null, { status: 200, headers });
     return new NextResponse(new Uint8Array(tb.buffer), { status: 200, headers });
   }
@@ -101,7 +108,7 @@ async function handleGetOrHead(req: Request, method: 'GET' | 'HEAD') {
 
   const pkg = await getPackageRecordAsync(pkgName);
   if (!pkg) {
-    return NextResponse.json({ error: `Package "${pkgName}" not found in next-watch registry.` }, { status: 404 });
+    return NextResponse.json({ error: `Package "${pkgName}" not found in next-depwatcher registry.` }, { status: 404 });
   }
 
   const packument = buildRegistryPackument(pkg, getRequestOrigin(req));

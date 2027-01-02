@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       lockfileName: typeof body.lockfileName === 'string' ? body.lockfileName : null,
       label: typeof body.label === 'string' ? body.label.slice(0, 100) : undefined,
       sourceType: isHook ? 'registry-hook' : 'cli',
-      sourceRef: isHook ? '@wideway-studio/next-watch' : 'next-watch-cli',
+      sourceRef: isHook ? 'next-depwatcher' : 'next-depwatcher-cli',
     });
 
     const snapshot = {

@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ result });
   } catch (err) {
     if (reserved) await refundDailyAiCount(caller.uid).catch(() => {});
-    const message = err instanceof Error ? err.message : 'next-watch AI query failed.';
+    const message = err instanceof Error ? err.message : 'next-depwatcher AI query failed.';
     return NextResponse.json({ error: message }, { status: message.includes('GEMINI_API_KEY') ? 503 : 502 });
   }
 }
